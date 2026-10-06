@@ -2,12 +2,11 @@
 
 {% if app_list %}
 <div class="container-fluid">
-  <div class="row" id="masonry-container">
+  <div class="row">
   {% for app in app_list %}
     {% if app.name != "Django Summernote" %}
-      <div class="app-{{  app.app_label  }} module{% if app.app_url in request.path|urlencode %} current-app{% endif %}">
+      <div class="app-{{  app.app_label  }} module col-lg-3 col-md-4 col-sm-6 mb-3{% if app.app_url in request.path|urlencode %} current-app{% endif %}">
         {% if app.models %}
-        <div class="col-lg-3 col-md-4 col-sm-6 mb-3 masonry-item">
           <div class="card card-primary card-outline">
             <div class="card-header hiveforest">
               <h5 class="card-title hiveforest">
@@ -50,7 +49,6 @@
               {% endif %}
             </div>
           </div>
-        </div>
         {% endif %}
       </div>
       {% endif %}
@@ -60,17 +58,3 @@
 {% else %}
   <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
 {% endif %}
-
-<!-- Include Masonry JavaScript -->
-<script src="{% static 'custom/js/masonry.pkgd.min.js' %}"></script>
-<script>
-  // Initialize Masonry
-  document.addEventListener("DOMContentLoaded", function () {
-    var elem = document.querySelector('#masonry-container');
-    new Masonry(elem, {
-      itemSelector: '.masonry-item',
-      columnWidth: '.masonry-item',
-      percentPosition: true
-    });
-  });
-</script>

@@ -15,6 +15,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("cms", "0024_merge_20260820_1146"),
+        ("cms", "0030_merge_20261005_1620"),
     ]
 
     operations = [

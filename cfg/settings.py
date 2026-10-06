@@ -14,15 +14,17 @@ os.environ.setdefault("SSL_CERT_FILE", certifi.where())
 
 def env_bool(name: str, default: bool = False) -> bool:
     value = os.environ.get(name)
-    if value is None:
+    if value is None or value.strip() == "":
         return default
-    return str(value).strip().lower() in ("1", "true", "yes", "on")
+    return value.strip().lower() in ("1", "true", "yes", "on")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-9zf7%3wb=q1(xd=f3d^#=qc138j#8gnxe0g4u87g=cm&j#&do!"
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY", "django-insecure-9zf7%3wb=q1(xd=f3d^#=qc138j#8gnxe0g4u87g=cm&j#&do!"
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env_bool("DEBUG", False)
@@ -127,11 +129,11 @@ DATABASES = {
         "PORT": os.environ.get("DB_HIVEFOREST_PORT"),
         "CONN_MAX_AGE": int(os.environ.get("DB_HIVEFOREST_CONN_MAX_AGE", "60")),
         "CONN_HEALTH_CHECKS": True,
-        "OPTIONS": {
-            os.environ.get("DB_HIVEFOREST_OPTIONS"): os.environ.get(
-                "DB_HIVEFOREST_OPTIONS_VALUE"
-            )
-        },
+        "OPTIONS": (
+            {os.environ.get("DB_HIVEFOREST_OPTIONS"): os.environ.get("DB_HIVEFOREST_OPTIONS_VALUE")}
+            if os.environ.get("DB_HIVEFOREST_OPTIONS")
+            else {}
+        ),
     }
 }
 
@@ -172,6 +174,11 @@ USE_L10N = False  # Important: disable localization for this to take effect
 STATIC_URL = os.environ.get("STATIC_URL", "/static/")
 STATIC_ROOT = os.environ.get("STATIC_ROOT", "/app/staticfiles")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
+
+# Avoid rescanning the full static tree on every request in DEBUG mode,
+# which made the first page load after each request noticeably slow.
+WHITENOISE_USE_FINDERS = env_bool("WHITENOISE_USE_FINDERS", False)
+WHITENOISE_AUTOREFRESH = env_bool("WHITENOISE_AUTOREFRESH", False)
 
 MEDIA_URL = os.environ.get("MEDIA_URL", "/media/")
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", os.path.join(BASE_DIR, "media"))
