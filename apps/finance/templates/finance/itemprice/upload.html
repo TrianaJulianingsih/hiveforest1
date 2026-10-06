@@ -1,0 +1,199 @@
+{% extends 'main.html' %}
+{% load i18n static %}
+
+{% block content %}
+{{ block.super }}
+
+<div class="card card-primary card-outline hiveforest pb-2">
+  <div class="card-header ui-sortable-handle">
+    <h1 class="card-title"><b>Upload Price List</b></h1>
+    <div class="card-tools">
+      <a href="{% url 'finance:itemprice_list' %}" class="btn btn-sm btn-secondary">
+        <i class="fas fa-list"></i> Item Prices
+      </a>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label for="{{ form.distributor.id_for_label }}">{{ form.distributor.label }}</label>
+            {{ form.distributor }}
+            {% for e in form.distributor.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="form-group">
+            <label for="{{ form.berkas.id_for_label }}">{{ form.berkas.label }}</label>
+            {{ form.berkas }}
+            {% for e in form.berkas.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="col-md-2">
+          <div class="form-group">
+            <label class="d-block">&nbsp;</label>
+            <button type="submit" class="btn btn-primary btn-block">
+              <i class="fas fa-search"></i> Preview
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="text-muted small">
+      <i class="fas fa-info-circle mr-1"></i>
+      Excel (.xlsx) &middot; <b>PRODUCTS</b> is required; <b>Kode</b> can be added later
+    </div>
+  </div>
+</div>
+
+{% if hasil %}
+<div class="card card-outline card-primary hiveforest">
+  <div class="card-header">
+    <h3 class="card-title"><b>Preview</b></h3>
+    <div class="card-tools text-muted small">
+      {{ nama_berkas }} &middot; {{ distributor }}
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="row mb-3">
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-success mb-0"><b>{{ hasil.total_baru }}</b></div>
+          <div class="text-muted small">New</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-primary mb-0"><b>{{ hasil.total_diperbarui }}</b></div>
+          <div class="text-muted small">Updated</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-danger mb-0"><b>{{ hasil.total_diganti }}</b></div>
+          <div class="text-muted small">Replaced</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 mb-0"><b>{{ hasil.total_sudah_sama }}</b></div>
+          <div class="text-muted small">Unchanged</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-warning mb-0"><b>{{ hasil.total_masalah }}</b></div>
+          <div class="text-muted small">Skipped</div>
+        </div>
+      </div>
+    </div>
+
+    {% if hasil.total_diganti %}
+    <div class="alert alert-warning py-2">
+      <b>{{ hasil.total_diganti }}</b> existing prices have different values in this file.
+      The old rows will be <b>soft-deleted</b> and replaced with the values from the file.
+      They stay in the database for audit, but no longer count as active prices.
+    </div>
+    {% endif %}
+
+    <table class="table table-sm table-bordered mb-0">
+      <thead>
+        <tr>
+          <th>Sheet</th>
+          <th>Sales Type</th>
+          <th class="text-right">Products</th>
+          <th class="text-right">New</th>
+          <th class="text-right">Updated</th>
+          <th class="text-right">Replaced</th>
+          <th class="text-right">Unchanged</th>
+          <th class="text-right">Skipped</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in hasil.sheet %}
+        <tr {% if s.alasan_lewat %}class="text-muted"{% endif %}>
+          <td>{{ s.nama }}</td>
+          <td>{{ s.salestype|default:'-' }}</td>
+          <td class="text-right">{{ s.baris_produk }}</td>
+          <td class="text-right"><b>{{ s.siap }}</b></td>
+          <td class="text-right">{{ s.diperbarui }}</td>
+          <td class="text-right">{{ s.diganti }}</td>
+          <td class="text-right">{{ s.sudah_sama }}</td>
+          <td class="text-right">{{ s.dilewati }}</td>
+          <td>
+            {% if s.alasan_lewat %}
+              <span class="text-muted">{{ s.alasan_lewat }}</span>
+            {% elif s.kode_pending %}
+              <span class="text-muted">{{ s.kode_pending }} codes pending</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if hasil.masalah %}
+    <details class="mt-3">
+      <summary class="font-weight-bold" style="cursor: pointer;">
+        Skipped rows ({{ hasil.total_masalah }})
+      </summary>
+      <div class="mt-2" style="max-height: 420px; overflow-y: auto;">
+        <table class="table table-sm table-striped table-bordered mb-0">
+          <thead class="thead-light" style="position: sticky; top: 0;">
+            <tr>
+              <th>Sheet</th>
+              <th class="text-right">Row</th>
+              <th>Code</th>
+              <th>Product</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in hasil.masalah|slice:":500" %}
+            <tr>
+              <td>{{ m.sheet|default:'-' }}</td>
+              <td class="text-right">{{ m.baris|default:'-' }}</td>
+              <td>{{ m.kode|default:'-' }}</td>
+              <td>{{ m.produk|default:'-' }}</td>
+              <td>{{ m.keterangan }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if hasil.total_masalah > 500 %}
+      <div class="text-muted small mt-1">Showing 500 of {{ hasil.total_masalah }} rows.</div>
+      {% endif %}
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="card-footer">
+    {% if hasil.total_siap %}
+    <form method="post" action="{% url 'finance:itemprice_upload_confirm' %}" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success">
+        <i class="fas fa-save"></i> Import {{ hasil.total_siap }} prices
+      </button>
+    </form>
+    {% else %}
+    <span class="text-muted">No changes to import.</span>
+    {% endif %}
+    <a href="{% url 'finance:itemprice_upload' %}" class="btn btn-secondary">
+      <i class="fas fa-times"></i> Cancel
+    </a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

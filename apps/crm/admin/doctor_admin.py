@@ -607,7 +607,16 @@ class DoctorPlaceAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("doctor", "province_desc", "province",  "city_desc", "city", "place_desc", "customer",) + \
         BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("place_desc",)
-    search_fields = ("doctor__first_name", "doctor__mid_name", "doctor__last_name", "province_desc", "province__name", "city_desc", "regency__name", "place_desc", "customer__name",)
+    search_fields = (
+        "doctor__name",
+        "doctor__person__name",
+        "province_desc",
+        "province__name",
+        "city_desc",
+        "city__name",
+        "place_desc",
+        "customer__name",
+    )
     list_per_page = 1000
     has_pandas_import = True
     fields = None
@@ -627,7 +636,13 @@ class DoctorSpecialityAdmin(MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("doctor", "speciality_desc","speciality__name") + \
         BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("speciality_desc",)
-    search_fields = ("doctor__first_name", "doctor__mid_name", "doctor__last_name", "speciality_desc", "speciality__name",)
+    search_fields = (
+        "doctor__name",
+        "doctor__person__name",
+        "speciality_desc",
+        "speciality__name",
+        "speciality__code",
+    )
     list_per_page = 1000
     fields = None
     fieldsets = (

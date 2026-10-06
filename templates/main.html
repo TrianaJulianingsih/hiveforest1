@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{  csrf_token  }}">
     <title>{% block title %}{{  title  }}{% endblock %}</title>
     <link rel="shortcut icon" href="{% static 'favicon.ico' %}" />
+    <script src="{% static 'custom/js/security_guard.min.js' %}"></script>
 
     <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}">
     <!--  <link rel="stylesheet" href="{% static 'custom/css/fontawesome672/css/all.css' %}">  -->
@@ -14,7 +15,7 @@
     <link rel="stylesheet" href="{% static 'vendor/sweetalert2/sweetalert2.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/select2/select2.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/select2/select2-bootstrap4.css' %}"> 
-
+    
     {% block datatable_css %}
       <link rel="stylesheet" href="{% static 'datatables/230bs4/datatables.min.css' %}">
     {% endblock %}
@@ -48,6 +49,7 @@
         // Cookie may be HttpOnly (JS cannot read it). Template token always works.
         const csrftoken = '{{  csrf_token  }}' || getCookie('csrftoken');
     </script>
+    <script src="{% static 'custom/js/activity_logger.js' %}"></script>
 
     <style>
       :root {

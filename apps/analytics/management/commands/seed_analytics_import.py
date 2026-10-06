@@ -78,7 +78,7 @@ class Command(BaseCommand):
 
         if not options["no_cache_clear"]:
             try:
-                from apps.base.utils.translation import clear_translation_cache
+                from apps.base.utils.translation_utils import clear_translation_cache
                 clear_translation_cache(MODULE)
                 self.stdout.write("Cache cleared")
             except Exception as error:

@@ -1,17 +1,17 @@
 from django.db import models
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
-from apps.base.models.entities import Company
+from apps.base.models.entity_models import Company
 from django.utils.text import slugify
 
 
 class OrderStatus(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
 
     class Meta:
@@ -26,10 +26,10 @@ class OrderStatus(SystemLogModelMixin, GenericAbstract):
 class OrderType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     distributor = models.ForeignKey(
         "Distributor",
@@ -51,10 +51,10 @@ class OrderType(SystemLogModelMixin, GenericAbstract):
 class DistributorItem(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     distributor = models.ForeignKey(
         "Distributor",
@@ -119,7 +119,8 @@ class DistributorItem(SystemLogModelMixin, GenericAbstract):
         ]
 
     def __str__(self):
-        return f"{self.code} {self.name} ({self.distributor.initial})"
+        dist_suffix = f" ({self.distributor.initial})" if self.distributor and hasattr(self.distributor, 'initial') and self.distributor.initial else ""
+        return f"{self.code} {self.name}{dist_suffix}".strip()
 
     def clean(self):
         base_slug = slugify(self.name)
@@ -144,10 +145,10 @@ class DistributorItem(SystemLogModelMixin, GenericAbstract):
 class DistributorItemGroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     distributor = models.ForeignKey(
         "Distributor",
@@ -178,10 +179,10 @@ class DistributorItemGroup(SystemLogModelMixin, GenericAbstract):
 class Branch(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     distributor = models.ForeignKey(
         "Distributor",
@@ -229,10 +230,10 @@ class Branch(SystemLogModelMixin, GenericAbstract):
 class BranchType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
 
     class Meta:
@@ -247,10 +248,10 @@ class BranchType(SystemLogModelMixin, GenericAbstract):
 class Distributor(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     company = models.ForeignKey(
         Company, on_delete=models.CASCADE, verbose_name="Company", null=True, blank=True

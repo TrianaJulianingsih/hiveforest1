@@ -1,0 +1,1834 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block datatable_css %}
+{{ block.super }}
+<style>
+    .kam-plan-page {
+        padding-bottom: 2rem;
+    }
+
+    .kam-plan-page .kam-page-shell {
+        max-width: 1280px;
+        margin: 0 auto;
+    }
+
+    .kam-plan-page .kam-hero-card,
+    .kam-plan-page .kam-section-card,
+    .kam-plan-page .kam-actions-card {
+        border: 1px solid rgba(26, 71, 42, 0.08);
+        border-radius: 20px;
+        box-shadow: 0 18px 45px rgba(14, 36, 22, 0.08);
+        overflow: hidden;
+    }
+
+    .kam-plan-page .kam-hero-card {
+        background: linear-gradient(135deg, #f7fbf8 0%, #ffffff 52%, #f2f6f2 100%);
+    }
+
+    .kam-plan-page .kam-section-card,
+    .kam-plan-page .kam-actions-card {
+        background: #ffffff;
+    }
+
+    .kam-plan-page .kam-hero-card .card-body,
+    .kam-plan-page .kam-section-card .card-body,
+    .kam-plan-page .kam-actions-card .card-body {
+        padding: 1.5rem;
+    }
+
+    .kam-plan-page .kam-hero-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+    }
+
+    .kam-plan-page .kam-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #1a472a;
+        margin-bottom: 0.55rem;
+    }
+
+    .kam-plan-page .kam-page-title {
+        font-size: 1.75rem;
+        line-height: 1.15;
+        font-weight: 700;
+        color: #102d1c;
+        margin: 0;
+    }
+
+    .kam-plan-page .kam-page-subtitle {
+        margin: 0.45rem 0 0;
+        color: #5f6f65;
+        max-width: 640px;
+    }
+
+    .kam-plan-page .kam-pill-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(160px, 1fr));
+        gap: 0.75rem;
+        min-width: 320px;
+        margin-left: auto;
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .kam-plan-page .kam-period-pill,
+    .kam-plan-page .kam-target-pill,
+    .kam-plan-page .kam-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 46px;
+        padding: 0.75rem 1rem;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(26, 71, 42, 0.1);
+        color: #1f3628;
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .kam-plan-page .kam-pill-label {
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #738278;
+        font-weight: 700;
+    }
+
+    .kam-plan-page .kam-pill-value {
+        font-size: 0.95rem;
+        color: #102d1c;
+    }
+
+    .kam-plan-page .kam-status-pill {
+        align-items: center;
+    }
+
+    .kam-plan-page .kam-pill-stack {
+        display: grid;
+        gap: 0.15rem;
+    }
+
+    .kam-plan-page .kam-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .kam-plan-page .kam-summary-card {
+        padding: 1rem 1.1rem;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(26, 71, 42, 0.08);
+        box-shadow: 0 10px 30px rgba(14, 36, 22, 0.05);
+    }
+
+    .kam-plan-page .kam-summary-card.kam-summary-emphasis {
+        background: linear-gradient(135deg, rgba(26, 71, 42, 0.07), rgba(212, 160, 23, 0.1));
+    }
+
+    .kam-plan-page .kam-summary-label {
+        margin-bottom: 0.35rem;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #738278;
+        font-weight: 700;
+    }
+
+    .kam-plan-page .kam-summary-value {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #102d1c;
+        line-height: 1.35;
+    }
+
+    .kam-plan-page .kam-summary-note {
+        margin-top: 0.25rem;
+        font-size: 0.84rem;
+        color: #6a796f;
+    }
+
+    .kam-plan-page .kam-hidden-fields {
+        display: none;
+    }
+
+    .kam-plan-page .kam-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+
+    .kam-plan-page .kam-stack {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .kam-plan-page .kam-field {
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(246, 249, 246, 0.9);
+        border: 1px solid rgba(26, 71, 42, 0.08);
+    }
+
+    .kam-plan-page .kam-field label,
+    .kam-plan-page .kam-field .form-label,
+    .kam-plan-page .kam-field .field-label {
+        margin-bottom: 0.45rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #6e7e73;
+    }
+
+    .kam-plan-page .kam-field .form-control,
+    .kam-plan-page .kam-field .custom-select,
+    .kam-plan-page .kam-field select,
+    .kam-plan-page .kam-field textarea {
+        border-radius: 12px;
+        border-color: rgba(26, 71, 42, 0.15);
+        min-height: 42px;
+        box-shadow: none;
+    }
+
+    .kam-plan-page .kam-target-box {
+        background: linear-gradient(135deg, rgba(26, 71, 42, 0.08), rgba(212, 160, 23, 0.12));
+    }
+
+    .kam-plan-page .kam-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .kam-plan-page .kam-section-header,
+    .kam-plan-page .kam-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        background: linear-gradient(180deg, rgba(247, 250, 248, 0.96), rgba(255, 255, 255, 0.96));
+    }
+
+    .kam-plan-page .kam-section-title {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #102d1c;
+    }
+
+    .kam-plan-page .kam-section-copy {
+        margin: 0.2rem 0 0;
+        color: #6a796f;
+        font-size: 0.92rem;
+    }
+
+    .kam-plan-page .kam-slot-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.7rem 0.95rem;
+        border-radius: 999px;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+
+    .kam-plan-page .kam-quickadd {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        background: #fbfcfb;
+    }
+
+    .kam-plan-page .kam-quickadd-label {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.8rem;
+        color: #12311f;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .kam-plan-page .kam-picker {
+        border: 1px solid rgba(26, 71, 42, 0.12);
+        border-radius: 16px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .kam-plan-page .kam-picker-search {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        padding: 0.85rem 1rem;
+        color: #173323;
+        background: #fcfdfc;
+    }
+
+    .kam-plan-page .kam-picker-search:focus {
+        outline: none;
+        background: #ffffff;
+    }
+
+    .kam-plan-page .kam-picker-list {
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 0.35rem;
+        background: #ffffff;
+    }
+
+    .kam-plan-page .kam-picker-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0.7rem 0.8rem;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .kam-plan-page .kam-picker-option:hover {
+        background: #f5f8f5;
+    }
+
+    .kam-plan-page .kam-picker-option input {
+        flex: 0 0 auto;
+    }
+
+    .kam-plan-page .kam-picker-option-text {
+        color: #173323;
+        line-height: 1.35;
+    }
+
+    .kam-plan-page .kam-picker-empty {
+        padding: 1rem;
+        text-align: center;
+        color: #7b897f;
+        font-size: 0.9rem;
+    }
+
+    .kam-plan-page .kam-picker-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem 1rem;
+        border-top: 1px solid rgba(26, 71, 42, 0.08);
+        background: #fcfdfc;
+    }
+
+    .kam-plan-page .kam-picker-count {
+        font-size: 0.84rem;
+        color: #5f6f65;
+        font-weight: 600;
+    }
+
+    .kam-plan-page .kam-picker-clear {
+        border: 0;
+        background: transparent;
+        color: #1a472a;
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 0;
+    }
+
+    .kam-plan-page .kam-picker-clear:disabled {
+        opacity: 0.45;
+    }
+
+    .kam-plan-page .kam-multiselect-help {
+        margin-top: 0.55rem;
+        font-size: 0.82rem;
+        color: #6b7b71;
+    }
+
+    .kam-plan-page .kam-quickadd-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0.9rem;
+    }
+
+    .kam-plan-page .kam-quickadd-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+    .kam-plan-page .btn {
+        border-radius: 12px;
+        font-weight: 600;
+        box-shadow: none;
+    }
+
+    .kam-plan-page .btn-primary {
+        background: #1a472a;
+        border-color: #1a472a;
+    }
+
+    .kam-plan-page .btn-outline-dark {
+        border-color: rgba(16, 45, 28, 0.18);
+        color: #143621;
+    }
+
+    .kam-plan-page .kam-table-wrap {
+        padding: 0 1.5rem 1.5rem;
+    }
+
+    .kam-plan-page #items-table,
+    .kam-plan-page .kam-readonly-table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .kam-plan-page #items-table thead th,
+    .kam-plan-page .kam-readonly-table thead th {
+        border-top: 0;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.12);
+        background: #f6f8f6;
+        color: #617066;
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 700;
+        padding: 0.9rem 0.8rem;
+    }
+
+    .kam-plan-page #items-table tbody td,
+    .kam-plan-page .kam-readonly-table tbody td {
+        vertical-align: middle;
+        padding: 0.9rem 0.8rem;
+        border-top: 1px solid rgba(26, 71, 42, 0.07);
+    }
+
+    .kam-plan-page #items-table tbody tr,
+    .kam-plan-page .kam-readonly-table tbody tr {
+        background: #ffffff;
+    }
+
+    .kam-plan-page #items-table tbody tr:hover,
+    .kam-plan-page .kam-readonly-table tbody tr:hover {
+        background: #fbfdfb;
+    }
+
+    .kam-plan-page .table-danger,
+    .kam-plan-page .table-danger > td {
+        background: rgba(220, 53, 69, 0.08) !important;
+    }
+
+    .kam-plan-page .remove-row {
+        border-radius: 10px;
+    }
+
+    .kam-plan-page .kam-item-split-grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: 1fr;
+        padding: 1rem;
+    }
+
+    .kam-plan-page .kam-item-panel {
+        border: 1px solid rgba(26, 71, 42, 0.08);
+        border-radius: 18px;
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .kam-plan-page .kam-item-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        background: rgba(246, 249, 246, 0.85);
+    }
+
+    .kam-plan-page .kam-item-panel-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #102d1c;
+    }
+
+    .kam-plan-page .kam-item-panel-note {
+        margin: 0.2rem 0 0;
+        font-size: 0.82rem;
+        color: #6a796f;
+    }
+
+    .kam-plan-page .kam-item-panel-body {
+        padding: 0;
+    }
+
+    .kam-plan-page .kam-item-panel-table {
+        width: 100%;
+        max-height: 420px;
+        overflow-y: auto;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .kam-plan-page .kam-item-panel-table > .table {
+        min-width: 640px;
+    }
+
+    .kam-plan-page .kam-item-panel-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .kam-plan-page #planned-items-tbody,
+    .kam-plan-page #unplanned-items-tbody {
+        counter-reset: item-row-number;
+    }
+
+    .kam-plan-page #planned-items-tbody tr.item-row,
+    .kam-plan-page #unplanned-items-tbody tr.item-row {
+        counter-increment: item-row-number;
+    }
+
+    .kam-plan-page .kam-col-number-edit {
+        width: 34px;
+        min-width: 34px;
+        white-space: nowrap;
+        text-align: center;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
+    }
+
+    .kam-plan-page .kam-col-week-choice {
+        width: 34px;
+        min-width: 34px;
+        white-space: nowrap;
+        text-align: center;
+        padding-left: 0.2rem !important;
+        padding-right: 0.2rem !important;
+    }
+
+    .kam-plan-page .kam-week-choice-cell {
+        text-align: center;
+        padding-left: 0.2rem !important;
+        padding-right: 0.2rem !important;
+    }
+
+    .kam-plan-page .kam-col-delete {
+        width: 46px;
+        min-width: 46px;
+        white-space: nowrap;
+        text-align: center;
+        padding-left: 0.25rem !important;
+        padding-right: 0.25rem !important;
+    }
+
+    .kam-plan-page .kam-week-choice-cell .form-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100%;
+        margin: 0;
+    }
+
+    .kam-plan-page .kam-week-choice-cell .form-check-input {
+        margin: 0;
+    }
+
+    .kam-plan-page .kam-week-choice-label {
+        display: none;
+    }
+
+    .kam-plan-page .kam-row-number::before {
+        content: counter(item-row-number);
+        font-weight: 600;
+        color: #102d1c;
+    }
+
+    .kam-plan-page .kam-readonly-table .kam-col-week,
+    .kam-plan-page .kam-readonly-table .kam-col-progress {
+        white-space: nowrap;
+    }
+
+    .kam-plan-page .kam-readonly-table .kam-col-number {
+        width: 1%;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .kam-plan-page .kam-readonly-table .kam-cell-emphasis {
+        font-weight: 600;
+        color: #102d1c;
+    }
+
+    .kam-plan-page .kam-empty-inline {
+        padding: 1.25rem 1rem;
+        text-align: center;
+        color: #7a887f;
+        font-size: 0.88rem;
+    }
+
+    .kam-plan-page .planned-locked-row select,
+    .kam-plan-page .planned-locked-row input[type="radio"],
+    .kam-plan-page .planned-locked-row .select2-container {
+        pointer-events: none;
+    }
+
+    .kam-plan-page .planned-locked-row td {
+        background: rgba(26, 71, 42, 0.04);
+    }
+
+    .kam-plan-page .select2-container--bootstrap4 .select2-selection {
+        min-height: 42px;
+        border-radius: 12px;
+        border-color: rgba(26, 71, 42, 0.15);
+        padding-top: 0.25rem;
+    }
+
+    .kam-plan-page .select2-container--bootstrap4.select2-container--focus .select2-selection,
+    .kam-plan-page .kam-field .form-control:focus,
+    .kam-plan-page .kam-field select:focus,
+    .kam-plan-page .kam-field textarea:focus {
+        border-color: rgba(26, 71, 42, 0.35);
+        box-shadow: 0 0 0 0.2rem rgba(26, 71, 42, 0.08);
+    }
+
+    .kam-plan-page .kam-actions-card .card-body {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+    }
+
+    .kam-plan-page .kam-empty {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: #7a887f;
+    }
+
+    @media (max-width: 991.98px) {
+        .kam-plan-page .kam-pill-grid,
+        .kam-plan-page .kam-summary-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .kam-plan-page .kam-meta-grid,
+        .kam-plan-page .kam-item-split-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .kam-plan-page {
+            margin-top: 1rem;
+        }
+
+        .kam-plan-page .kam-hero-card .card-body,
+        .kam-plan-page .kam-section-card .card-body,
+        .kam-plan-page .kam-actions-card .card-body,
+        .kam-plan-page .kam-toolbar,
+        .kam-plan-page .kam-quickadd,
+        .kam-plan-page .kam-table-wrap {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .kam-plan-page .kam-page-title {
+            font-size: 1.4rem;
+        }
+
+        .kam-plan-page .kam-pill-grid,
+        .kam-plan-page .kam-summary-grid,
+        .kam-plan-page .kam-meta-grid {
+            grid-template-columns: 1fr;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .kam-plan-page .kam-item-panel-table > .table {
+            min-width: 560px;
+        }
+
+        .kam-plan-page .kam-item-panel-table th,
+        .kam-plan-page .kam-item-panel-table td {
+            padding: 0.7rem 0.65rem;
+        }
+
+        .kam-plan-page .kam-item-panel-table .form-check-inline {
+            margin-right: 0.45rem;
+            margin-bottom: 0.35rem !important;
+        }
+
+        .kam-plan-page .kam-item-panel-table .form-control,
+        .kam-plan-page .kam-item-panel-table .custom-select,
+        .kam-plan-page .kam-item-panel-table .select2-container {
+            min-width: 130px;
+        }
+
+        .kam-plan-page .kam-actions-card .card-body {
+            justify-content: stretch;
+        }
+
+        .kam-plan-page .kam-actions-card .btn {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="container-fluid mt-4 kam-plan-page">
+    <div class="kam-page-shell">
+    <form method="POST"{% if is_approver and kamvisitplan %} action="{% url 'crm:kamvisitplan-edit' kamvisitplan.pk %}"{% endif %} novalidate>
+        {% csrf_token %}
+        {{ form.media }}
+        {{ item_formset.management_form }}
+
+        {# ── Header card ───────────────────────────────────────── #}
+        <div class="card card-primary card-outline hiveforest mb-3 kam-hero-card">
+            <div class="card-body hiveforest">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+                {% if form_error_summary %}
+                    <div class="alert alert-danger">
+                        <strong>Form belum valid:</strong>
+                        <ul class="mb-0 mt-2 pl-3">
+                            {% for error in form_error_summary %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="kam-hero-top">
+                    <div>
+                        <div class="kam-eyebrow"><i class="fas fa-route"></i> KAM Visit Plan</div>
+                        <h1 class="kam-page-title">{% if is_approver and kamvisitplan %}View KAM Visit Plan: {{ kamvisitplan.name }}{% else %}{{ page_title }}{% endif %}</h1>
+                    </div>
+                    <div class="kam-pill-grid">
+                        <div class="kam-period-pill">
+                            <i class="far fa-calendar-alt text-muted"></i>
+                            <div>
+                                <div class="kam-pill-label">Periode</div>
+                                <div class="kam-pill-value" id="period-display">-</div>
+                            </div>
+                        </div>
+                        <div class="kam-target-pill">
+                            <i class="fas fa-bullseye text-muted"></i>
+                            <div>
+                                <div class="kam-pill-label">Visit Target</div>
+                                <div class="kam-pill-value" id="visit-target-pill-display">{{ visit_target_label|default:'Tidak ditemukan untuk periode ini' }}</div>
+                            </div>
+                        </div>
+                        <div class="kam-status-pill">
+                            <i class="fas fa-signal text-muted"></i>
+                            <div class="kam-pill-stack">
+                                <div class="kam-pill-label">Status</div>
+                                <div class="kam-pill-value" id="status-display">{{ plan_status_label }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if submitted_plan_mode and mode != 'view' and not is_approver %}
+                    <div class="alert alert-warning mb-0">
+                        Plan ini sudah submitted. Item planned tidak bisa diubah lagi, tetapi Anda masih bisa menambah item unplanned pada plan yang sama.
+                    </div>
+                {% endif %}
+
+                {% if kamvisitplan and kamvisitplan.plan_status == 3 and mode != 'view' %}
+                    <div class="alert alert-danger mb-0">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        <strong>Plan ini dikembalikan untuk direvisi.</strong> Silakan perbaiki item yang ditandai <span class="badge badge-danger">Revised</span> di bawah, kemudian simpan/submit kembali.
+                    </div>
+                {% endif %}
+
+                <div class="kam-hidden-fields" aria-hidden="true">
+                    {{ form.year.as_hidden }}
+                    {{ form.month.as_hidden }}
+                    {{ form.visit_target.as_hidden }}
+                    {{ form.plan_status }}
+                    {{ form.name.as_hidden }}
+                    {{ form.description.as_hidden }}
+                    {{ form.remark.as_hidden }}
+                    {{ form.status.as_hidden }}
+                </div>
+            </div>
+        </div>
+
+        {# ── Visit Plan Items card ──────────────────────────────── #}
+        {% if mode != 'view' and not is_approver %}
+        <div class="card card-secondary card-outline hiveforest mb-3 kam-section-card">
+            <div class="kam-section-header">
+                <div>
+                    <h2 class="kam-section-title">Visit Plan</h2>
+                </div>
+                {% if target_count is not None %}
+                    <span class="badge badge-{% if item_count > target_count %}danger{% elif item_count == target_count %}warning{% else %}success{% endif %} kam-slot-badge" id="slot-badge">
+                        <span>Items (Estimasi Target)</span>
+                        <span id="slot-used">{{ item_count }}</span>
+                        <span>/</span>
+                        <span id="max-items">{{ target_count }}</span>
+                    </span>
+                {% endif %}
+            </div>
+            {# ── Dinkes quick-add panel ──── #}
+            {% if not kamvisitplan or kamvisitplan.plan_status != 3 %}
+            <div class="kam-quickadd">
+                <label class="kam-quickadd-label">
+                    <i class="fas fa-hospital mr-1"></i> Pilih Dinkes yang Ingin Dikunjungi
+                </label>
+                <div class="kam-picker">
+                    <input type="search" id="dinkes-search" class="kam-picker-search" placeholder="Cari nama dinkes..." aria-label="Cari dinkes">
+                    <div id="dinkes-select" class="kam-picker-list" role="group" aria-describedby="dinkes-select-help"></div>
+                    <div class="kam-picker-meta">
+                        <span class="kam-picker-count" id="dinkes-count">0 dipilih</span>
+                        <button type="button" class="kam-picker-clear" id="dinkes-clear" disabled>Reset</button>
+                    </div>
+                </div>
+                <div class="kam-multiselect-help" id="dinkes-select-help">Cari lalu centang beberapa dinkes yang ingin dimuat ke visit plan.</div>
+                <div class="kam-quickadd-actions">
+                    <small class="text-muted" id="dinkes-hint">Memuat daftar dinkes…</small>
+                    <div class="kam-quickadd-buttons">
+                        <button type="button" id="add-planned-item-row" class="btn btn-secondary btn-sm px-3 py-2"{% if submitted_plan_mode %} disabled{% endif %}>
+                            <i class="fas fa-plus mr-1"></i> Tambah Planned Row
+                        </button>
+                        {% if submitted_plan_mode %}
+                        <button type="button" id="add-unplanned-item-row" class="btn btn-warning btn-sm px-3 py-2">
+                            <i class="fas fa-bolt mr-1"></i> Tambah Unplanned Row
+                        </button>
+                        {% endif %}
+                        <button type="button" id="btn-load-dinkes" class="btn btn-primary btn-sm px-3 py-2" disabled>
+                            <i class="fas fa-sync-alt mr-1"></i> Muat Rows dari Dinkes
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="card-body hiveforest p-0">
+                {% if item_formset.non_form_errors %}
+                    <div class="alert alert-danger m-2">
+                        {% for error in item_formset.non_form_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+                {% if item_form_error_summary %}
+                    <div class="alert alert-danger m-2">
+                        <strong>Beberapa item visit plan belum valid:</strong>
+                        <ul class="mb-0 mt-2 pl-3">
+                            {% for error in item_form_error_summary %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                <div class="kam-table-wrap mt-3{% if mode == 'add' %} d-none{% endif %}">
+                    <div class="kam-item-split-grid">
+                        {% if submitted_plan_mode %}
+                        <section class="kam-item-panel">
+                            <div class="kam-item-panel-header">
+                                <div>
+                                    <h3 class="kam-item-panel-title">Unplanned Visits</h3>
+                                    <p class="kam-item-panel-note">Visit tambahan di luar rencana utama.</p>
+                                </div>
+                            </div>
+                            <div class="kam-item-panel-body">
+                                <div class="kam-item-panel-table">
+                                <table class="table table-sm table-bordered mb-0" id="unplanned-items-table">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th class="kam-col-number-edit">No.</th>
+                                            <th>KPDM</th>
+                                            {% for opt in item_formset.empty_form.week %}
+                                            <th class="kam-col-week-choice">W{{ opt.data.value }}</th>
+                                            {% endfor %}
+                                            <th style="width: 220px;">Progress</th>
+                                            <th style="width: 100px; text-align: center;">Status</th>
+                                            <th class="kam-col-delete">Del</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="unplanned-items-tbody">
+                                        {% for item_form in item_formset %}
+                                            {% if item_form.instance.visit_type == unplanned_visit_type or submitted_plan_mode and not item_form.instance.pk or not submitted_plan_mode and not item_form.instance.pk and item_form.visit_type.value|stringformat:'s' == unplanned_visit_type|stringformat:'s' %}
+                                                <tr class="item-row unplanned-item-row {% if item_form.instance.pk %}existing-row{% else %}new-row{% endif %}{% if item_form.DELETE.value %} table-danger{% endif %}{% if item_form.is_realized %} unplanned-locked-row{% endif %}" data-customer-id="{{ item_form.instance.assignment.customer_id|default:'' }}" data-visit-type="unplanned">
+                                                    <td class="kam-col-number-edit"><span class="kam-row-number"></span></td>
+                                                    <td>
+                                                        {{ item_form.assignment }}
+                                                        <div class="d-none">{{ item_form.visit_type }}</div>
+                                                        {% for e in item_form.assignment.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                        {% for e in item_form.visit_type.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                    </td>
+                                                    {% for opt in item_form.week %}
+                                                    <td class="kam-week-choice-cell">
+                                                        <div class="form-check mb-0">
+                                                            <input class="form-check-input position-static" type="radio" name="{{ opt.data.name }}" value="{{ opt.data.value }}" id="{{ opt.id_for_label }}"{% if opt.data.selected %} checked{% endif %}{% if item_form.is_realized or item_form.instance.is_approved %} disabled{% endif %}>
+                                                            <label class="form-check-label kam-week-choice-label" for="{{ opt.id_for_label }}">W{{ opt.data.value }}</label>
+                                                        </div>
+                                                        {% if forloop.first %}
+                                                            {% for e in item_form.week.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                                                        {% endif %}
+                                                    </td>
+                                                    {% endfor %}
+                                                    <td>
+                                                        {{ item_form.progress }}
+                                                        {% for e in item_form.progress.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if item_form.instance.approval_status == 1 %}
+                                                            <span class="badge badge-success">Approved</span>
+                                                        {% elif item_form.instance.approval_status == 2 %}
+                                                            <span class="badge badge-danger" title="{{ item_form.instance.revise_reason }}">Revised</span>
+                                                            <div class="small text-danger">{{ item_form.instance.revise_reason }}</div>
+                                                        {% else %}
+                                                            <span class="badge badge-warning">Pending</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="kam-col-delete">
+                                                        {% if item_form.instance.is_approved %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <span class="badge badge-success">Approved</span>
+                                                        {% elif item_form.is_realized %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <span class="badge badge-secondary">Realized</span>
+                                                        {% elif item_form.instance.pk %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <button type="button" class="btn btn-sm px-2 py-0 toggle-delete-row {% if item_form.DELETE.value %}btn-secondary{% else %}btn-danger{% endif %}">
+                                                                <i class="fas {% if item_form.DELETE.value %}fa-undo{% else %}fa-times{% endif %}"></i>
+                                                            </button>
+                                                        {% else %}
+                                                            <button type="button" class="btn btn-sm btn-danger px-2 py-0 remove-row"><i class="fas fa-times"></i></button>
+                                                        {% endif %}
+                                                        {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                                    </td>
+                                                </tr>
+                                                {% if item_form.errors %}
+                                                    <tr class="table-warning">
+                                                        <td colspan="10">
+                                                            <div class="text-danger small">
+                                                                <strong>Error pada item:</strong>
+                                                                <ul class="mb-0">
+                                                                    {% for field, errors in item_form.errors.items %}
+                                                                        {% for error in errors %}
+                                                                            <li>{{ field }}: {{ error }}</li>
+                                                                        {% endfor %}
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                </div>
+                                <div class="kam-empty-inline d-none" id="unplanned-items-empty">Belum ada unplanned visit.</div>
+                            </div>
+                        </section>
+                        {% endif %}
+                        <section class="kam-item-panel">
+                            <div class="kam-item-panel-header">
+                                <div>
+                                    <h3 class="kam-item-panel-title">Planned Visits</h3>
+                                    <p class="kam-item-panel-note">Visit yang masuk rencana utama untuk periode ini.</p>
+                                </div>
+                            </div>
+                            <div class="kam-item-panel-body">
+                                <div class="kam-item-panel-table">
+                                <table class="table table-sm table-bordered mb-0" id="planned-items-table">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th class="kam-col-number-edit">No.</th>
+                                            <th>KPDM</th>
+                                            {% for opt in item_formset.empty_form.week %}
+                                            <th class="kam-col-week-choice">W{{ opt.data.value }}</th>
+                                            {% endfor %}
+                                            <th style="width: 220px;">Progress</th>
+                                            <th style="width: 100px; text-align: center;">Status</th>
+                                            <th class="kam-col-delete">Del</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="planned-items-tbody">
+                                        {% for item_form in item_formset %}
+                                            {% if item_form.instance.visit_type == planned_visit_type and item_form.instance.pk or not submitted_plan_mode and not item_form.instance.pk and item_form.visit_type.value|stringformat:'s' == planned_visit_type|stringformat:'s' %}
+                                                <tr class="item-row planned-item-row {% if item_form.instance.pk %}existing-row{% else %}new-row{% endif %}{% if item_form.DELETE.value %} table-danger{% endif %}{% if submitted_plan_mode and item_form.instance.pk %} planned-locked-row{% endif %}{% if kamvisitplan and kamvisitplan.plan_status == 3 and item_form.instance.is_approved %} d-none{% endif %}" data-customer-id="{{ item_form.instance.assignment.customer_id|default:'' }}" data-visit-type="planned">
+                                                    <td class="kam-col-number-edit"><span class="kam-row-number"></span></td>
+                                                    <td>
+                                                        {{ item_form.assignment }}
+                                                        <div class="d-none">{{ item_form.visit_type }}</div>
+                                                        {% for e in item_form.assignment.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                        {% for e in item_form.visit_type.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                    </td>
+                                                    {% for opt in item_form.week %}
+                                                    <td class="kam-week-choice-cell">
+                                                        <div class="form-check mb-0">
+                                                            <input class="form-check-input position-static" type="radio" name="{{ opt.data.name }}" value="{{ opt.data.value }}" id="{{ opt.id_for_label }}"{% if opt.data.selected %} checked{% endif %}{% if submitted_plan_mode and item_form.instance.pk or item_form.instance.is_approved %} disabled{% endif %}>
+                                                            <label class="form-check-label kam-week-choice-label" for="{{ opt.id_for_label }}">W{{ opt.data.value }}</label>
+                                                        </div>
+                                                        {% if forloop.first %}
+                                                            {% for e in item_form.week.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                                                        {% endif %}
+                                                    </td>
+                                                    {% endfor %}
+                                                    <td>
+                                                        {{ item_form.progress }}
+                                                        {% for e in item_form.progress.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if item_form.instance.approval_status == 1 %}
+                                                            <span class="badge badge-success">Approved</span>
+                                                        {% elif item_form.instance.approval_status == 2 %}
+                                                            <span class="badge badge-danger" title="{{ item_form.instance.revise_reason }}">Revised</span>
+                                                            <div class="small text-danger">{{ item_form.instance.revise_reason }}</div>
+                                                        {% else %}
+                                                            <span class="badge badge-warning">Pending</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="kam-col-delete">
+                                                        {% if submitted_plan_mode and item_form.instance.is_approved %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <span class="badge badge-success">Approved</span>
+                                                        {% elif submitted_plan_mode and item_form.instance.pk %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <span class="badge badge-secondary">Locked</span>
+                                                        {% elif item_form.instance.pk %}
+                                                            <div class="d-none">{{ item_form.DELETE }}</div>
+                                                            <button type="button" class="btn btn-sm px-2 py-0 toggle-delete-row {% if item_form.DELETE.value %}btn-secondary{% else %}btn-danger{% endif %}">
+                                                                <i class="fas {% if item_form.DELETE.value %}fa-undo{% else %}fa-times{% endif %}"></i>
+                                                            </button>
+                                                        {% else %}
+                                                            <button type="button" class="btn btn-sm btn-danger px-2 py-0 remove-row"><i class="fas fa-times"></i></button>
+                                                        {% endif %}
+                                                        {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                                    </td>
+                                                </tr>
+                                                {% if item_form.errors %}
+                                                    <tr class="table-warning">
+                                                        <td colspan="10">
+                                                            <div class="text-danger small">
+                                                                <strong>Error pada item:</strong>
+                                                                <ul class="mb-0">
+                                                                    {% for field, errors in item_form.errors.items %}
+                                                                        {% for error in errors %}
+                                                                            <li>{{ field }}: {{ error }}</li>
+                                                                        {% endfor %}
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                </div>
+                                <div class="kam-empty-inline d-none" id="planned-items-empty">Belum ada planned visit.</div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        {# View mode: show items read-only #}
+        <div class="card card-secondary card-outline hiveforest mb-3 kam-section-card">
+            <div class="kam-section-header">
+                <div>
+                    <h5 class="kam-section-title"><i class="fas fa-list-ul mr-1"></i> Visit Items ({{ item_count }}{% if target_count is not None %} / {{ target_count }}{% endif %})</h5>
+                    <p class="kam-section-copy">Ringkasan assignment yang sudah disimpan untuk periode ini.</p>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="kam-item-split-grid">
+                    {% if submitted_plan_mode and unplanned_items %}
+                    <section class="kam-item-panel">
+                        <div class="kam-item-panel-header">
+                            <div>
+                                <h3 class="kam-item-panel-title">Unplanned Visits</h3>
+                                <p class="kam-item-panel-note">Item tambahan di luar rencana awal.</p>
+                            </div>
+                        </div>
+                        <div class="kam-item-panel-body">
+                            <div class="kam-item-panel-table">
+                            <table class="table table-sm table-bordered mb-0 kam-readonly-table">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="kam-col-number">No.</th>
+                                        <th>Instansi</th>
+                                        <th>KPDM Contact</th>
+                                        <th>Department</th>
+                                        <th class="kam-col-week">Week</th>
+                                        <th class="kam-col-progress">Progress</th>
+                                        <th style="width: 110px; text-align: center;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="unplanned-items-tbody">
+                                    {% if mode == 'view' %}
+                                        {% for item in unplanned_items %}
+                                        <tr>
+                                            <td class="kam-col-number">{{ forloop.counter }}</td>
+                                            <td class="kam-cell-emphasis">{{ item.assignment.customer.name|default:"-" }}</td>
+                                            <td>{{ item.assignment.contact.person.name|default:"-" }} ({{ item.assignment.titles_display }})</td>
+                                            <td>{{ item.assignment.department.short_name|default:item.assignment.department.name|default:"-" }}</td>
+                                            <td class="kam-col-week text-center">{{ item.get_week_display }}</td>
+                                            <td class="kam-col-progress">{{ item.progress|default:"-" }}</td>
+                                            <td class="text-center">
+                                                {% if item.approval_status == 1 %}
+                                                    <span class="badge badge-success">Approved</span>
+                                                {% elif item.approval_status == 2 %}
+                                                    <span class="badge badge-danger" title="{{ item.revise_reason }}">Revised</span>
+                                                    <div class="small text-danger">{{ item.revise_reason }}</div>
+                                                {% else %}
+                                                    <span class="badge badge-warning">Pending</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">Belum ada unplanned visit.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% for item_form in item_formset %}
+                                            {% if item_form.instance.visit_type == unplanned_visit_type and item_form.instance.pk %}
+                                            <tr>
+                                                <td class="kam-col-number">{{ forloop.counter }}</td>
+                                                <td class="kam-cell-emphasis">{{ item_form.instance.assignment.customer.name|default:"-" }}</td>
+                                                <td>{{ item_form.instance.assignment.contact.person.name|default:"-" }} ({{ item_form.instance.assignment.titles_display }})</td>
+                                                <td>{{ item_form.instance.assignment.department.short_name|default:item_form.instance.assignment.department.name|default:"-" }}</td>
+                                                <td class="kam-col-week text-center">{{ item_form.instance.get_week_display }}</td>
+                                                <td class="kam-item-progress">{{ item_form.instance.progress|default:"-" }}</td>
+                                                <td class="text-center">
+                                                    {% if item_form.instance.approval_status == 1 %}
+                                                        <span class="badge badge-success">Approved</span>
+                                                    {% elif item_form.instance.approval_status == 2 %}
+                                                        <span class="badge badge-danger" title="{{ item_form.instance.revise_reason }}">Revised</span>
+                                                        <div class="small text-danger">{{ item_form.instance.revise_reason }}</div>
+                                                    {% else %}
+                                                        <span class="badge badge-warning">Pending</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+                    </section>
+                    {% endif %}
+                    <section class="kam-item-panel">
+                        <div class="kam-item-panel-header">
+                            <div>
+                                <h3 class="kam-item-panel-title">Planned Visits</h3>
+                                <p class="kam-item-panel-note">Item yang masuk rencana awal.</p>
+                            </div>
+                        </div>
+                        <div class="kam-item-panel-body">
+                            <div class="kam-item-panel-table">
+                            <table class="table table-sm table-bordered mb-0 kam-readonly-table">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="kam-col-number">No.</th>
+                                        <th>Instansi</th>
+                                        <th>KPDM Contact</th>
+                                        <th>Department</th>
+                                        <th class="kam-col-week">Week</th>
+                                        <th class="kam-col-progress">Progress</th>
+                                        {% if is_approver and kamvisitplan and kamvisitplan.plan_status == 1 %}
+                                            <th class="text-center" style="width: 100px;">
+                                                <div class="d-flex align-items-center justify-content-center">
+                                                    <input type="checkbox" class="approve-all-toggle" id="approve-all-planned" data-target-class="approve-planned" checked>
+                                                    <label for="approve-all-planned" class="mb-0 ml-1 font-weight-bold" style="cursor: pointer;">Approve</label>
+                                                </div>
+                                            </th>
+                                            <th>Alasan Revise</th>
+                                        {% else %}
+                                            <th style="width: 110px; text-align: center;">Status</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody id="planned-items-tbody">
+                                    {% if mode == 'view' %}
+                                        {% for item in planned_items %}
+                                        <tr>
+                                            <td class="kam-col-number">{{ forloop.counter }}</td>
+                                            <td class="kam-cell-emphasis">{{ item.assignment.customer.name|default:"-" }}</td>
+                                            <td>{{ item.assignment.contact.person.name|default:"-" }} ({{ item.assignment.titles_display }})</td>
+                                            <td>{{ item.assignment.department.short_name|default:item.assignment.department.name|default:"-" }}</td>
+                                            <td class="kam-col-week text-center">{{ item.get_week_display }}</td>
+                                            <td class="kam-col-progress">{{ item.progress|default:"-" }}</td>
+                                            <td class="text-center">
+                                                {% if item.approval_status == 1 %}
+                                                    <span class="badge badge-success">Approved</span>
+                                                {% elif item.approval_status == 2 %}
+                                                    <span class="badge badge-danger" title="{{ item.revise_reason }}">Revised</span>
+                                                    <div class="small text-danger">{{ item.revise_reason }}</div>
+                                                {% else %}
+                                                    <span class="badge badge-warning">Pending</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="{% if is_approver and kamvisitplan and kamvisitplan.plan_status == 1 %}8{% else %}7{% endif %}" class="text-center text-muted">Belum ada planned visit.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        {% for item_form in item_formset %}
+                                            {% if item_form.instance.visit_type == planned_visit_type and item_form.instance.pk %}
+                                            <tr{% if is_approver and kamvisitplan and kamvisitplan.plan_status == 1 and item_form.instance.is_approved %} class="d-none"{% endif %}>
+                                                <td class="kam-col-number">{{ forloop.counter }}</td>
+                                                <td class="kam-cell-emphasis">{{ item_form.instance.assignment.customer.name|default:"-" }}</td>
+                                                <td>{{ item_form.instance.assignment.contact.person.name|default:"-" }} ({{ item_form.instance.assignment.titles_display|default:item_form.instance.assignment.title.name|default:"-" }})</td>
+                                                <td>{{ item_form.instance.assignment.department.short_name|default:item_form.instance.assignment.department.name|default:"-" }}</td>
+                                                <td class="kam-col-week text-center">{{ item_form.instance.get_week_display }}</td>
+                                                <td class="kam-col-progress">{{ item_form.instance.progress|default:"-" }}</td>
+                                                {% if is_approver and kamvisitplan and kamvisitplan.plan_status == 1 %}
+                                                    <td class="text-center">
+                                                        <input type="checkbox" class="approve-item-checkbox approve-planned" id="approve_item_{{ item_form.instance.pk }}" name="approve_item_{{ item_form.instance.pk }}" data-reason-id="revise_reason_item_{{ item_form.instance.pk }}" checked style="transform: scale(1.2); cursor: pointer;">
+                                                    </td>
+                                                    <td>
+                                                        <input type="text" class="form-control form-control-sm revise-reason-input" id="revise_reason_item_{{ item_form.instance.pk }}" name="revise_reason_item_{{ item_form.instance.pk }}" placeholder="Masukkan alasan revise..." disabled>
+                                                        {% if item_form.instance.revise_reason %}
+                                                            <div class="small text-danger mt-1"><strong>Prev Revise:</strong> {{ item_form.instance.revise_reason }}</div>
+                                                        {% endif %}
+                                                    </td>
+                                                {% else %}
+                                                    <td class="text-center">
+                                                        {% if item_form.instance.approval_status == 1 %}
+                                                            <span class="badge badge-success">Approved</span>
+                                                        {% elif item_form.instance.approval_status == 2 %}
+                                                            <span class="badge badge-danger" title="{{ item_form.instance.revise_reason }}">Revised</span>
+                                                            <div class="small text-danger">{{ item_form.instance.revise_reason }}</div>
+                                                        {% else %}
+                                                            <span class="badge badge-warning">Pending</span>
+                                                        {% endif %}
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card kam-actions-card border-0">
+            <div class="card-body">
+                {% if mode != 'view' and not is_approver %}
+                    {% if not is_approver %}
+                        <button type="submit" name="action" value="save" class="btn btn-success px-3 py-2">
+                            <i class="fas fa-save mr-1"></i>
+                            {% if submitted_plan_mode %}Save Unplanned Visit{% else %}Save{% endif %}
+                        </button>
+                        {% if allow_submit %}
+                            <button type="submit" name="action" value="submit" class="btn btn-primary px-3 py-2">
+                                <i class="fas fa-paper-plane mr-1"></i> Submit
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                {% elif is_approver and kamvisitplan and kamvisitplan.plan_status == 1 %}
+                    <button type="submit" name="action" value="review" class="btn btn-primary px-3 py-2">
+                        <i class="fas fa-save mr-1"></i> Kirim Review
+                    </button>
+                {% endif %}
+                <a href="{% url 'crm:kamvisitplan-list' %}" class="btn btn-secondary px-3 py-2">
+                    <i class="fas fa-arrow-left mr-1"></i> Back
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<script>
+$(function () {
+    var URL_CUSTOMERS = '{% url "crm:kamvisitplan-customers-for-contact" %}';
+    var URL_ASSIGNMENTS_BY_CUSTOMERS = '{% url "crm:kamvisitplan-assignments-by-customers" %}';
+    var URL_VISIT_TARGET_FOR_PERIOD  = '{% url "crm:kamvisitplan-visit-target-for-period" %}';
+    var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // ── Visit Target live preview ─────────────────────────────
+    var $vtDisplay       = $('#visit-target-display');
+    var $vtPillDisplay   = $('#visit-target-pill-display');
+    var $periodDisplay   = $('#period-display');
+    var $planStatusDisplay = $('#plan-status-display');
+    var $statusDisplay   = $('#status-display');
+    var SUBMITTED_PLAN_MODE = {{ submitted_plan_mode|yesno:'true,false' }};
+    var PLANNED_VISIT_TYPE = '{{ planned_visit_type }}';
+    var UNPLANNED_VISIT_TYPE = '{{ unplanned_visit_type }}';
+
+    function getFieldDisplayValue(fieldId, fallback) {
+        var $field = $('#' + fieldId);
+        if (!$field.length) return fallback;
+        if ($field.is('select')) {
+            var text = $field.find('option:selected').text();
+            return text ? text : (fallback || '-');
+        }
+        return $field.val() || fallback || '-';
+    }
+
+    function refreshStatusDisplays() {
+        if ($planStatusDisplay.length) {
+            $planStatusDisplay.text(getFieldDisplayValue('id_plan_status', 'Draft'));
+        }
+        if ($statusDisplay.length) {
+            $statusDisplay.text(getFieldDisplayValue('id_plan_status', 'Draft'));
+        }
+    }
+
+    function getMonthDisplayValue() {
+        var $monthField = $('#id_month');
+        if (!$monthField.length) return '-';
+        if ($monthField.is('select')) {
+            return $monthField.find('option:selected').text() || $monthField.val() || '-';
+        }
+
+        var monthNumber = parseInt($monthField.val(), 10);
+        if (!isNaN(monthNumber) && monthNumber >= 1 && monthNumber <= 12) {
+            return MONTH_NAMES[monthNumber - 1];
+        }
+        return $monthField.val() || '-';
+    }
+
+    function refreshPeriodDisplay() {
+        if (!$periodDisplay.length) return;
+        var year  = $('#id_year').val()  || '-';
+        var month = getMonthDisplayValue();
+        $periodDisplay.text(month + ' / ' + year);
+    }
+
+    function refreshVisitTarget() {
+        var year  = $('#id_year').val()  || '';
+        var month = $('#id_month').val() || '';
+        if (!year || !month || (!$vtDisplay.length && !$vtPillDisplay.length)) return;
+        if ($vtDisplay.length) {
+            $vtDisplay.text('Memuat...');
+        }
+        if ($vtPillDisplay.length) {
+            $vtPillDisplay.text('Memuat...');
+        }
+        $.getJSON(URL_VISIT_TARGET_FOR_PERIOD, { year: year, month: month })
+            .done(function (data) {
+                var label = data.label || 'Tidak ditemukan untuk periode ini';
+                if ($vtDisplay.length) {
+                    $vtDisplay.text(label);
+                }
+                if ($vtPillDisplay.length) {
+                    $vtPillDisplay.text(label);
+                }
+                if (data.target_count !== undefined) {
+                    maxItems = parseInt(data.target_count, 10);
+                    if (isNaN(maxItems)) {
+                        maxItems = 999;
+                    }
+                    $('#max-items').text(maxItems);
+                    updateSlotBadge();
+                }
+            })
+            .fail(function () {
+                if ($vtDisplay.length) {
+                    $vtDisplay.text('-');
+                }
+                if ($vtPillDisplay.length) {
+                    $vtPillDisplay.text('-');
+                }
+            });
+    }
+
+    $('#id_year, #id_month').on('change', function () {
+        refreshVisitTarget();
+        refreshPeriodDisplay();
+    });
+    refreshPeriodDisplay();
+    refreshStatusDisplays();
+    if (($vtDisplay.length || $vtPillDisplay.length) && !($vtDisplay.text() || $vtPillDisplay.text()).trim()) refreshVisitTarget();
+    if (($vtDisplay.length || $vtPillDisplay.length) && (($vtDisplay.text() || '').trim() === '-' || ($vtPillDisplay.text() || '').trim() === '-')) refreshVisitTarget();
+
+    // ── Select2 for header fields ─────────────────────────────
+    var $plannedTbody = $('#planned-items-tbody');
+    var $unplannedTbody = $('#unplanned-items-tbody');
+
+    function getRowContainers() {
+        return $plannedTbody.find('.item-row').add($unplannedTbody.find('.item-row'));
+    }
+
+    function getAllTbodyRows() {
+        return $plannedTbody.add($unplannedTbody).find('.item-row');
+    }
+
+    function updateEmptyStates() {
+        $('#planned-items-empty').toggleClass('d-none', $plannedTbody.find('.item-row').length > 0);
+        $('#unplanned-items-empty').toggleClass('d-none', $unplannedTbody.find('.item-row').length > 0);
+    }
+
+    if ($.fn.select2) {
+        getAllTbodyRows().find('select[name$="-assignment"]').select2({ theme: 'bootstrap4', width: '100%', allowClear: true });
+    }
+
+    // ── Load all dinkes on page load ─────────────────────────
+    var $dinkesSelect = $('#dinkes-select');
+    var $dinkesSearch = $('#dinkes-search');
+    var $dinkesCount  = $('#dinkes-count');
+    var $dinkesClear  = $('#dinkes-clear');
+    var $btnLoad      = $('#btn-load-dinkes');
+    var $dinkesHint   = $('#dinkes-hint');
+
+    function getSelectedDinkesIds() {
+        return $dinkesSelect.find('input[type="checkbox"]:checked').map(function () {
+            return $(this).val();
+        }).get();
+    }
+
+    function updateDinkesSelectionUI() {
+        var count = getSelectedDinkesIds().length;
+        $dinkesCount.text(count + ' dipilih');
+        $dinkesClear.prop('disabled', count === 0);
+        $btnLoad.prop('disabled', count === 0);
+    }
+
+    function renderDinkesOptions(customers) {
+        $dinkesSelect.empty();
+        if (!customers.length) {
+            $dinkesSelect.html('<div class="kam-picker-empty">Tidak ada dinkes dengan assignment aktif.</div>');
+            updateDinkesSelectionUI();
+            return;
+        }
+        $.each(customers, function (index, customer) {
+            var $label = $('<label>').addClass('kam-picker-option')
+                .attr('data-label', (customer.name || '').toLowerCase());
+            var $checkbox = $('<input>').attr({
+                type: 'checkbox',
+                value: customer.id,
+                id: 'dinkes-option-' + index
+            }).addClass('form-check-input position-static m-0');
+            var $text = $('<span>').addClass('kam-picker-option-text').text(customer.name);
+            $label.append($checkbox).append($text);
+            $dinkesSelect.append($label);
+        });
+        updateDinkesSelectionUI();
+    }
+
+    function filterDinkesOptions() {
+        var query = $.trim($dinkesSearch.val()).toLowerCase();
+        var visibleCount = 0;
+        $dinkesSelect.find('.kam-picker-option').each(function () {
+            var label = $(this).data('label') || '';
+            var matches = !query || label.indexOf(query) !== -1;
+            $(this).toggle(matches);
+            if (matches) visibleCount++;
+        });
+        $dinkesSelect.find('.kam-picker-empty').remove();
+        if (visibleCount === 0) {
+            $dinkesSelect.append('<div class="kam-picker-empty">Tidak ada hasil yang cocok.</div>');
+        }
+    }
+
+    function loadAllDinkes() {
+        $dinkesHint.text('Memuat daftar dinkes…');
+        $.getJSON(URL_CUSTOMERS)
+            .done(function (data) {
+                var customers = data.customers || [];
+                renderDinkesOptions(customers);
+                $dinkesHint.text(customers.length > 0
+                    ? 'Pilih satu atau lebih dinkes lalu klik "Muat Rows dari Dinkes".'
+                    : 'Tidak ada dinkes dengan assignment aktif.');
+            })
+            .fail(function () {
+                $dinkesHint.text('Gagal memuat daftar dinkes.');
+            });
+    }
+    loadAllDinkes();
+
+    $dinkesSelect.on('change', 'input[type="checkbox"]', function () {
+        updateDinkesSelectionUI();
+    });
+
+    $dinkesSearch.on('input', filterDinkesOptions);
+
+    $dinkesClear.on('click', function () {
+        $dinkesSelect.find('input[type="checkbox"]:checked').each(function () {
+            var cid = String($(this).val());
+            getAllTbodyRows().filter('.item-row.new-row[data-customer-id="' + cid + '"]').remove();
+        });
+        $dinkesSelect.find('input[type="checkbox"]:checked').prop('checked', false);
+        reindexRows();
+        updateSlotBadge();
+        updateDinkesSelectionUI();
+        currentCombinedOptionsHtml = null;
+        updateEmptyStates();
+    });
+
+    // ── Dynamic inline rows ───────────────────────────────────
+    var $totalFormsInput = $('#id_items-TOTAL_FORMS');
+    if ((!$plannedTbody.length && !$unplannedTbody.length) || !$totalFormsInput.length) return;
+
+    var maxItems = parseInt('{{ target_count|default:999 }}', 10);
+    var currentCombinedOptionsHtml = null;  // set by btn-load, used by add-item-row
+
+    function reindexRows() {
+        var index = 0;
+        
+        // Index all existing rows first
+        getAllTbodyRows().filter('.existing-row').each(function () {
+            var $row = $(this);
+            $row.find('input, select, textarea').each(function () {
+                var name = $(this).attr('name');
+                if (name) {
+                    var newName = name.replace(/items-\d+-/, 'items-' + index + '-');
+                    $(this).attr('name', newName);
+                }
+                var id = $(this).attr('id');
+                if (id) {
+                    var newId = id.replace(/id_items-\d+-/, 'id_items-' + index + '-');
+                    $(this).attr('id', newId);
+                }
+            });
+            $row.find('label').each(function () {
+                var labelFor = $(this).attr('for');
+                if (labelFor) {
+                    var newFor = labelFor.replace(/id_items-\d+-/, 'id_items-' + index + '-');
+                    $(this).attr('for', newFor);
+                }
+            });
+            index++;
+        });
+
+        // Index all new rows next
+        getAllTbodyRows().filter('.new-row').each(function () {
+            var $row = $(this);
+            $row.find('input, select, textarea').each(function () {
+                var name = $(this).attr('name');
+                if (name) {
+                    var newName = name.replace(/items-\d+-/, 'items-' + index + '-');
+                    $(this).attr('name', newName);
+                }
+                var id = $(this).attr('id');
+                if (id) {
+                    var newId = id.replace(/id_items-\d+-/, 'id_items-' + index + '-');
+                    $(this).attr('id', newId);
+                }
+            });
+            $row.find('label').each(function () {
+                var labelFor = $(this).attr('for');
+                if (labelFor) {
+                    var newFor = labelFor.replace(/id_items-\d+-/, 'id_items-' + index + '-');
+                    $(this).attr('for', newFor);
+                }
+            });
+            index++;
+        });
+
+        $totalFormsInput.val(index);
+    }
+
+    function getWeekRadios(prefix, formCount) {
+        return $.map([1,2,3,4,5], function (w) {
+            return '<td class="kam-week-choice-cell"><div class="form-check mb-0">'
+                + '<input class="form-check-input position-static" type="radio" name="' + prefix + '-' + formCount + '-week"'
+                + ' id="id_' + prefix + '-' + formCount + '-week_' + w + '" value="' + w + '">'
+                + '<label class="form-check-label kam-week-choice-label" for="id_' + prefix + '-' + formCount + '-week_' + w + '">W' + w + '</label>'
+                + '</div></td>';
+        }).join('');
+    }
+
+    function getProgressOptions() {
+        return `{% for opt in item_formset.empty_form.progress %}{{ opt }}{% endfor %}`;
+    }
+
+    function getVisitTypeOptions() {
+        return `{% for opt in item_formset.empty_form.visit_type %}{{ opt }}{% endfor %}`;
+    }
+
+    function buildFilteredOptions(assignments) {
+        var html = '<option value="">---------</option>';
+        $.each(assignments, function (i, a) {
+            html += '<option value="' + a.id + '">' + $('<span>').text(a.label).html() + '</option>';
+        });
+        return html;
+    }
+
+    function groupAssignmentsByCustomer(assignments) {
+        var groups = {};
+        var order = [];
+        $.each(assignments, function (i, a) {
+            var cid = String(a.customer_id);
+            if (!groups[cid]) {
+                groups[cid] = { customer_id: cid, customer_name: a.customer_name, items: [] };
+                order.push(cid);
+            }
+            groups[cid].items.push(a);
+        });
+        return $.map(order, function (cid) { return groups[cid]; });
+    }
+
+    function getExistingAssignmentIds() {
+        var ids = {};
+        getAllTbodyRows().find('select[name$="-assignment"]').each(function () {
+            var val = $(this).val();
+            if (val) ids[val] = true;
+        });
+        return ids;
+    }
+
+    function addRow(optionsHtml, defaultId, customerId, visitType) {
+        if (!optionsHtml) {
+            return null;
+        }
+
+        var formCount = parseInt($totalFormsInput.val(), 10);
+        var prefix = 'items';
+        var selectOptions = optionsHtml;
+        var $targetTbody = visitType === UNPLANNED_VISIT_TYPE ? $unplannedTbody : $plannedTbody;
+        var $tr = $('<tr>').addClass('item-row new-row')
+            .attr('data-assignment-id', defaultId || '')
+            .attr('data-customer-id', customerId || '')
+            .attr('data-visit-type', visitType === UNPLANNED_VISIT_TYPE ? 'unplanned' : 'planned');
+        $tr.html(
+            '<td class="kam-col-number-edit"><span class="kam-row-number"></span></td>'
+            + '<td>'
+            + '<select name="' + prefix + '-' + formCount + '-assignment" class="form-control form-control-sm" id="id_' + prefix + '-' + formCount + '-assignment">'
+            + selectOptions
+            + '</select>'
+            + '</td>'
+            + getWeekRadios(prefix, formCount)
+            + '<td><select name="' + prefix + '-' + formCount + '-progress" class="form-control form-control-sm" id="id_' + prefix + '-' + formCount + '-progress">'
+            + getProgressOptions()
+            + '</select></td>'
+            + '<td class="text-center"><span class="badge badge-warning">Pending</span></td>'
+            + '<td class="kam-col-delete"><button type="button" class="btn btn-sm btn-danger px-2 py-0 remove-row"><i class="fas fa-times"></i></button><div class="d-none"><select name="' + prefix + '-' + formCount + '-visit_type" class="form-control form-control-sm" id="id_' + prefix + '-' + formCount + '-visit_type">' + getVisitTypeOptions() + '</select></div></td>'
+        );
+        $targetTbody.append($tr);
+        reindexRows();
+
+        var $sel = $tr.find('select[name$="-assignment"]');
+        if ($.fn.select2) {
+            $sel.select2({ theme: 'bootstrap4', width: '100%', allowClear: true });
+        }
+        if (defaultId) {
+            $sel.val(String(defaultId)).trigger('change');
+        }
+        $tr.find('select[name$="-visit_type"]').val(visitType);
+        $sel.on('change', updateSlotBadge);
+        updateSlotBadge();
+        updateEmptyStates();
+        return $tr;
+    }
+
+    function updateSlotBadge() {
+        var $badge = $('#slot-badge');
+        var $usedEl = $('#slot-used');
+        if (!$badge.length || !$usedEl.length) return;
+        var count = 0;
+        getAllTbodyRows().filter(':not(.d-none)').each(function () {
+            var $del = $(this).find('input[type="checkbox"][name$="-DELETE"]');
+            if (!$del.length || !$del.prop('checked')) count++;
+        });
+        $usedEl.text(count);
+        $badge.removeClass('badge-success badge-warning badge-danger');
+        if (count > maxItems) $badge.addClass('badge-danger');
+        else if (count === maxItems) $badge.addClass('badge-warning');
+        else $badge.addClass('badge-success');
+    }
+
+    function syncDeleteButtonState($row) {
+        var $delete = $row.find('input[type="checkbox"][name$="-DELETE"]');
+        var $button = $row.find('.toggle-delete-row');
+        if (!$delete.length || !$button.length) return;
+
+        var isDeleted = $delete.prop('checked');
+        $row.toggleClass('table-danger', isDeleted);
+        $button.toggleClass('btn-danger', !isDeleted);
+        $button.toggleClass('btn-secondary', isDeleted);
+        $button.find('i').toggleClass('fa-times', !isDeleted).toggleClass('fa-undo', isDeleted);
+    }
+
+    // ── "Muat Rows dari Dinkes" button ────────────────────────
+    $btnLoad.on('click', function () {
+        $('.kam-table-wrap').removeClass('d-none');
+        var selectedIds = getSelectedDinkesIds();
+        if (selectedIds.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Pilih minimal satu dinkes.'
+            });
+            return;
+        }
+        // Clear all new rows before loading fresh options
+        $plannedTbody.find('.item-row.new-row').remove();
+        reindexRows();
+        currentCombinedOptionsHtml = null;
+        updateSlotBadge();
+        updateEmptyStates();
+        var params = $.map(selectedIds, function (id) {
+            return 'customer_ids[]=' + encodeURIComponent(id);
+        }).join('&');
+
+        $btnLoad.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Memuat…');
+
+        $.getJSON(URL_ASSIGNMENTS_BY_CUSTOMERS + '?' + params)
+            .done(function (data) {
+                if (!data.assignments || data.assignments.length === 0) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Info',
+                        text: 'Tidak ditemukan assignment aktif untuk dinkes yang dipilih.'
+                    });
+                    return;
+                }
+                // Store combined options for use by "Tambah Row Manual"
+                currentCombinedOptionsHtml = buildFilteredOptions(data.assignments);
+            })
+            .fail(function () {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Gagal memuat assignment. Silakan coba lagi.'
+                });
+            })
+            .always(function () {
+                $btnLoad.prop('disabled', false).html('<i class="fas fa-sync-alt mr-1"></i> Muat Rows dari Dinkes');
+            });
+    });
+
+    function ensureFilteredAssignmentsLoaded() {
+        if (getSelectedDinkesIds().length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Pilih minimal satu dinkes lalu klik "Muat Rows dari Dinkes".'
+            });
+            return false;
+        }
+        if (!currentCombinedOptionsHtml) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: 'Klik "Muat Rows dari Dinkes" dulu untuk memuat KPDM dari dinkes yang dipilih.'
+            });
+            return false;
+        }
+        return true;
+    }
+
+    // ── "Tambah Row Manual" button ────────────────────────────
+    $('#add-planned-item-row').on('click', function () {
+        if (SUBMITTED_PLAN_MODE) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Akses Ditolak',
+                text: 'Planned visit pada plan submitted tidak bisa ditambah lagi.'
+            });
+            return;
+        }
+        if (!ensureFilteredAssignmentsLoaded()) {
+            return;
+        }
+        addRow(currentCombinedOptionsHtml, null, null, PLANNED_VISIT_TYPE);
+    });
+
+    $('#add-unplanned-item-row').on('click', function () {
+        if (!ensureFilteredAssignmentsLoaded()) {
+            return;
+        }
+        addRow(currentCombinedOptionsHtml, null, null, UNPLANNED_VISIT_TYPE);
+    });
+
+    // ── Remove row (new rows only) ────────────────────────────
+    $plannedTbody.add($unplannedTbody).on('click', '.remove-row', function () {
+        $(this).closest('tr').remove();
+        reindexRows();
+        updateSlotBadge();
+        updateEmptyStates();
+    });
+
+    $plannedTbody.add($unplannedTbody).on('click', '.toggle-delete-row', function () {
+        var $row = $(this).closest('tr');
+        var $delete = $row.find('input[type="checkbox"][name$="-DELETE"]');
+        if (!$delete.length) return;
+
+        $delete.prop('checked', !$delete.prop('checked')).trigger('change');
+    });
+
+    // ── DELETE checkbox change for existing rows ──────────────
+    $plannedTbody.add($unplannedTbody).on('change', 'input[type="checkbox"][name$="-DELETE"]', function () {
+        syncDeleteButtonState($(this).closest('tr'));
+        updateSlotBadge();
+    });
+
+    getAllTbodyRows().filter('.existing-row').each(function () {
+        syncDeleteButtonState($(this));
+    });
+    reindexRows();
+    updateEmptyStates();
+
+    // ── Auto-load rows when dinkes checkbox is checked ────────
+    $dinkesSelect.on('change', 'input[type="checkbox"]', function () {
+        if (!$(this).prop('checked')) {
+            var removeId = String($(this).val());
+            $plannedTbody.find('.item-row.new-row[data-customer-id="' + removeId + '"]').remove();
+            reindexRows();
+            updateSlotBadge();
+            currentCombinedOptionsHtml = null;
+            updateEmptyStates();
+        }
+    });
+
+    // ── Per-item Approval / Revise logic ──────────────────────────
+    $(document).on('change', '.approve-item-checkbox', function () {
+        var isChecked = $(this).prop('checked');
+        var reasonId = $(this).data('reason-id');
+        var $reasonInput = $('#' + reasonId);
+        
+        if (isChecked) {
+            $reasonInput.prop('disabled', true).val('');
+        } else {
+            $reasonInput.prop('disabled', false).focus();
+        }
+    });
+
+    $(document).on('change', '.approve-all-toggle', function () {
+        var isChecked = $(this).prop('checked');
+        var targetClass = $(this).data('target-class');
+        $('.' + targetClass).prop('checked', isChecked).trigger('change');
+    });
+});
+</script>
+{% endblock %}

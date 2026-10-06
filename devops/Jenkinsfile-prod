@@ -2,8 +2,13 @@ pipeline {
     agent { label 'master' }
 
     options {
-        buildDiscarder(logRotator(numToKeepStr: '3'))
+        buildDiscarder(logRotator(numToKeepStr: '5'))
         disableConcurrentBuilds(abortPrevious: true)
+    }
+
+    parameters {
+        string(name: 'TAGS', defaultValue: '11.12-alpha', description: 'Tag Docker image version')
+        choice(name: 'DEPLOY_ACTION', choices: ['Build and Deploy', 'Docker Compose'], description: 'Choose the action to perform')
     }
 
     environment {
@@ -20,71 +25,102 @@ pipeline {
         REMOTE_DIR = '/home/it/repo-infra-hiveforest/docker-compose/hiveforest'
     }
 
-    parameters {
-        string(name: 'TAGS', defaultValue: '5.5-alpha', description: 'Tag Docker image version')
-        choice(name: 'DEPLOY_ACTION', choices: ['Build and Deploy', 'Docker Compose'], description: 'Choose the action to perform')
-    }
-
     stages {
-        stage('Checkout Source') {
+        stage('Checkout & Resolve Tag') {
             steps {
                 echo "Cloning ${env.GIT_REPO} branch ${env.GIT_BRANCH}"
                 git url: "${env.GIT_REPO}", branch: "${env.GIT_BRANCH}", credentialsId: "${env.GIT_CREDENTIALS_ID}"
+                script {
+                    def tag = ''
+                    try {
+                        def jfContent = readFile('devops/Jenkinsfile-prod')
+                        def tagMatch = (jfContent =~ /name:\s*['"]TAGS['"],\s*defaultValue:\s*['"]([^'"]+)['"]/)
+                        if (tagMatch) {
+                            tag = tagMatch[0][1]
+                        } else {
+                            def fallbackMatch = (jfContent =~ /defaultValue:\s*['"]([^'"]+)['"]/)
+                            if (fallbackMatch) {
+                                tag = fallbackMatch[0][1]
+                            }
+                        }
+                    } catch (Exception e) {
+                        echo "⚠️ Warning reading Jenkinsfile-prod: ${e.message}"
+                    }
+
+                    // Priority: explicit parameter if provided by manual user, otherwise resolved tag from file
+                    def isManual = currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause')
+                    if (isManual && params.TAGS && params.TAGS.trim() != '' && params.TAGS != 'null') {
+                        tag = params.TAGS.trim()
+                        echo "👉 Manual build with parameter TAGS: ${tag}"
+                    } else if (tag) {
+                        echo "👉 Resolved TAG from Jenkinsfile-prod: ${tag}"
+                    } else if (params.TAGS && params.TAGS.trim() != '' && params.TAGS != 'null') {
+                        tag = params.TAGS.trim()
+                        echo "👉 Using params.TAGS: ${tag}"
+                    } else {
+                        tag = 'latest'
+                        echo "👉 Fallback TAG: ${tag}"
+                    }
+
+                    env.ACTUAL_TAG = tag.trim()
+                    echo "=========================================================="
+                    echo "  DEPLOYING DOCKER TAG: ${env.ACTUAL_TAG}"
+                    echo "=========================================================="
+                }
             }
         }
 
         stage('Build Docker Image') {
-            when {
-                expression { return params.DEPLOY_ACTION == 'Build and Deploy' }
-            }
             steps {
-                sh """
-                echo "Building Docker image..."
-                docker build -f devops/Dockerfile -t ${REGISTRY}/${IMAGE_NAME}:${TAGS} .
-                docker images
-                """
+                script {
+                    if (params.DEPLOY_ACTION == 'Docker Compose') {
+                        echo "⏩ Skipping Docker Build (DEPLOY_ACTION is Docker Compose)"
+                    } else {
+                        echo "🔨 Building Docker image with tag: ${env.ACTUAL_TAG}..."
+                        sh "docker build -f devops/Dockerfile -t ${REGISTRY}/${IMAGE_NAME}:${env.ACTUAL_TAG} ."
+                        sh 'docker images | grep "${IMAGE_NAME}" || true'
+                    }
+                }
             }
         }
 
         stage('Push to Gitlab Registry') {
-            when {
-                expression { return params.DEPLOY_ACTION == 'Build and Deploy' }
-            }
             steps {
-                withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS}", usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                    sh """
-                        echo "Logging in to Gitlab"
-                        docker login ${REGISTRY} -u ${REG_USER} --password='${REG_PASS}'
+                script {
+                    if (params.DEPLOY_ACTION == 'Docker Compose') {
+                        echo "⏩ Skipping Docker Push (DEPLOY_ACTION is Docker Compose)"
+                    } else {
+                        withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS}", usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                            sh """
+                                echo "Logging in to Gitlab Registry..."
+                                docker login ${REGISTRY} -u ${REG_USER} --password='${REG_PASS}'
 
-                        echo "Pushing Docker image to Gitlab..."
-                        docker push ${REGISTRY}/${IMAGE_NAME}:${TAGS}
-                    """
-                    sh """
-                        echo "Removing local image..."
-                        set -e
-                        set -x
-                        docker rmi -f ${REGISTRY}/${IMAGE_NAME}:${TAGS}
-                    """
+                                echo "Pushing Docker image ${REGISTRY}/${IMAGE_NAME}:${env.ACTUAL_TAG}..."
+                                docker push ${REGISTRY}/${IMAGE_NAME}:${env.ACTUAL_TAG}
+
+                                echo "Removing local image..."
+                                docker rmi -f ${REGISTRY}/${IMAGE_NAME}:${env.ACTUAL_TAG} || true
+                            """
+                        }
+                    }
                 }
             }
         }
 
         stage('Deploy to Server with Docker Compose') {
-            when {
-                expression { return params.DEPLOY_ACTION in ['Build and Deploy', 'Docker Compose'] }
-            }
             steps {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: 'ssh-production-hiveforest', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')
                 ]) {
                     sh """
-                        echo "Deploying to remote server via SSH..."
+                        echo "Deploying version ${env.ACTUAL_TAG} to remote server via SSH..."
                         ssh -o StrictHostKeyChecking=no -i "${SSH_KEY}" ${SSH_USER}@${SERVER_IP} '
+                            set -e
                             cd ${REMOTE_DIR}
                             echo "Updating repo..."
                             git pull
 
-                            echo "Pulling latest image ${REGISTRY}/${IMAGE_NAME}:${TAGS}..."
+                            echo "Pulling latest image for ${REGISTRY}/${IMAGE_NAME}:${env.ACTUAL_TAG}..."
                             docker compose pull hiveforest
 
                             echo "Checking Django migration plan..."
@@ -100,10 +136,13 @@ pipeline {
                             docker compose up -d --force-recreate hiveforest
 
                             echo "Reloading nginx..."
-                            docker exec reverse-proxy nginx -s reload
+                            docker exec reverse-proxy nginx -s reload 2>/dev/null || true
 
-                            echo 'Checking container status...'
+                            echo "Checking container status..."
                             docker compose ps -a
+
+                            echo "Pruning unused images on remote server..."
+                            docker image prune -f 2>/dev/null || true
                         '
                     """
                 }
@@ -117,10 +156,23 @@ pipeline {
             cleanWs()
         }
         success {
-            echo '✅ Build, Push, and Deploy succeeded!'
+            echo "✅ Build, Push, and Deploy succeeded for version: ${env.ACTUAL_TAG}"
         }
         failure {
-            echo '❌ Build failed. Please check logs.'
+            script {
+                def targetTag = env.ACTUAL_TAG ?: (params.TAGS ?: '')
+                echo "❌ Build failed for version: ${targetTag}"
+                def isAutoTrigger = !currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause')
+                if (isAutoTrigger && targetTag) {
+                    echo "🔄 Auto-triggering follow-up build with updated parameter: ${targetTag}..."
+                    build job: env.JOB_NAME,
+                          parameters: [
+                              string(name: 'TAGS', value: targetTag),
+                              string(name: 'DEPLOY_ACTION', value: 'Build and Deploy')
+                          ],
+                          wait: false
+                }
+            }
         }
     }
 }

@@ -30,11 +30,6 @@
     z-index: 29;
   }
 
-  .region-matrix-wrapper thead tr:nth-child(3) th {
-    top: calc(var(--rm-row1-height, 40px) + var(--rm-row2-height, 40px));
-    z-index: 28;
-  }
-
   .region-matrix-wrapper tbody td {
     position: relative;
     z-index: 1;
@@ -44,6 +39,9 @@
 
 {% block content %}
 {% get_translations 'region_matrix' as t %}
+
+<div class="card card-primary card-outline hiveforest territory-page-card">
+<div class="card-body">
 
 <h1>{{  t.page_title|default:"Region Matrix"  }}</h1>
 
@@ -59,30 +57,19 @@
 <div class="table-responsive region-matrix-wrapper">
   <table class="table table-bordered">
     <thead>
-      <!-- Row 1: Parent Organization -->
+      <!-- Row 1: Business -->
       <tr>
-        <th rowspan="3">{{  t.col_island|default:"Island"  }}</th>
-        <th rowspan="3">{{  t.col_province|default:"Province"  }}</th>
+        <th rowspan="2">{{  t.col_island|default:"Island"  }}</th>
+        <th rowspan="2">{{  t.col_province|default:"Province"  }}</th>
         {% regroup regions by business as parent_groups %}
         {% for parent in parent_groups %}
         <th colspan="{{  parent.list|length  }}">
-          <!-- {{  parent.grouper.shortname|default:"-"  }} -->
           {{  parent.grouper.shortname|default:'-'  }}
         </th>
         {% endfor %}
       </tr>
 
-      <!-- Row 2: Child Organization -->
-      <tr>
-        {% for parent in parent_groups %}
-        {% regroup parent.list by group_organization as org_groups %}
-        {% for org in org_groups %}
-        <th colspan="{{  org.list|length  }}">{{  org.grouper.shortname|default:'-'  }}</th>
-        {% endfor %}
-        {% endfor %}
-      </tr>
-
-      <!-- Row 3: Region Shortnames -->
+      <!-- Row 2: Region Shortnames -->
       <tr>
         {% for region in regions %}
         <th>{{  region.display_shortname  }}</th>
@@ -143,6 +130,9 @@
   </table>
 </div>
 
+</div>
+</div>
+
 <!-- Modal: Region Mapping Edit -->
 <div class="modal fade" id="matrixModal" tabindex="-1" role="dialog" aria-labelledby="matrixModalLabel"
   aria-hidden="true">
@@ -178,7 +168,7 @@
         </div>
         <div class="form-group mb-0">
           <label for="modalTerminated">{{  t.lbl_terminated_date|default:"Terminated Date"  }}</label>
-          <input type="date" class="form-control form-control-sm" id="modalTerminated" />
+          <input type="date" class="form-control form-control-sm" id="modalTerminated" {% if not can_edit_mapping %}readonly{% endif %} />
         </div>
       </div>
       <input type="hidden" name="csrfmiddlewaretoken" value="{{  csrf_token  }}" />
@@ -188,10 +178,12 @@
           <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{  t.btn_cancel|default:"Cancel"  }}</button>
         </div>
         <div>
-          {% if is_admin or user_site_id == 1 %}
-          <button type="button" class="btn btn-sm btn-danger" data-action="inactive" id="matrixInactive">{{  t.btn_inactive|default:"Delete"  }}</button>
-          {% endif %}
+          {% if can_edit_mapping %}
+            {% if is_admin or user_site_id == 1 %}
+            <button type="button" class="btn btn-sm btn-danger" data-action="inactive" id="matrixInactive">{{  t.btn_inactive|default:"Delete"  }}</button>
+            {% endif %}
           <button type="button" class="btn btn-sm btn-success" data-action="save" id="matrixSave">{{  t.btn_save|default:"Save"  }}</button>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -205,11 +197,9 @@
     const wrapper = document.querySelector('.region-matrix-wrapper')
     if (wrapper) {
       const headRows = wrapper.querySelectorAll('thead tr')
-      if (headRows.length >= 3) {
+      if (headRows.length >= 2) {
         const row1Height = headRows[0].getBoundingClientRect().height
-        const row2Height = headRows[1].getBoundingClientRect().height
         wrapper.style.setProperty('--rm-row1-height', row1Height + 'px')
-        wrapper.style.setProperty('--rm-row2-height', row2Height + 'px')
       }
     }
   })
@@ -248,6 +238,7 @@
 
       // Effective Date: editable for full-access users (admin or site_id=1)
       $('#modalEffective').prop('readonly', !canEditEffectiveDate)
+      $('#modalTerminated').prop('readonly', !canEditEffectiveDate)
 
       $('#matrixModal').modal('show')
     })

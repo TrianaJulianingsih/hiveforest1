@@ -1,0 +1,574 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "My KPI" %}{% endblock %}
+
+{% block content %}
+<style>
+    .my-kpi-sheet { font-size: 0.875rem; }
+    .my-kpi-sheet .sheet-model-row td {
+        background: #2f5597;
+        color: #fff;
+        font-weight: 700;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #2f5597;
+    }
+    .my-kpi-sheet .sheet-group-row td {
+        background: #4472c4;
+        color: #fff;
+        font-weight: 600;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid #4472c4;
+        vertical-align: top;
+    }
+    .my-kpi-sheet .sheet-group-desc {
+        font-weight: 400;
+        font-size: 0.8rem;
+        opacity: 0.95;
+    }
+    .my-kpi-sheet .sheet-goal-row td {
+        border: 1px solid #dee2e6;
+        vertical-align: top;
+        padding: 0.35rem 0.5rem;
+    }
+    .my-kpi-sheet .sheet-goal-row:nth-child(even) td {
+        background: #f8f9fa;
+    }
+    .my-kpi-sheet .sheet-goal-row.is-highlight td {
+        background: #e2efda;
+    }
+    .my-kpi-sheet thead th {
+        background: #d9e2f3;
+        border: 1px solid #adb5bd;
+        font-size: 0.8rem;
+        padding: 0.35rem 0.5rem;
+    }
+    .my-kpi-sheet textarea.form-control-sm {
+        min-height: 2.5rem;
+        resize: vertical;
+    }
+    .my-kpi-sheet .kpi-metric-display {
+        padding: 0.35rem 0.5rem;
+        line-height: 1.4;
+    }
+    .my-kpi-sheet .kpi-score-display {
+        display: inline-block;
+        min-width: 4rem;
+        padding: 0.35rem 0.25rem;
+        color: #2f5597;
+    }
+    .my-kpi-meta {
+        background: #fff;
+        border: 1px solid #c5d3e8;
+        border-radius: 0.35rem;
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(47, 85, 151, 0.06);
+    }
+    .my-kpi-meta-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.85rem 1.25rem;
+        background: linear-gradient(135deg, #2f5597 0%, #4472c4 100%);
+        color: #fff;
+    }
+    .my-kpi-meta-top h2 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .my-kpi-meta-top .meta-subtitle {
+        font-size: 0.78rem;
+        opacity: 0.9;
+        margin-top: 0.15rem;
+    }
+    .my-kpi-meta-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 0.65rem;
+    }
+    .my-kpi-meta-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+    }
+    .my-kpi-period-form {
+        margin: 0;
+    }
+    .my-kpi-period-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.35rem 0.45rem 0.35rem 0.85rem;
+        background: #fff;
+        border-radius: 0.35rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    .my-kpi-period-box .period-label {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #2f5597;
+        white-space: nowrap;
+    }
+    .my-kpi-period-box select {
+        width: auto;
+        min-width: 5.5rem;
+        height: calc(1.5em + 0.5rem + 2px);
+        padding: 0.2rem 1.75rem 0.2rem 0.55rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #212529;
+        background-color: #f4f7fb;
+        border: 1px solid #c5d3e8;
+        border-radius: 0.25rem;
+        cursor: pointer;
+    }
+    .my-kpi-period-box select:focus {
+        border-color: #2f5597;
+        box-shadow: 0 0 0 0.15rem rgba(47, 85, 151, 0.2);
+        outline: none;
+    }
+    .my-kpi-btn-load {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.85rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #fff;
+        background: #f0a500;
+        border: none;
+        border-radius: 0.25rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .my-kpi-btn-load:hover,
+    .my-kpi-btn-load:focus {
+        color: #fff;
+        background: #d99400;
+        outline: none;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    .my-kpi-btn-load:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+    .my-kpi-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0;
+    }
+    @media (max-width: 767.98px) {
+        .my-kpi-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 575.98px) {
+        .my-kpi-meta-grid { grid-template-columns: 1fr; }
+    }
+    .my-kpi-meta-item {
+        padding: 0.85rem 1.1rem;
+        border-right: 1px solid #e9eef5;
+        border-bottom: 1px solid #e9eef5;
+        min-height: 4.25rem;
+    }
+    .my-kpi-meta-item.span-2 { grid-column: span 2; }
+    .my-kpi-meta-item.span-3 { grid-column: span 3; }
+    .my-kpi-meta-item.span-4 { grid-column: span 4; }
+    @media (max-width: 767.98px) {
+        .my-kpi-meta-item.span-3,
+        .my-kpi-meta-item.span-4 { grid-column: span 2; }
+    }
+    @media (max-width: 575.98px) {
+        .my-kpi-meta-item.span-2,
+        .my-kpi-meta-item.span-3,
+        .my-kpi-meta-item.span-4 { grid-column: span 1; }
+    }
+    .my-kpi-meta-grid .my-kpi-meta-item:last-child { border-right: none; }
+    .my-kpi-meta-item .meta-label {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+    }
+    .my-kpi-meta-item .meta-value {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #212529;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+    .my-kpi-meta-footer {
+        padding: 0.75rem 1.1rem;
+        background: #f4f7fb;
+        border-top: 1px solid #e9eef5;
+        font-size: 0.82rem;
+        color: #6c757d;
+    }
+    .my-kpi-meta-footer a { font-weight: 600; }
+    .my-kpi-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: #e8f0fe;
+        color: #2f5597;
+        border: 1px solid #c5d3e8;
+    }
+    .my-kpi-meta-top .my-kpi-badge {
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.35);
+    }
+    .my-kpi-meta-top .my-kpi-badge.is-empty {
+        background: rgba(255, 243, 205, 0.95);
+        color: #856404;
+        border-color: #ffeeba;
+    }
+    .my-kpi-sheet .sheet-subtotal-row td {
+        background: #eef3fb;
+        border: 1px solid #dee2e6;
+        padding: 0.35rem 0.5rem;
+    }
+    .kpi-summary-card {
+        margin-top: 1rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+        overflow: hidden;
+    }
+    .kpi-summary-card .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid #eef0f3;
+    }
+    .kpi-summary-card .summary-row.summary-final {
+        background: #2f5597;
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 700;
+        border-bottom: none;
+    }
+</style>
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% trans "My KPI" %}</b></h1>
+    </div>
+    <div class="card-body">
+        {% if employee %}
+        <div class="my-kpi-meta">
+            <div class="my-kpi-meta-top">
+                <div>
+                    <h2>{% trans "Performance Appraisal" %}</h2>
+                    <div class="meta-subtitle">{% trans "Individual KPI Assessment" %}</div>
+                </div>
+                <div class="my-kpi-meta-toolbar">
+                    <form method="get" class="my-kpi-period-form">
+                        <div class="my-kpi-period-box">
+                            <span class="period-label" id="kpi-period-label">{% trans "Period" %}</span>
+                            <select id="kpi-year" name="year" aria-labelledby="kpi-period-label"
+                                    {% if period_years|length <= 1 %}disabled{% endif %}>
+                                {% for y in period_years %}
+                                <option value="{{ y }}"{% if y == cycle_year %} selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="my-kpi-btn-load"
+                                    {% if period_years|length <= 1 %}disabled{% endif %}>
+                                <i class="fas fa-sync-alt"></i>
+                                {% trans "Load" %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="my-kpi-meta-grid">
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Name" %}</span>
+                    <span class="meta-value">{{ employee_label }}</span>
+                </div>
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Position" %}</span>
+                    <span class="meta-value">{{ header.position_name|default:"—" }}</span>
+                </div>
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Level" %}</span>
+                    <span class="meta-value">{{ header.level_name|default:"—" }}</span>
+                </div>
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Period" %}</span>
+                    <span class="meta-value">{{ cycle_year }}</span>
+                </div>
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Location" %}</span>
+                    <span class="meta-value">{{ header.site_label|default:"—" }}</span>
+                </div>
+                <div class="my-kpi-meta-item span-2">
+                    <span class="meta-label">{% trans "Organization" %}</span>
+                    <span class="meta-value">{{ header.organization_name|default:"—" }}</span>
+                </div>
+            </div>
+            {% if goal_count == 0 %}
+            <div class="my-kpi-meta-footer">
+                {% trans "No KPI goals assigned for this period yet." %}
+                {% if perms.performance.add_performancegoal %}
+                <a href="{% url 'performance:goal_list' %}">{% trans "Manage Goals" %}</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ cycle_year }}">
+            <input type="hidden" name="action" value="save">
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:7%">{% trans "KPI ID" %}</th>
+                            <th style="width:4%">{% trans "No" %}</th>
+                            <th style="width:22%">{% trans "Key Performance Indicator" %}</th>
+                            <th style="width:6%">{% trans "Weight" %}</th>
+                            <th style="width:6%">{% trans "Unit" %}</th>
+                            <th style="width:18%">{% trans "Target" %}</th>
+                            <th style="width:18%">{% trans "Achievement" %}</th>
+                            <th style="width:8%">{% trans "Score" %}</th>
+                            <th style="width:11%">{% trans "Keterangan" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for section in sections %}
+                        <tr class="sheet-model-row">
+                            <td colspan="9">
+                                {% if section.model %}
+                                {{ forloop.counter }}
+                                {{ section.model.name|upper }}
+                                ({{ section.model.code }})
+                                {% else %}
+                                {{ section.model_label|default:_("Other") }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% for group_block in section.groups %}
+                        <tr class="sheet-group-row">
+                            <td colspan="2">
+                                {% if group_block.group %}
+                                {{ group_block.group.sort_order|default:forloop.counter }}
+                                {{ group_block.short_code }}:
+                                {{ group_block.group.name }}
+                                {% else %}
+                                {{ group_block.short_code }}
+                                {% endif %}
+                            </td>
+                            <td colspan="7">
+                                {% if group_block.group %}
+                                <span class="sheet-group-desc">{{ group_block.group.description }}</span>
+                                {% endif %}
+                                {% if group_block.bobot_display %}
+                                <span class="float-right">{% trans "Bobot" %}: <strong>{{ group_block.bobot_display }}</strong></span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% for goal in group_block.goals %}
+                        <tr class="sheet-goal-row{% if forloop.first %} is-highlight{% endif %}">
+                            <td><strong>{{ goal.code }}</strong></td>
+                            <td class="text-center">{{ forloop.counter }}</td>
+                            <td>
+                                <div><strong>{{ goal.name }}</strong></div>
+                                {% if goal.description %}
+                                <div class="text-muted small">{{ goal.description }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">{{ goal.weight_percent_display }}</td>
+                            <td>
+                                {% if goal.measurement_unit %}
+                                    {{ goal.get_measurement_unit_display }}
+                                {% elif goal.data_source %}
+                                    {{ goal.data_source.get_measurement_unit_display }}
+                                {% else %}—{% endif %}
+                            </td>
+                            <td class="text-right kpi-metric-cell">
+                                {{ goal.display_target }}
+                            </td>
+                            <td class="kpi-metric-cell">
+                                {% if goal.uses_data_source %}
+                                <div class="kpi-metric-display text-right">{{ goal.display_achievement }}</div>
+                                <input type="hidden" name="goal_{{ goal.pk }}_achievement"
+                                    class="kpi-achievement-input"
+                                    data-goal-id="{{ goal.pk }}"
+                                    data-unit="{{ goal.measurement_unit_code }}"
+                                    data-target="{{ goal.default_target|default_if_none:'' }}"
+                                    value="{{ goal.achievement_value|default_if_none:'' }}">
+                                {% else %}
+                                <input type="number" name="goal_{{ goal.pk }}_achievement"
+                                    class="form-control form-control-sm text-right kpi-achievement-input"
+                                    step="0.0001"
+                                    data-goal-id="{{ goal.pk }}"
+                                    data-unit="{{ goal.measurement_unit_code }}"
+                                    data-target="{{ goal.default_target|default_if_none:'' }}"
+                                    value="{% if goal.achievement_value != None %}{{ goal.achievement_value }}{% endif %}">
+                                <small class="text-muted d-block text-right kpi-achievement-hint"></small>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <span class="kpi-score-display font-weight-bold" id="score_{{ goal.pk }}">{{ goal.display_score }}</span>
+                            </td>
+                            <td>
+                                <input type="text" name="goal_{{ goal.pk }}_notes" class="form-control form-control-sm"
+                                    value="{% if goal.entry %}{{ goal.entry.notes }}{% endif %}">
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr class="sheet-goal-row">
+                            <td colspan="9" class="text-muted text-center">{% trans "No KPI items for this group." %}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="sheet-subtotal-row">
+                            <td colspan="7" class="text-right"><em>{% trans "Subtotal" %} {{ group_block.short_code }}{% if group_block.bobot_display and group_block.bobot_display != "—" %} (× {{ group_block.bobot_display }}){% endif %}</em></td>
+                            <td class="text-right"><strong>{{ group_block.subtotal_display }}</strong></td>
+                            <td></td>
+                        </tr>
+                        {% endfor %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                {% trans "No performance framework configured (IP / SPC / DSC)." %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if summary %}
+            <div class="row mt-3">
+                <div class="col-md-6 ml-auto">
+                    <div class="kpi-summary-card">
+                        <div class="summary-row">
+                            <span>
+                                {% trans "KPI Level" %}
+                                {% if summary.kpi_level %}<small class="text-muted">({{ summary.kpi_level.name }})</small>{% endif %}
+                            </span>
+                            <span class="text-muted">{% trans "Score" %} × {% trans "Weight" %}</span>
+                        </div>
+                        {% for ms in summary.model_summaries %}
+                        <div class="summary-row">
+                            <span>{% if ms.model %}{{ ms.model.name }} ({{ ms.model.code }}){% else %}—{% endif %}</span>
+                            <strong>{{ ms.score_display }} <small class="text-muted">× {{ ms.weight_display }}</small></strong>
+                        </div>
+                        {% endfor %}
+                        <div class="summary-row summary-final">
+                            <span>{% trans "Final PA Score" %}</span>
+                            <span>{{ summary.final_display }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> {% trans "Save KPI" %}
+                </button>
+                <a href="{% url 'performance:dashboard' %}" class="btn btn-secondary ml-2">{% trans "Back" %}</a>
+            </div>
+        </form>
+        {% else %}
+        <div class="alert alert-warning">
+            {% trans "Cannot load KPI form without a linked employee record." %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    function parseNum(raw) {
+        if (raw === null || raw === undefined || raw === '') return null;
+        const s = String(raw).trim().replace(/\s/g, '').replace(/,/g, '.').replace(/%$/, '');
+        if (!s) return null;
+        const n = Number(s);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    function formatIdInteger(intStr) {
+        const negative = intStr.startsWith('-');
+        const digits = negative ? intStr.slice(1) : intStr;
+        const parts = [];
+        let rest = digits;
+        while (rest.length > 3) {
+            parts.unshift(rest.slice(-3));
+            rest = rest.slice(0, -3);
+        }
+        parts.unshift(rest);
+        return (negative ? '-' : '') + parts.join('.');
+    }
+
+    function formatScorePercent(score) {
+        if (score === null) return '—';
+        const fixed = score.toFixed(2);
+        const parts = fixed.split('.');
+        return formatIdInteger(parts[0]) + ',' + parts[1] + '%';
+    }
+
+    function formatMetricHint(value, unit) {
+        const n = parseNum(value);
+        if (n === null) return '';
+        if (unit === 'percent') {
+            const text = Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
+            return text + '%';
+        }
+        const formatted = formatIdInteger(String(Math.trunc(n)));
+        return unit === 'rupiah' ? 'Rp ' + formatted : formatted;
+    }
+
+    const SCORE_MAX = 100;
+
+    function calcScore(targetRaw, achievementRaw) {
+        const t = parseNum(targetRaw);
+        const a = parseNum(achievementRaw);
+        if (t === null || a === null || t === 0) return null;
+        const score = (a / t) * 100;
+        return Math.min(score, SCORE_MAX);
+    }
+
+    function refreshScore(input) {
+        const goalId = input.dataset.goalId;
+        const target = input.dataset.target || '';
+        const out = document.getElementById('score_' + goalId);
+        if (out) {
+            out.textContent = formatScorePercent(calcScore(target, input.value));
+        }
+        const hint = input.parentElement.querySelector('.kpi-achievement-hint');
+        if (hint) {
+            hint.textContent = formatMetricHint(input.value, input.dataset.unit || 'number');
+        }
+    }
+
+    document.querySelectorAll('.kpi-achievement-input').forEach(function (el) {
+        refreshScore(el);
+        el.addEventListener('input', function () { refreshScore(el); });
+    });
+});
+</script>
+{% endblock %}

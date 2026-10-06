@@ -1,5 +1,5 @@
 from django.db import models
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 
 
@@ -14,7 +14,7 @@ from apps.base.mixins import SystemLogModelMixin
 # ╚════════════════════════════════════════════════════════════╝
 class Business(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     effective = models.DateField(null=True, blank=True, verbose_name="Effective")
     terminated = models.DateField(null=True, blank=True, verbose_name="Terminated")

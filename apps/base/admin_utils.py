@@ -10,7 +10,7 @@ from django.utils.translation import ngettext
 from django.contrib import admin
 from django.utils.translation import gettext as _
 from django.http import HttpResponseForbidden
-from apps.base.models.permissions import Role
+from apps.base.models.permission_models import Role
 from apps.cms.models.app_managers_models import ApplicationList
 from django.db import transaction
 
@@ -74,7 +74,7 @@ class MassActionMixin:
         # Log the bulk update action
         try:
             from apps.base.services.system_log_service import SystemLogService
-            from apps.base.models.system_log import LogAction
+            from apps.base.models.system_log_models import LogAction
             SystemLogService.log_bulk(
                 action=LogAction.BULK_UPDATE,
                 model=self.model,
@@ -106,7 +106,7 @@ class MassActionMixin:
         # Log the bulk soft-delete action
         try:
             from apps.base.services.system_log_service import SystemLogService
-            from apps.base.models.system_log import LogAction
+            from apps.base.models.system_log_models import LogAction
             SystemLogService.log_bulk(
                 action=LogAction.BULK_DELETE,
                 model=self.model,
@@ -135,7 +135,7 @@ class MassActionMixin:
         # Log the bulk restore action
         try:
             from apps.base.services.system_log_service import SystemLogService
-            from apps.base.models.system_log import LogAction
+            from apps.base.models.system_log_models import LogAction
             SystemLogService.log_bulk(
                 action=LogAction.BULK_UPDATE,
                 model=self.model,

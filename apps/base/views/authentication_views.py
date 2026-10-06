@@ -7,12 +7,13 @@ from django.views.generic.edit import FormView
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from apps.base.models.authentication_models import AuthenticationMethod, AuthenticationResult
-from apps.base.models.password_policy import get_standard_passwords
 from apps.base.forms.authentication_forms import MFAVerificationForm
 from apps.base.services.audit_service import log_authentication_attempt
 from apps.base.services.authentication_service import get_login_context
+from apps.base.services.security_notification_service import send_login_notification
 from apps.base.services.user_service import get_or_create_user_authentication
 from apps.base.utils.authentication_utils import (
     generate_authenticator_secret,
@@ -30,7 +31,7 @@ MFA_SESSION_BACKEND = "pending_mfa_backend"
 MFA_SESSION_NEXT = "pending_mfa_next"
 
 
-@method_decorator(never_cache, name="dispatch")
+@method_decorator([never_cache, ensure_csrf_cookie], name="dispatch")
 class AuthenticationLoginView(LoginView):
     template_name = "authentication_templates/login.html"
     redirect_authenticated_user = True
@@ -58,14 +59,11 @@ class AuthenticationLoginView(LoginView):
             )
             return self.form_invalid(form)
 
-        # We have the raw password here (already verified correct by the form),
-        # so we can check it against the standard-passwords list with a cheap
-        # string comparison. Stashing the result now means ForcePasswordChangeMiddleware's
-        # fallback - re-verifying by calling check_password() once per candidate,
-        # each a slow deliberate hash - never has to run for local logins, which
-        # was adding several seconds to every first request after login.
+        # Instantly check standard password from submitted raw_password (O(1) lookup)
+        from apps.base.models.password_policy_models import PasswordPolicy
         raw_password = form.cleaned_data.get("password", "")
-        self.request.session["is_standard_password"] = raw_password.lower() in get_standard_passwords()
+        is_standard = PasswordPolicy.is_standard_password(raw_password)
+        self.request.session["is_standard_password"] = is_standard
 
         if is_mfa_required(user):
             user_auth = get_or_create_user_authentication(user)
@@ -95,6 +93,7 @@ class AuthenticationLoginView(LoginView):
             result=AuthenticationResult.SUCCESS,
         )
         self.request.session["authentication_method"] = AuthenticationMethod.LOCAL
+        send_login_notification(self.request, user)
         return response
 
     def form_invalid(self, form):
@@ -111,7 +110,7 @@ class AuthenticationLoginView(LoginView):
         return super().form_invalid(form)
 
 
-@method_decorator(never_cache, name="dispatch")
+@method_decorator([never_cache, ensure_csrf_cookie], name="dispatch")
 class AuthenticationAdminLoginView(AuthenticationLoginView):
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_staff:
@@ -178,6 +177,7 @@ class AuthenticationMFAVerifyView(FormView):
             method=AuthenticationMethod.LOCAL,
             result=AuthenticationResult.SUCCESS,
         )
+        send_login_notification(self.request, user)
         return redirect(next_url)
 
     def _get_pending_user(self):

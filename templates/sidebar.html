@@ -1,15 +1,14 @@
-{% load static i18n custom_filters %}
+{% load static i18n custom_filters_tags console_i18n_tags %}
 <style>
 .nav-sidebar > .nav-item > .nav-treeview {
     margin-left: 0;
 }
 
-.nav-sidebar .nav-treeview .nav-treeview {
-    margin-left: 1rem;
-}
-
+/* Indent nested levels with link padding, not list margin: links have a fixed width, so a
+   margin pushed them (and their arrows) past the sidebar edge. Text positions are unchanged. */
+.nav-sidebar .nav-treeview .nav-treeview,
 .nav-sidebar .nav-treeview .nav-treeview .nav-treeview {
-    margin-left: 1.5rem;
+    margin-left: 0;
 }
 
 .nav-sidebar .nav-treeview .nav-link {
@@ -17,11 +16,16 @@
 }
 
 .nav-sidebar .nav-treeview .nav-treeview .nav-link {
-    padding-left: 2rem;
+    padding-left: 3rem;
 }
 
 .nav-sidebar .nav-treeview .nav-treeview .nav-treeview .nav-link {
-    padding-left: 2.5rem;
+    padding-left: 5rem;
+}
+
+/* Keep every arrow at the same distance from the sidebar's right edge */
+.nav-sidebar .nav-link > p > .right {
+    right: 0.9rem;
 }
 </style>
 
@@ -35,7 +39,7 @@
         <div class="image">
             <a href="{% url 'profile' %}">
                 {% if user.userprofile.profile_picture %}
-                    <img src="{{  user.userprofile.profile_picture.url  }}" class="img-circle elevation-2" alt="User Image">
+                    <img src="{{ user.userprofile.profile_picture.url }}" class="img-circle elevation-2" alt="User Image">
                 {% else %}
                     <img src="media/profile_pictures/default-user.png" alt="PP" class="img-circle elevation-2">
                 {% endif %}
@@ -53,63 +57,31 @@
     <nav class="mt-2" aria-label="Main navigation">
         <ul class="nav nav-pills nav-sidebar flex-column text-sm" data-widget="treeview" role="menu" data-accordion="false">
             {% for app in apps_access %}
-                {% with app_id=app.id|stringformat:'s' %}
-                {% with app_key='app_'|add:app_id %}
-                {% with app_level_menus=menu_access|dict_key:app_key %}
-                {% with modules=mods_access|dict_key:app.id %}
-                    {% menu_group_open app_level_menus modules as app_open %}
-                    {% menu_group_active app_level_menus modules as app_active %}
-                    <li id="app-{{  app.code  }}" class="nav-item {% if app_level_menus or modules %}has-treeview{% endif %} {{  app_open  }}" role="none">
-                        <a href="{{  app.url|default:'#'  }}" class="nav-link {% safe_menu_active app.url %} {{  app_active  }}" role="menuitem" {% if app_level_menus or modules %}aria-haspopup="true" aria-expanded="{{  app_open|yesno:'true,false'  }}"{% endif %}>
-                            <i class="nav-icon {{  app.icon  }}" aria-hidden="true"></i>
-                            <p class="mb-0">{{  app.shortname.upper  }}{% if app_level_menus or modules %}<i class="right fas fa-angle-left" aria-hidden="true"></i>{% endif %}</p>
-                        </a>
-                        {% if app_level_menus %}
-                            <ul class="nav nav-treeview" role="group" aria-label="{{  app.shortname  }} sub menus">
-                                {% include "menu_tree.html" with menus=app_level_menus %}
-                            </ul>
-                        {% endif %}
-
-                        {% if modules %}
-                            <ul class="nav nav-treeview" role="group" aria-label="{{  app.shortname  }} modules">
-                                {% for module in modules %}
-                                    {% with module_menus=menu_access|dict_key:module.id %}
-                                        {% menu_group_open module_menus as module_open %}
-                                        {% menu_group_active module_menus as module_active %}
-                                        <li class="nav-item {% if module_menus %}has-treeview{% endif %} {{  module_open  }}" role="none">
-                                            <a href="{{  module.url|default:'#'  }}" class="nav-link {% safe_menu_active module.url %} {{  module_active  }}" role="menuitem" 
-                                            {% if module_menus %}aria-haspopup="true" aria-expanded="{{  module_open|yesno:'true,false'  }}"{% endif %}>
-                                                <i class="nav-icon {{  module.icon  }}" aria-hidden="true"></i>
-                                                <p>
-                                                    {{  module.shortname  }}
-                                                    {% if module_menus %}
-                                                    <i class="right fas fa-angle-left" aria-hidden="true"></i>
-                                                    {% endif %}
-                                                </p>
-                                            </a>
-                                            {% if module_menus %}
-                                                <ul class="nav nav-treeview" role="group" aria-label="{{  module.shortname  }} sub menus">
-                                                    {% include "menu_tree.html" with menus=module_menus %}
-                                                </ul>
-                                            {% endif %}
-                                        </li>
-                                    {% endwith %}
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    </li>
-                {% endwith %}
-                {% endwith %}
-                {% endwith %}
-                {% endwith %}
+                {% if app.code != "BA" %}
+                    {% include "app_nav_item.html" with app=app menu_access=menu_access mods_access=mods_access %}
+                {% endif %}
             {% endfor %}
 
             {% if user.is_staff %}
-                <li id="app-SA" class="nav-item" role="none">
-                    <a href="/admin" class="nav-link {% active 'admin' %}" role="menuitem">
+                <li id="app-SA" class="nav-item has-treeview" role="none">
+                    <a href="#" class="nav-link" role="menuitem" aria-haspopup="true" aria-expanded="false">
                         <i class="nav-icon fas fa-cogs" aria-hidden="true"></i>
-                        <p class="mb-0">{% trans "SITE ADMINISTRATION" %}</p>
+                        <p class="mb-0">{% trans "SITE ADMINISTRATION" %}<i class="right fas fa-angle-left" aria-hidden="true"></i></p>
                     </a>
+                    <ul class="nav nav-treeview" role="group" aria-label="Site Administration sub menus">
+                        {% trans "User Management" as user_mgmt_label %}
+                        {% for app in apps_access %}
+                            {% if app.code == "BA" %}
+                                {% include "app_nav_item.html" with app=app menu_access=menu_access mods_access=mods_access label=user_mgmt_label %}
+                            {% endif %}
+                        {% endfor %}
+                        <li class="nav-item" role="none">
+                            <a href="/admin" class="nav-link {% active 'admin' %}" role="menuitem">
+                                <i class="nav-icon fas fa-toolbox" aria-hidden="true"></i>
+                                <p class="mb-0">{% trans "Django Admin" %}</p>
+                            </a>
+                        </li>
+                    </ul>
                 </li>
             {% endif %}
         </ul>
@@ -145,6 +117,32 @@ document.addEventListener('DOMContentLoaded', function () {
         p='/' + parts.join('/');
         if(p.length>1 && p.endsWith('/')) p=p.slice(0,-1);
         return p || '/';
+    }
+
+    function normalizeHref(href){
+        if(!href || href === '#') return '#';
+
+        let url;
+        try {
+            url = new URL(href, window.location.origin);
+        } catch (err) {
+            return normalizePath(href);
+        }
+
+        const normalizedPath = normalizePath(url.pathname);
+        const params = Array.from(url.searchParams.entries())
+            .sort(([keyA, valueA], [keyB, valueB]) => {
+                if (keyA === keyB) {
+                    return valueA.localeCompare(valueB);
+                }
+                return keyA.localeCompare(keyB);
+            });
+
+        if (!params.length) {
+            return normalizedPath;
+        }
+
+        return `${normalizedPath}?${new URLSearchParams(params).toString()}`;
     }
 
     function activateLink(link, persist=true){
@@ -221,24 +219,32 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const current = normalizePath(window.location.pathname);
-    console.log('Current path:', current);
+    const current = normalizeHref(window.location.pathname + window.location.search);
+    console.log('Current url:', current);
 
     let foundActive = false;
 
     function findAndActivateMatchingLink() {
-        const currentSegments = current.split('/').filter(Boolean);
+        const currentPath = current.split('?')[0];
+        const currentSegments = currentPath.split('/').filter(Boolean);
         
         const strategies = [
-            (link) => normalizePath(link.getAttribute('href')) === current,
+            (link) => normalizeHref(link.getAttribute('href')) === current,
             
             (link) => {
-                const linkPath = normalizePath(link.getAttribute('href'));
-                return linkPath !== '/' && current.startsWith(linkPath + '/');
+                const linkHref = normalizeHref(link.getAttribute('href'));
+                if (linkHref === '#' || linkHref.includes('?')) {
+                    return false;
+                }
+                return linkHref !== '/' && currentPath.startsWith(linkHref + '/');
             },
             
             (link) => {
-                const linkPath = normalizePath(link.getAttribute('href'));
+                const linkHref = normalizeHref(link.getAttribute('href'));
+                if (linkHref === '#' || linkHref.includes('?')) {
+                    return false;
+                }
+                const linkPath = linkHref.split('?')[0];
                 const linkSegments = linkPath.split('/').filter(Boolean);
                 return linkSegments.length > 0 && 
                     currentSegments.slice(0, linkSegments.length).join('/') === linkSegments.join('/');
@@ -265,7 +271,11 @@ document.addEventListener('DOMContentLoaded', function () {
         let maxMatches = 0;
         
         allLinks.forEach(link => {
-            const linkPath = normalizePath(link.getAttribute('href'));
+            const linkHref = normalizeHref(link.getAttribute('href'));
+            if (linkHref === '#' || linkHref.includes('?')) {
+                return;
+            }
+            const linkPath = linkHref.split('?')[0];
             const linkSegments = linkPath.split('/').filter(Boolean);
             
             const matches = linkSegments.filter(seg => currentSegments.includes(seg)).length;

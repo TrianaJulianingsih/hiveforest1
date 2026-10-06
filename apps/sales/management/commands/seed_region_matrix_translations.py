@@ -9,7 +9,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from apps.base.models.translation import TranslationModule, TranslationKey, Translation
+from apps.base.models.translation_models import TranslationModule, TranslationKey, Translation
 
 
 # ╔════════════════════════════════════════════════════════════╗

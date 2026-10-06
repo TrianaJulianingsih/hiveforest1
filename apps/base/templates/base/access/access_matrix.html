@@ -1,0 +1,134 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+{% block title %}{{  page_title  }}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="access" %}
+<div class="hf-console">
+    <nav class="hf-breadcrumb">{% trans "Access Console" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Access Matrix" %}</span></nav>
+
+    <div class="hf-page-head">
+        <div>
+            <h2>{% trans "Access Matrix" %}</h2>
+            <p>{% trans "Read-only overview of which active roles grant each Application / Module / Menu. To change access, edit the role on the Role screen." %}</p>
+        </div>
+    </div>
+
+    <div class="hf-stats-grid">
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Applications" %}</p><h3 class="value">{{  total_applications  }}</h3></div>
+            <div class="icon"><i class="fas fa-layer-group"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Modules" %}</p><h3 class="value">{{  total_modules  }}</h3></div>
+            <div class="icon" style="background:rgba(16,185,129,0.1);color:#059669;"><i class="fas fa-sitemap"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Menus" %}</p><h3 class="value">{{  total_menus  }}</h3></div>
+            <div class="icon" style="background:rgba(245,158,11,0.1);color:#D97706;"><i class="fas fa-bars"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Menus Not Granted" %}</p><h3 class="value">{{  unassigned_menus  }}</h3></div>
+            <div class="icon" style="background:rgba(220,38,38,0.08);color:#DC2626;"><i class="fas fa-exclamation-triangle"></i></div>
+        </div>
+    </div>
+
+    <div class="hf-list-panel">
+        <div class="hf-filter-bar">
+            <div class="hf-search-input">
+                <i class="fas fa-search"></i>
+                <input type="text" id="access-search" placeholder="{% trans 'Search application, module, menu, or role...' %}">
+            </div>
+        </div>
+
+        <div class="hf-access-tree" id="access-tree">
+            {% for entry in tree %}
+            <details class="hf-access-app" open data-search="{{ entry.application.name }} {{ entry.application.code }}">
+                <summary>
+                    <span class="hf-access-app-title">
+                        <i class="fas fa-chevron-right hf-access-caret"></i>
+                        {{  entry.application.name  }}
+                        {% if entry.application.code %}<span class="hf-access-code">{{  entry.application.code  }}</span>{% endif %}
+                    </span>
+                    <span class="hf-access-app-meta">{{  entry.granted_count  }} / {{  entry.menu_count  }} {% trans "menus granted" %}</span>
+                </summary>
+
+                <div class="hf-access-app-body">
+                    {% for mod_entry in entry.modules %}
+                    <details class="hf-access-module" open data-search="{{ mod_entry.module.name }} {{ mod_entry.module.code }}">
+                        <summary>
+                            <span class="hf-access-module-title">
+                                <i class="fas fa-chevron-right hf-access-caret"></i>
+                                {{  mod_entry.module.name  }}
+                                {% if mod_entry.module.code %}<span class="hf-access-code">{{  mod_entry.module.code  }}</span>{% endif %}
+                            </span>
+                            <span class="hf-access-app-meta">{{  mod_entry.menus|length  }} {% trans "menus" %}</span>
+                        </summary>
+                        <div class="hf-access-menu-list">
+                            {% for m in mod_entry.menus %}
+                            <div class="hf-access-menu-row" data-search="{{ m.menu.name }} {{ m.menu.code }} {{ m.roles|join:' ' }}">
+                                <div class="hf-access-menu-name">
+                                    {{  m.menu.name  }}
+                                    {% if m.menu.code %}<span class="hf-access-code">{{  m.menu.code  }}</span>{% endif %}
+                                </div>
+                                <div class="hf-access-menu-roles">
+                                    {% if m.roles %}
+                                        {% for role_name in m.roles %}<span class="hf-tag-chip">{{  role_name  }}</span>{% endfor %}
+                                    {% else %}
+                                        <span class="hf-access-unassigned">{% trans "Not granted to any role" %}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endfor %}
+
+                    {% if entry.ungrouped_menus %}
+                    <div class="hf-access-module hf-access-module-ungrouped">
+                        <div class="hf-access-module-header">
+                            <span class="hf-access-module-title">
+                                <i class="fas fa-circle-notch hf-access-caret" style="transform:none;"></i>
+                                {% trans "General" %}
+                            </span>
+                            <span class="hf-access-app-meta">{% trans "Menus with no module assigned" %}</span>
+                        </div>
+                        <div class="hf-access-menu-list">
+                            {% for m in entry.ungrouped_menus %}
+                            <div class="hf-access-menu-row" data-search="{{ m.menu.name }} {{ m.menu.code }} {{ m.roles|join:' ' }}">
+                                <div class="hf-access-menu-name">
+                                    {{  m.menu.name  }}
+                                    {% if m.menu.code %}<span class="hf-access-code">{{  m.menu.code  }}</span>{% endif %}
+                                </div>
+                                <div class="hf-access-menu-roles">
+                                    {% if m.roles %}
+                                        {% for role_name in m.roles %}<span class="hf-tag-chip">{{  role_name  }}</span>{% endfor %}
+                                    {% else %}
+                                        <span class="hf-access-unassigned">{% trans "Not granted to any role" %}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/access_matrix.js' %}"></script>
+{% endblock %}

@@ -1,5 +1,5 @@
 {% load static %}
-{% load custom_filters %}
+{% load custom_filters_tags %}
 
 {% if user.is_authenticated %}
   <aside class="main-sidebar sidebar-dark-primary elevation-4">
@@ -118,20 +118,23 @@
               </li>
             </ul>
             <ul class="nav nav-treeview">
-              <li class="nav-item {% menu_open_admin 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
+              <li class="nav-item {% menu_open_admin 'base/country' 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
                 <a href="#" class="nav-link {% active_admin 'base/island' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Contacts<i class="right fas fa-angle-left"></i>
                   </p>
                 </a>
                 <ul class="nav nav-treeview">
-                  <li class="nav-item {% menu_open_admin 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
+                  <li class="nav-item {% menu_open_admin 'base/country' 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
                     <a href="#" class="nav-link {% active_admin 'base/island' %}">
                       <i class="nav-icon fas fa-map-marker-alt"></i><p>
                         Locations<i class="right fas fa-angle-left"></i>
                       </p>
                     </a>
                     <ul class="nav nav-treeview">
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_country_changelist' %}" class="nav-link {% active_admin 'base/country' %}"><i class="nav-icon fas fa-caret-right"></i><p>Countries</p></a>
+                      </li>
                       <li class="nav-item">
                         <a href="{% url 'admin:base_island_changelist' %}" class="nav-link {% active_admin 'base/island' %}"><i class="nav-icon fas fa-caret-right"></i><p>Islands</p></a>
                       </li>
@@ -153,7 +156,7 @@
                     </ul>
                   </li>
 
-                  <li class="nav-item {% menu_open_admin 'base/person' 'base/gender' 'base/salutation' %}">
+                  <li class="nav-item {% menu_open_admin 'base/person' 'base/gender' 'base/salutation' 'base/prefix' 'base/suffix' %}">
                     <a href="#" class="nav-link {% active_admin 'base/person' %}">
                       <i class="nav-icon fas fa-map-marker-alt"></i><p>
                         People<i class="right fas fa-angle-left"></i>
@@ -168,6 +171,12 @@
                       </li>
                       <li class="nav-item">
                         <a href="{% url 'admin:base_salutation_changelist' %}" class="nav-link {% active_admin 'base/salutation' %}"><i class="nav-icon fas fa-caret-right"></i><p>Salutations</p></a>
+                      </li>
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_prefix_changelist' %}" class="nav-link {% active_admin 'base/prefix' %}"><i class="nav-icon fas fa-caret-right"></i><p>Prefixes</p></a>
+                      </li>
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_suffix_changelist' %}" class="nav-link {% active_admin 'base/suffix' %}"><i class="nav-icon fas fa-caret-right"></i><p>Suffixes</p></a>
                       </li>
                     </ul>
                   </li>
@@ -486,8 +495,8 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'sales/salesterritory' 'sales/salesarea' 'sales/arearegency' 'sales/salesteam' 'sales/salesregion' 'sales/regionprovince' 'sales/kamarea' 'sales/territoryassignment' 'sales/territoryassignmenthistory' 'sales/regionprovincehistory' 'sales/arearegencyhistory' %}">
-                <a href="#" class="nav-link {% active_admin 'sales/salesterritory' 'sales/territoryassignment' 'sales/territoryassignmenthistory' 'sales/regionprovincehistory' 'sales/arearegencyhistory' %}">
+              <li class="nav-item {% menu_open_admin 'sales/salesterritory' 'sales/salesarea' 'sales/arearegency' 'sales/salesteam' 'sales/salesregion' 'sales/regionprovince' 'sales/kamarea' 'sales/territoryassignment' 'sales/territoryassignmenthistory' %}">
+                <a href="#" class="nav-link {% active_admin 'sales/salesterritory' 'sales/territoryassignment' 'sales/territoryassignmenthistory' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Territories<i class="right fas fa-angle-left"></i>
                   </p>
@@ -762,7 +771,7 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'humancapital/employeetitle' 'humancapital/employee' %}">
+              <li class="nav-item {% menu_open_admin 'humancapital/employeetitle' 'humancapital/employeelevel' 'humancapital/employee' %}">
                 <a href="#" class="nav-link {% active_admin 'humancapital/employee' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Employees<i class="right fas fa-angle-left"></i>
@@ -771,6 +780,9 @@
                 <ul class="nav nav-treeview">
                   <li class="nav-item">
                     <a href="{% url 'admin:humancapital_employeetitle_changelist' %}" class="nav-link {% active_admin 'humancapital/employeetitle' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employee Titles</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:humancapital_employeelevel_changelist' %}" class="nav-link {% active_admin 'humancapital/employeelevel' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employee Levels</p></a>
                   </li>
                   <li class="nav-item">
                     <a href="{% url 'admin:humancapital_employee_changelist' %}" class="nav-link {% active_admin 'humancapital/employee' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employees</p></a>

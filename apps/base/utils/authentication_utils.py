@@ -35,9 +35,23 @@ from apps.base.services.validator_service import (
 def get_client_ip(request):
     if not request:
         return None
+    
+    # Check direct client IP headers from proxies/gateways
+    cf_ip = request.META.get("HTTP_CF_CONNECTING_IP")
+    if cf_ip:
+        return cf_ip.strip()
+
+    real_ip = request.META.get("HTTP_X_REAL_IP")
+    if real_ip:
+        return real_ip.strip()
+
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        ips = [ip.strip() for ip in forwarded.split(",") if ip.strip()]
+        if ips:
+            # Pick first IP in the forwarded chain
+            return ips[0]
+
     return request.META.get("REMOTE_ADDR")
 
 
@@ -133,7 +147,7 @@ def get_authenticator_qr_base64(user, secret):
 
     image = qrcode.make(get_authenticator_provisioning_uri(user, secret))
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
+    image.save(buffer)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
@@ -260,3 +274,26 @@ if find_spec("mozilla_django_oidc") is not None:
             if cache.get(cache_key):
                 raise PermissionDenied("Replay protection triggered.")
             cache.set(cache_key, True, timeout=settings.SESSION_COOKIE_AGE)
+
+
+def generate_initial_password(user=None):
+    """Random first-login password that satisfies the active PasswordPolicy; never shown to the admin."""
+    from apps.base.models.password_policy_models import PasswordPolicy
+
+    policy = PasswordPolicy.get_active_policy()
+    min_len = max(14, policy.min_length if policy else 0)
+    length = min(min_len, policy.max_length) if policy and policy.max_length else min_len
+    # Avoid look-alike characters so the emailed password is easy to type.
+    lower, upper, digits, special = "abcdefghjkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!@#$%^&*-_=+?"
+    rng = secrets.SystemRandom()
+    for _ in range(50):
+        chars = [rng.choice(lower), rng.choice(upper), rng.choice(digits), rng.choice(special)]
+        if policy and policy.require_space:
+            chars.append(" ")
+        pool = lower + upper + digits + special
+        chars += [rng.choice(pool) for _ in range(max(length - len(chars), 0))]
+        rng.shuffle(chars)
+        password = "".join(chars)
+        if password[0] != " " and password[-1] != " " and not PasswordPolicy.validate_password(password, user=user):
+            return password
+    raise RuntimeError("Could not generate a password that satisfies the password policy")

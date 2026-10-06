@@ -634,6 +634,7 @@
 {% block content %}
   <div class="card card-primary card-outline hiveforest">
     <div class="card-header">
+      <a class="btn btn-sm btn-primary float-right" href="{% url 'sales:sellingout_transactions' %}">Transactions</a>
       <h1 class="card-title">
         <b id="report-title">
           {% if report_ready %}

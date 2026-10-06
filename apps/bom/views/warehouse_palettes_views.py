@@ -1,7 +1,7 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin, LoginRequiredMixin
 from django.urls import reverse_lazy
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
-from apps.base.models.warehouse import WarehousePalette
+from apps.base.models.warehouse_models import WarehousePalette
 from apps.bom.forms.warehouse_palette_forms import WarehousePaletteForm
 
 
@@ -13,7 +13,7 @@ class WarehousePaletteListView(LoginRequiredMixin, PermissionRequiredMixin, List
 
     def get(self, request, *args, **kwargs):
         from apps.base.services.system_log_service import SystemLogService
-        from apps.base.models.system_log import LogAction
+        from apps.base.models.system_log_models import LogAction
         
         SystemLogService.log(
             request=request,

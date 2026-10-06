@@ -2,7 +2,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from apps.cms.models.menu_system_models import MenuItem
-from apps.base.models.system_log import SystemLog, LogAction
+from apps.base.models.system_log_models import SystemLog, LogAction
 
 User = get_user_model()
 

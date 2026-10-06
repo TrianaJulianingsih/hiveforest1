@@ -118,7 +118,9 @@
           <img src="{% static 'custom/crm/hcp_list/assets/IMG_6.svg' %}" alt="export" class="w-4 h-4">
           <span>{{  t.btn_export|default:'Export'  }}</span>
         </button>
-        {% include "html_dashboard/export_menu.html" with csv_url_name="crm:hospital_export_csv" excel_url_name="crm:hospital_export_excel" %}
+        {% url 'crm:hospital_export_csv' as hospital_export_csv_url %}
+        {% url 'crm:hospital_export_excel' as hospital_export_excel_url %}
+        {% include "html_dashboard/export_menu.html" with csv_url=hospital_export_csv_url excel_url=hospital_export_excel_url %}
       </div>
 
       <div class="flex items-center gap-2 text-sm text-[#6F7787]">
@@ -201,6 +203,8 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('#back-to-top-btn')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      var scrollEl = document.querySelector('[data-table-scroll]');
+      if (scrollEl) { scrollEl.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
   });
 })();

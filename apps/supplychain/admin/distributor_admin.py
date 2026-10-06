@@ -31,7 +31,7 @@ from apps.supplychain.models.distributions_models import (
     Branch,
     DistributorItem,
 )
-from apps.base.models.entities import Company
+from apps.base.models.entity_models import Company
 
 @admin.register(Distributor)
 class DistributorAdmin(MassActionMixin, BaseModelAdmin):
@@ -44,7 +44,7 @@ class DistributorAdmin(MassActionMixin, BaseModelAdmin):
         + BaseModelAdmin.list_display_last
     )
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "company")
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "company__name", "company__code")
 
 
 # ╔══════════════════════════════════════════════════════════════╗

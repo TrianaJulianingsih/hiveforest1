@@ -1,0 +1,62 @@
+{% extends "emails/base_security_email.html" %}
+
+{% block email_title %}Akun HiveForest Baru Telah Dibuat{% endblock %}
+{% block header_title %}Selamat Datang di HiveForest!{% endblock %}
+{% block header_subtitle %}Informasi Akun Pengguna Baru{% endblock %}
+
+{% block content %}
+<div class="greeting">Halo, {{ user_display_name }}!</div>
+<div class="message-text">
+  Akun pengguna Anda untuk sistem <strong>HiveForest</strong> telah berhasil dibuat. Anda sekarang dapat mengakses aplikasi dengan kredensial berikut:
+</div>
+
+<div class="info-card" style="background-color: #f0fdf4; border-color: #bbf7d0;">
+  <div class="info-title" style="color: #166534; border-color: #bbf7d0;">Kredensial Akun</div>
+  <table class="info-table">
+    <tr>
+      <td class="label">Username / Email:</td>
+      <td class="value"><span class="badge" style="background: #dcfce7; color: #166534;">{{ username }}</span></td>
+    </tr>
+    {% if password %}
+    <tr>
+      <td class="label">Password Awal:</td>
+      <td class="value"><code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: 700; color: #0f172a;">{{ password }}</code></td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="label">URL Aplikasi:</td>
+      <td class="value"><a href="{{ login_url }}" style="color: #115E7E;">{{ login_url }}</a></td>
+    </tr>
+  </table>
+</div>
+
+<div style="text-align: center; margin: 24px 0;">
+  <a href="{{ login_url }}" class="btn-action" target="_blank">Masuk ke HiveForest</a>
+</div>
+
+<div class="info-card">
+  <div class="info-title">Rincian Pembuatan Akun</div>
+  <table class="info-table">
+    <tr>
+      <td class="label">Waktu Pembuatan:</td>
+      <td class="value">{{ event_time }}</td>
+    </tr>
+    <tr>
+      <td class="label">Alamat IP:</td>
+      <td class="value"><span class="badge">{{ ip_address }}</span></td>
+    </tr>
+    <tr>
+      <td class="label">Lokasi:</td>
+      <td class="value">{{ location }}</td>
+    </tr>
+    <tr>
+      <td class="label">Perangkat / Browser:</td>
+      <td class="value">{{ browser }} on {{ operating_system }}</td>
+    </tr>
+  </table>
+</div>
+
+<div class="security-notice">
+  <strong>Langkah Keamanan:</strong> Demi keamanan data Anda, silakan segera login dan lakukan pergantian password saat pertama kali masuk ke sistem.
+</div>
+{% endblock %}

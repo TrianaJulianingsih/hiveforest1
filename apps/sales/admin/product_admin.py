@@ -7,7 +7,7 @@ from apps.sales.models.product_models import (
     ProductGroup,
 )
 from apps.humancapital.models.business_models import Business
-from apps.base.models.entities import Company
+from apps.base.models.entity_models import Company
 from apps.base.admin_base import BaseModelAdmin, PandasImportMixin
 from apps.base.admin_utils import register_if_not_registered, MassActionMixin
 from django.urls import reverse

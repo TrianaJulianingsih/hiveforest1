@@ -1,0 +1,60 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest pb-2">
+    <div class="card-header">
+        <h1 class="card-title"><b>{{ card_title }}</b></h1>
+        <div class="card-tools">
+            <a href="{{ add_url }}" class="btn btn-sm btn-success py-1 px-2">
+                <i class="fas fa-plus"></i> Add
+            </a>
+            <button id="apply-filters" class="btn btn-sm btn-primary py-1 px-2">Filter</button>
+            <button id="reset-filters" class="btn btn-sm btn-secondary py-1 px-2">Reset</button>
+        </div>
+    </div>
+    <div class="card-body hiveforest">
+        {% csrf_token %}
+        <meta name="csrf-token" content="{{ csrf_token }}">
+        <table id="{{ table_id }}" class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Short Name</th>
+                    <th>Initial</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Remark</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                <tr>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="2" placeholder="Code"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="3" placeholder="Short Name"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="4" placeholder="Initial"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="5" placeholder="Name"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="6" placeholder="Description"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="7" placeholder="Remark"></th>
+                    <th>
+                        <select class="form-control form-control-sm column-filter" data-column="8">
+                            <option value="">All</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="{{ tbody_id }}"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+    {{ block.super }}
+    {{ vis_col|json_script:"kpdm-department-columns" }}
+    <script src="{% static custom_js %}"></script>
+{% endblock %}

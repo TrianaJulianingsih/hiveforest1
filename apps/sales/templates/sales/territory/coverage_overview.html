@@ -1,0 +1,284 @@
+{% extends 'main.html' %}
+{% load static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
+  <style>
+    .coverage-page { color:#263746; }
+    .coverage-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
+    .coverage-heading h1 { margin:0 0 4px; font-size:25px; font-weight:700; color:#23384d; }
+    .coverage-card { border:1px solid #dce4eb; border-radius:8px; box-shadow:0 3px 12px rgba(31,55,78,.06); overflow:hidden; }
+    .coverage-picker-card { position:relative; z-index:20; overflow:visible; }
+    .coverage-picker-card .multiselect-container { z-index:1050; }
+    .coverage-card > .card-header { background:#fff; border-bottom:1px solid #e5ebf0; }
+
+    .coverage-btn { display:inline-flex !important; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:7px 14px !important; border-radius:5px !important; font-weight:600 !important; line-height:1.2 !important; white-space:nowrap; box-shadow:none !important; opacity:1 !important; }
+    .coverage-btn-primary { color:#fff !important; background:#2878bd !important; border:1px solid #2878bd !important; }
+    .coverage-btn-primary:hover, .coverage-btn-primary:focus { color:#fff !important; background:#1f659f !important; border-color:#1f659f !important; }
+    .coverage-btn-secondary { color:#24577f !important; background:#fff !important; border:1px solid #8da8bd !important; }
+    .coverage-btn-secondary:hover, .coverage-btn-secondary:focus { color:#173f60 !important; background:#edf5fa !important; border-color:#5f88a7 !important; }
+    .coverage-btn-soft { color:#354b5d !important; background:#eef2f5 !important; border:1px solid #d4dde5 !important; }
+    .coverage-btn-soft:hover, .coverage-btn-soft:focus { color:#263746 !important; background:#e2e9ee !important; }
+    .coverage-btn-sm { min-height:32px; padding:5px 11px !important; font-size:12px !important; }
+
+    .coverage-intro { margin-bottom:14px; }
+    .coverage-intro-title { margin:0 0 2px; font-size:15px; font-weight:700; color:#2a4257; }
+    .coverage-intro-copy { margin:0; color:#718096; font-size:12px; }
+    .coverage-tools { display:grid; grid-template-columns:minmax(280px,1fr) auto; align-items:end; gap:10px; max-width:720px; }
+    .coverage-tools form { display:contents; }
+    .coverage-field { min-width:0; margin:0; }
+    .coverage-field label { display:block; margin:0 0 5px; color:#435668; font-size:11px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+    .coverage-field .form-control { width:100%; height:38px; border-color:#cfd9e2; border-radius:5px; }
+    .coverage-field .form-control:focus { border-color:#5c9ed2; box-shadow:0 0 0 2px rgba(40,120,189,.12); }
+    .coverage-position-search .btn-group, .coverage-position-search .multiselect { width:100% !important; }
+    .coverage-position-search .multiselect { display:flex !important; align-items:center; justify-content:space-between; height:38px; padding:7px 11px !important; color:#354b5d !important; background:#fff !important; border:1px solid #cfd9e2 !important; border-radius:5px !important; font-weight:400 !important; text-align:left; opacity:1 !important; }
+    .coverage-position-search .multiselect:hover, .coverage-position-search .multiselect:focus { color:#263746 !important; background:#fff !important; border-color:#5c9ed2 !important; }
+    .coverage-position-search .multiselect-selected-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .coverage-position-search .multiselect-container { min-width:100%; max-width:560px; padding:7px 0; }
+    .coverage-position-search .multiselect-container .input-group { width:calc(100% - 16px); margin:0 8px 7px !important; }
+    .coverage-position-search .multiselect-container > li > a > label { padding:7px 12px; white-space:normal; }
+
+    .coverage-person-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:15px 18px; background:linear-gradient(90deg,#f6fafd 0%,#fff 70%); }
+    .coverage-person { display:flex; align-items:center; gap:12px; min-width:0; }
+    .coverage-person-icon { display:flex; align-items:center; justify-content:center; width:42px; height:42px; flex:0 0 42px; border-radius:50%; color:#2878bd; background:#e5f1fa; font-size:17px; }
+    .coverage-position { font-weight:700; color:#2a3c4d; }
+    .coverage-person-name { margin-top:2px; color:#647789; font-size:12px; }
+    .coverage-meta { color:#718096; font-size:11px; }
+    .holder-overlap { margin-top:4px; color:#946200; font-size:11px; }
+    .coverage-tabs-wrap { margin-bottom:12px; padding:12px; border-bottom:1px solid #e2e8ed; background:#f6f8fa; }
+    .coverage-tabs { display:flex; gap:6px; border:0; }
+    .coverage-tabs .nav-item { margin:0; }
+    .coverage-tabs .nav-link { display:flex; align-items:center; gap:6px; margin:0; padding:9px 13px; border:1px solid transparent; border-radius:6px; color:#5a6d7e !important; background:transparent; font-size:12px; font-weight:600; cursor:pointer; }
+    .coverage-tabs .nav-link:hover { color:#24577f !important; background:#edf3f7; }
+    .coverage-tabs .nav-link.active { color:#24577f !important; background:#fff !important; border-color:#dce4eb #dce4eb #fff !important; }
+    .coverage-tab-count { display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:20px; padding:0 6px; border-radius:10px; color:#35566e; background:#e4edf3; font-size:10px; font-weight:700; }
+    .coverage-tabs .nav-link.active .coverage-tab-count { color:#fff; background:#4f88b5; }
+
+    .coverage-table { color:#34495a; }
+    .coverage-table thead th { padding:10px 12px; border-top:0; border-bottom:1px solid #cfd9e1; color:#496071; background:#f2f5f7; white-space:nowrap; font-size:11px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+    .coverage-table tbody td { padding:11px 12px; vertical-align:middle; border-color:#e4e9ed; font-size:12px; }
+    .coverage-table tbody tr:hover { background:#f7fbfe; }
+    .coverage-count { display:inline-flex; align-items:center; justify-content:center; min-width:42px; height:30px; padding:0 10px; border-radius:15px; color:#225f8f; background:#e7f2fa; font-size:14px; font-weight:700; }
+    .coverage-status { display:inline-flex; align-items:center; padding:4px 9px; border-radius:12px; font-size:10px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+    .coverage-status-active { color:#176b37; background:#dff3e5; }
+    .coverage-status-upcoming { color:#245f91; background:#e4effa; }
+    .coverage-status-ended { color:#596773; background:#e8edf0; }
+    .coverage-empty { padding:50px 20px !important; text-align:center; color:#718096; }
+    .coverage-empty-icon { display:block; margin-bottom:9px; color:#9eb1c0; font-size:27px; }
+    .coverage-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; border-top:1px solid #e3e9ee; background:#fafbfc; }
+    .coverage-pagination { display:flex; align-items:center; gap:8px; }
+
+    @media (max-width:1100px) {
+      .coverage-tools { grid-template-columns:1fr auto; }
+    }
+    @media (max-width:640px) {
+      .coverage-heading { align-items:flex-start; }
+      .coverage-tools { display:flex; flex-direction:column; align-items:stretch; }
+      .coverage-tools form { display:flex; flex-direction:column; gap:10px; }
+      .coverage-btn { width:100%; }
+      .coverage-tabs-wrap { overflow-x:auto; }
+      .coverage-tabs { min-width:max-content; }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  {% get_translations 'coverage_overview' as t %}
+  <div class="card card-primary card-outline hiveforest territory-page-card">
+  <div class="card-body">
+  <div class="coverage-page">
+    <div class="coverage-heading">
+      <div>
+        <h1>{% if personal %}{{ t.page_title_personal }}{% else %}{{ t.page_title }}{% endif %}</h1>
+      </div>
+    </div>
+
+    {% if selected_position %}
+      <div class="card coverage-card mb-3">
+        <div class="coverage-person-header">
+          <div class="coverage-person">
+            <div class="coverage-person-icon"><i class="fas fa-user-md"></i></div>
+            <div>
+              <div class="coverage-position">{{ selected_position.name }}</div>
+              <div class="coverage-person-name">{% for holder in current_holders %}{{ holder.employee.name|default:holder.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ t.lbl_vacant }}{% endfor %}</div>
+              {% if holder_overlap %}<div class="holder-overlap"><i class="fas fa-exclamation-triangle mr-1"></i>{{ t.msg_multiple_holders }}</div>{% endif %}
+            </div>
+          </div>
+          {% if not personal %}
+            <form method="post" class="mb-0">{% csrf_token %}<button class="btn coverage-btn coverage-btn-soft" name="back" value="1" type="submit"><i class="fas fa-arrow-left"></i> {{ t.btn_all_medreps }}</button></form>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card coverage-card">
+        <div class="coverage-tabs-wrap">
+          <ul class="nav nav-tabs coverage-tabs" role="tablist">
+            <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#customersTab"><i class="fas fa-hospital"></i> {{ t.tab_customers }} <span class="coverage-tab-count">{{ customer_page_obj.paginator.count }}</span></a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#productsTab"><i class="fas fa-boxes"></i> {{ t.tab_product_groups }} <span class="coverage-tab-count">{{ product_page_obj.paginator.count }}</span></a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#holderHistoryTab"><i class="fas fa-user-clock"></i> {{ t.tab_holder_history }} <span class="coverage-tab-count">{{ holder_history|length }}</span></a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#sellingoutHistoryTab"><i class="fas fa-chart-line"></i> {{ t.tab_sellingout_history }}</a></li>
+          </ul>
+        </div>
+
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="customersTab">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 coverage-table">
+                <thead><tr><th>{{ t.col_customer }}</th><th>{{ t.col_type }}</th><th>{{ t.col_location }}</th><th>{{ t.col_period }}</th><th>{{ t.col_status }}</th></tr></thead>
+                <tbody>
+                  {% for row in customer_page_obj %}
+                    <tr>
+                      <td><div class="coverage-position">{{ row.record.customer.name }}</div><div class="coverage-meta">{{ row.record.customer.code|default:t.lbl_no_code }}</div></td>
+                      <td>{{ row.record.customer.custtype.name|default:'-' }}</td>
+                      <td>{{ row.record.customer.regency.name|default:'-' }}, {{ row.record.customer.province.name|default:'-' }}</td>
+                      <td>{{ row.record.effective|date:'d M Y'|default:'-' }} – {% if row.record.terminated %}{{ row.record.terminated|date:'d M Y' }}{% else %}{{ t.lbl_ongoing }}{% endif %}</td>
+                      <td><span class="coverage-status coverage-status-{{ row.status }}">{% if row.status == 'active' %}{{ t.status_active }}{% elif row.status == 'upcoming' %}{{ t.status_upcoming }}{% else %}{{ t.status_ended }}{% endif %}</span></td>
+                    </tr>
+                  {% empty %}<tr><td colspan="5" class="coverage-empty"><i class="fas fa-search coverage-empty-icon"></i>{{ t.msg_no_customers }}</td></tr>{% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if customer_page_obj.paginator.num_pages > 1 %}
+              <div class="coverage-footer">
+                <small>{{ t.lbl_showing }} {{ customer_page_obj.start_index }}–{{ customer_page_obj.end_index }} {{ t.lbl_of }} {{ customer_page_obj.paginator.count }} {{ t.meta_customers }}</small>
+                <div class="coverage-pagination">{% if customer_page_obj.has_previous %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?customer_page={{ customer_page_obj.previous_page_number }}">{{ t.btn_previous }}</a>{% endif %}<span class="small">{{ t.lbl_page }} {{ customer_page_obj.number }} {{ t.lbl_of }} {{ customer_page_obj.paginator.num_pages }}</span>{% if customer_page_obj.has_next %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?customer_page={{ customer_page_obj.next_page_number }}">{{ t.btn_next }}</a>{% endif %}</div>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="tab-pane fade" id="productsTab">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 coverage-table">
+                <thead><tr><th>{{ t.col_product_group }}</th><th>{{ t.col_business }}</th><th>{{ t.col_period }}</th><th>{{ t.col_status }}</th></tr></thead>
+                <tbody>
+                  {% for row in product_page_obj %}
+                    <tr>
+                      <td><div class="coverage-position">{{ row.record.product_group.name }}</div><div class="coverage-meta">{{ row.record.product_group.code|default:t.lbl_no_code }}</div></td>
+                      <td>{{ row.record.product_group.business.name|default:'-' }}</td>
+                      <td>{{ row.record.effective|date:'d M Y' }} – {% if row.record.terminated %}{{ row.record.terminated|date:'d M Y' }}{% else %}{{ t.lbl_ongoing }}{% endif %}</td>
+                      <td><span class="coverage-status coverage-status-{{ row.status }}">{% if row.status == 'active' %}{{ t.status_active }}{% elif row.status == 'upcoming' %}{{ t.status_upcoming }}{% else %}{{ t.status_ended }}{% endif %}</span></td>
+                    </tr>
+              {% empty %}<tr><td colspan="4" class="coverage-empty"><i class="fas fa-search coverage-empty-icon"></i>{{ t.msg_no_product_groups }}</td></tr>{% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if product_page_obj.paginator.num_pages > 1 %}
+              <div class="coverage-footer">
+                <small>{{ t.lbl_showing }} {{ product_page_obj.start_index }}–{{ product_page_obj.end_index }} {{ t.lbl_of }} {{ product_page_obj.paginator.count }} {{ t.meta_product_groups }}</small>
+                <div class="coverage-pagination">{% if product_page_obj.has_previous %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?product_page={{ product_page_obj.previous_page_number }}">{{ t.btn_previous }}</a>{% endif %}<span class="small">{{ t.lbl_page }} {{ product_page_obj.number }} {{ t.lbl_of }} {{ product_page_obj.paginator.num_pages }}</span>{% if product_page_obj.has_next %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?product_page={{ product_page_obj.next_page_number }}">{{ t.btn_next }}</a>{% endif %}</div>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="tab-pane fade" id="holderHistoryTab">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 coverage-table">
+                <thead><tr><th>{{ t.col_holder }}</th><th>{{ t.col_period }}</th><th>{{ t.col_status }}</th></tr></thead>
+                <tbody>
+                  {% for holder in holder_history %}
+                    <tr>
+                      <td><div class="coverage-position">{{ holder.employee.name|default:holder.name }}</div></td>
+                      <td>{{ holder.effective|date:'d M Y'|default:'-' }} – {% if holder.terminated %}{{ holder.terminated|date:'d M Y' }}{% else %}{{ t.lbl_ongoing }}{% endif %}</td>
+                      <td>{% if holder.terminated and holder.terminated <= today %}<span class="coverage-status coverage-status-ended">{{ t.status_ended }}</span>{% elif holder.effective and holder.effective > today %}<span class="coverage-status coverage-status-upcoming">{{ t.status_upcoming }}</span>{% else %}<span class="coverage-status coverage-status-active">{{ t.status_active }}</span>{% endif %}</td>
+                    </tr>
+                  {% empty %}<tr><td colspan="3" class="coverage-empty"><i class="fas fa-search coverage-empty-icon"></i>{{ t.msg_no_holder_history }}</td></tr>{% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tab-pane fade" id="sellingoutHistoryTab">
+            <div class="coverage-meta px-3 pt-2">{{ t.msg_sellingout_basis }}</div>
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 coverage-table">
+                <thead><tr><th>{{ t.col_month }}</th><th>{{ t.col_medrep_then }}</th><th class="text-right">{{ t.col_transactions }}</th><th class="text-right">{{ t.col_value }}</th></tr></thead>
+                <tbody>
+                  {% for row in sellingout_history %}
+                    <tr>
+                      <td>{{ row.month|date:'M Y' }}</td>
+                      <td>{{ row.holders|join:", "|default:t.lbl_vacant_short }}</td>
+                      <td class="text-right">{{ row.transactions }}</td>
+                      <td class="text-right">{{ row.value|floatformat:"0g"|default:'-' }}</td>
+                    </tr>
+                  {% empty %}<tr><td colspan="4" class="coverage-empty"><i class="fas fa-search coverage-empty-icon"></i>{{ t.msg_no_sellingout }}</td></tr>{% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    {% elif personal %}
+      <div class="card coverage-card"><div class="coverage-empty"><i class="fas fa-user-slash coverage-empty-icon"></i>{{ t.msg_no_assignment }}</div></div>
+
+    {% else %}
+      <div class="card coverage-card coverage-picker-card mb-3">
+        <div class="card-body">
+          <div class="coverage-intro"><div class="coverage-intro-title">{{ t.intro_title }}</div><p class="coverage-intro-copy">{{ t.intro_hint }}</p></div>
+          <div class="coverage-tools">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="q" value="">
+              <div class="coverage-field coverage-position-search">
+                <label for="summaryPosition">{{ t.col_medrep_position }}</label>
+                <select id="summaryPosition" class="form-control" name="position_id" required>
+                  <option value="">{{ t.ph_search_medrep }}</option>
+                  {% for option in position_options %}<option value="{{ option.position.id }}">{{ option.position.name }} — {{ option.holder_label }}</option>{% endfor %}
+                </select>
+              </div>
+              <button class="btn coverage-btn coverage-btn-primary" type="submit"><i class="fas fa-folder-open"></i> {{ t.btn_open_selected }}</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="card coverage-card">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 coverage-table">
+            <thead><tr><th>{{ t.col_medrep_position }}</th><th>{{ t.col_current_medrep }}</th><th class="text-center">{{ t.tab_customers }}</th><th class="text-center">{{ t.tab_product_groups }}</th><th class="text-right">{{ t.col_action }}</th></tr></thead>
+            <tbody>
+              {% for row in page_obj %}
+                <tr>
+                  <td><div class="coverage-position">{{ row.position.name }}</div><div class="coverage-meta">{{ row.position.code|default:t.lbl_no_code }}</div></td>
+                  <td>{% if row.holder_label == 'Vacant' %}{{ t.lbl_vacant_short }}{% else %}{{ row.holder_label }}{% endif %}{% if row.holder_overlap %}<div class="holder-overlap"><i class="fas fa-exclamation-triangle mr-1"></i>{{ t.lbl_multiple_holders }}</div>{% endif %}</td>
+                  <td class="text-center"><span class="coverage-count">{{ row.customer_count }}</span></td>
+                  <td class="text-center"><span class="coverage-count">{{ row.product_count }}</span></td>
+                  <td class="text-right"><form method="post" class="mb-0 d-inline-block">{% csrf_token %}<input type="hidden" name="position_id" value="{{ row.position.id }}"><button class="btn coverage-btn coverage-btn-primary coverage-btn-sm" type="submit"><i class="fas fa-eye"></i> {{ t.btn_view_coverage }}</button></form></td>
+                </tr>
+              {% empty %}<tr><td colspan="5" class="coverage-empty"><i class="fas fa-users coverage-empty-icon"></i>{{ t.msg_no_positions }}</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+          <div class="coverage-footer"><small>{{ t.lbl_showing }} {{ page_obj.start_index }}–{{ page_obj.end_index }} {{ t.lbl_of }} {{ page_obj.paginator.count }} {{ t.meta_positions }}</small><div class="coverage-pagination">{% if page_obj.has_previous %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?page={{ page_obj.previous_page_number }}">{{ t.btn_previous }}</a>{% endif %}<span class="small">{{ t.lbl_page }} {{ page_obj.number }} {{ t.lbl_of }} {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn coverage-btn coverage-btn-soft coverage-btn-sm" href="?page={{ page_obj.next_page_number }}">{{ t.btn_next }}</a>{% endif %}</div></div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% get_translations 'coverage_overview' as t %}
+  <script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
+  <script>
+    $(function () {
+      $('#summaryPosition').multiselect({
+        enableFiltering: true,
+        enableCaseInsensitiveFiltering: true,
+        buttonWidth: '100%',
+        maxHeight: 320,
+        nonSelectedText: '{{ t.ph_search_medrep|escapejs }}',
+        numberDisplayed: 1,
+        includeSelectAllOption: false
+      });
+      const storedTab = window.sessionStorage.getItem('coverageOverviewTab');
+      if (storedTab && $(storedTab).length) { $('.coverage-tabs a[href="' + storedTab + '"]').tab('show'); }
+      $('.coverage-tabs a').on('shown.bs.tab', function (event) { window.sessionStorage.setItem('coverageOverviewTab', $(event.target).attr('href')); });
+    });
+  </script>
+{% endblock %}

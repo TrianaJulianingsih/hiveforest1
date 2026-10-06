@@ -1,0 +1,71 @@
+{% load i18n %}
+{% trans "Location unknown" as location_unknown %}
+<style>
+  .customer-comparison-table { table-layout: fixed; width: 100%; }
+  .customer-comparison-table th,
+  .customer-comparison-table td { white-space: normal !important; overflow-wrap: anywhere; }
+</style>
+<div class="alert alert-light border">
+  <strong>{% trans "Outlet" %}:</strong> {{ outlet.name }}<br>
+  <strong>{% trans "Code" %}:</strong> {{ outlet.code1|default:outlet.code }}<br>
+  <strong>{% trans "Branch / Area" %}:</strong> {{ outlet.branch.shortname|default:"-" }}<br>
+  <strong>{% trans "Distributor" %}:</strong> {{ outlet.distributor|default:"-" }}<br>
+  <strong>{% trans "Address" %}:</strong> {{ outlet.address|default:"-" }}
+</div>
+{% if form_error %}<div class="alert alert-danger">{{ form_error }}</div>{% endif %}
+<form method="get" action="{{ request.path }}" class="form-inline mb-3">
+  {% if modal_mode %}<input type="hidden" name="modal" value="1">{% endif %}
+  <label class="sr-only" for="customer-search">{% trans "Customer name or code" %}</label>
+  <input id="customer-search" class="form-control mr-2 mb-2" type="search" name="q" value="{{ search }}" placeholder="{% trans 'Customer name or code' %}" minlength="2">
+  <label class="sr-only" for="customer-province">{% trans "Province" %}</label>
+  <select id="customer-province" class="form-control mr-2 mb-2" name="province">
+    <option value="">{% trans "All provinces" %}</option>
+    {% for province_id, province_name in province_options %}<option value="{{ province_id }}" {% if province == province_id|stringformat:'s' %}selected{% endif %}>{{ province_name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary mb-2" type="submit">{% trans "Find customer" %}</button>
+</form>
+{% if searched %}
+  {% if customers %}
+  <form method="post" action="{{ request.path }}">
+    {% csrf_token %}
+    {% if modal_mode %}<input type="hidden" name="modal" value="1">{% endif %}
+    <input type="hidden" name="q" value="{{ search }}">
+    <input type="hidden" name="province" value="{{ province }}">
+    {% for customer in customers %}
+      <div class="border rounded mb-2 d-flex align-items-start p-2">
+        <input class="mt-2" type="radio" name="customer_id" value="{{ customer.id }}" id="customer-{{ customer.id }}" required aria-label="{% blocktrans with name=customer.name %}Choose {{ name }}{% endblocktrans %}">
+        <details class="ml-3 flex-grow-1" style="min-width: 0;">
+          <summary class="text-primary" style="cursor: pointer">
+            <strong>{{ customer.name }}</strong>
+            <span class="text-muted ml-2">{{ customer.code }} · {{ customer.regency.name|default:location_unknown }}</span>
+          </summary>
+          {% include "sales/sellingout_customers/_customer_details.html" with linked_outlets=customer.linked_outlets %}
+        </details>
+      </div>
+    {% endfor %}
+    <button class="btn btn-success" type="submit">{% trans "Save mapping" %}</button>
+  </form>
+  {% else %}
+  <div class="alert alert-info">{% trans "No customers found." %}</div>
+  {% endif %}
+{% endif %}
+<details class="border rounded p-3 mt-4" {% if create_form.errors %}open{% endif %}>
+  <summary class="text-primary font-weight-bold" style="cursor: pointer">{% trans "Create customer" %}</summary>
+  <form method="post" action="{{ request.path }}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    {% if modal_mode %}<input type="hidden" name="modal" value="1">{% endif %}
+    <input type="hidden" name="q" value="{{ search }}">
+    <input type="hidden" name="province" value="{{ province }}">
+    {{ create_form.non_field_errors }}
+    {% for field in create_form %}
+    <div class="form-group">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+      {{ field }}
+      {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      {% if field.name == "code" %}<small class="form-text text-muted">{% trans "Optional; generated if blank." %}</small>{% endif %}
+    </div>
+    {% endfor %}
+    <button class="btn btn-success" type="submit">{% trans "Create and assign" %}</button>
+  </form>
+</details>

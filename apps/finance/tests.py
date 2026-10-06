@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 from apps.finance.models.products_models import ItemPrice
 from apps.finance.models.receivable_models import ARBalance, ARCollection
-from apps.base.models.system_log import SystemLog, LogAction, LogStatus
+from apps.base.models.system_log_models import SystemLog, LogAction, LogStatus
 from unittest.mock import patch
 
 @override_settings(SYSTEM_LOG_SYNC=True)

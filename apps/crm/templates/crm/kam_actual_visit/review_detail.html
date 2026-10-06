@@ -1,0 +1,943 @@
+{% extends "main.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest kam-review-detail shadow-sm border-0">
+    <div class="card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+        <div class="mb-2 mb-md-0">
+            <h5 class="card-title mb-1 font-weight-bold">{{ card_title }}</h5>
+            <div class="text-muted small">Kode actual: {{ actual.code|default:'-' }}</div>
+        </div>
+        <div class="card-tools ml-md-auto align-self-end text-right">
+            <a href="{{ back_url }}" class="btn btn-sm btn-secondary px-2">
+                <i class="fas fa-arrow-left mr-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="card-body p-3 p-lg-4">
+
+        <div class="kam-action-callout mb-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between">
+                <div class="pr-lg-3 mb-3 mb-lg-0">
+                    <div class="kam-action-eyebrow">Aksi Utama NKAM</div>
+                    {% if actual.actual_status == 2 %}
+                        <h6 class="kam-action-title mb-1">Review NKAM sudah selesai</h6>
+                        <div class="kam-action-text">Semua item sudah direview dan actual visit ini sudah difinalisasi oleh NKAM.</div>
+                    {% else %}
+                        <h6 class="kam-action-title mb-1">Finalize Review NKAM</h6>
+                    {% endif %}
+                </div>
+                <div class="kam-action-cta text-lg-right">
+                    {% if actual.actual_status == 2 %}
+                        <div class="kam-action-badge"><i class="fas fa-check-circle mr-2"></i>Review NKAM Selesai</div>
+                    {% else %}
+                        <button id="btn-submit-all" class="btn btn-primary btn-lg font-weight-bolder px-4 py-2 kam-finalize-btn"
+                                data-url="{% url 'crm:kamactualvisit-review-finalize-nkam' actual.pk %}"
+                                data-total="{{ actual_items|length }}">
+                            <i class="fas fa-check-double mr-1"></i> Finalize Review NKAM
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Summary Info #}
+        <div class="kam-summary-panel mb-4">
+            <div class="row">
+                <div class="col-6 col-lg-3 mb-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">KAM</div>
+                        <div class="kam-summary-value">{{ actual.plan.cby.get_full_name|default:actual.plan.cby.username }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 mb-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Period</div>
+                        <div class="kam-summary-value">{{ actual.year }}-{{ actual.month|stringformat:"02d" }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 mb-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Status NKAM</div>
+                        <div class="kam-summary-value">
+                            {% if actual.actual_status == 0 %}
+                                <span class="badge badge-secondary">Belum Direview</span>
+                            {% elif actual.actual_status == 1 %}
+                                <span class="badge badge-warning">Proses Review</span>
+                            {% elif actual.actual_status == 2 %}
+                                <span class="badge badge-success">Review NKAM Selesai</span>
+                            {% else %}
+                                <span class="badge badge-light">{{ actual.get_actual_status_display }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 mb-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Reviewed By</div>
+                        <div class="kam-summary-value">{% if actual.reviewed_by %}{{ actual.reviewed_by.get_full_name|default:actual.reviewed_by.username }}{% else %}<span class="text-muted">—</span>{% endif %}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Progress KAM</div>
+                        <div class="kam-summary-value"><span class="badge badge-info">{{ submitted_item_count }}/{{ target_count }} Item Submitted</span></div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Progress NKAM</div>
+                        <div class="kam-summary-value"><span class="badge badge-primary">{{ reviewed_item_count }}/{{ total_item_count }} Item Reviewed</span></div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Reviewed At</div>
+                        <div class="kam-summary-value">{% if actual.reviewed_at %}{{ actual.reviewed_at|date:'Y-m-d H:i' }}{% else %}<span class="text-muted">—</span>{% endif %}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="kam-summary-tile h-100">
+                        <div class="kam-summary-label">Total Item</div>
+                        <div class="kam-summary-value">{{ total_item_count }} Item</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Visit Items List #}
+        <div class="kam-table-panel">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3">
+                <div>
+                    <h6 class="font-weight-bold text-uppercase mb-1">Daftar Visit Item</h6>
+                </div>
+                <div class="text-muted small mt-2 mt-md-0">Total item: {{ total_item_count }}</div>
+            </div>
+            <div class="table-responsive kam-table-wrap">
+            <table class="table table-sm table-bordered table-hover mb-0 kam-review-table">
+                <thead class="thead-light">
+                    <tr>
+                        <th class="text-center small text-uppercase font-weight-bolder" style="width:36px">#</th>
+                        <th class="small text-uppercase font-weight-bolder" style="width:88px">Tanggal</th>
+                        <th class="small text-uppercase font-weight-bolder" style="width:56px">Week</th>
+                        <th class="small text-uppercase font-weight-bolder">Instansi</th>
+                        <th class="small text-uppercase font-weight-bolder">Department</th>
+                        <th class="small text-uppercase font-weight-bolder">Program</th>
+                        <th class="small text-uppercase font-weight-bolder">Contact</th>
+                        <th class="small text-uppercase font-weight-bolder">Product</th>
+                        <th class="small text-uppercase font-weight-bolder" style="width:100px">Progress</th>
+                        <th class="small text-uppercase font-weight-bolder" style="width:130px">Review Info</th>
+                        <th class="small text-uppercase font-weight-bolder text-center" style="width:70px">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in actual_items %}
+                    <tr class="{% if item.item_status == 1 %}kam-kam-submitted-row{% else %}kam-kam-draft-row{% endif %}{% if item.reviewed_at %} table-success kam-reviewed-row{% endif %}">
+                        <td class="text-center text-muted small align-middle font-weight-bold">{{ forloop.counter }}</td>
+                        <td class="align-middle text-nowrap font-weight-bold">
+                            {{ item.visit_date|date:'Y-m-d' }}<br>
+                            <small class="text-muted">{% if item.visit_time %}{{ item.visit_time|time:'H:i' }}{% else %}—{% endif %}</small>
+                        </td>
+                        <td class="align-middle text-center font-weight-bold">{{ item.plan_item.week }}</td>
+                        <td class="align-middle"><div class="kam-cell-copy font-weight-bold">{{ item.assignment.customer.name|default:'—' }}</div></td>
+                        <td class="align-middle"><div class="kam-cell-copy">{{ item.assignment.department.name|default:'—' }}</div></td>
+                        <td class="align-middle"><div class="kam-cell-copy">{{ item.assignment.program.name|default:'—' }}</div></td>
+                        <td class="align-middle">
+                            <div class="kam-cell-copy">
+                                {% if item.overridden_assignment %}
+                                    <span class="text-muted text-decoration-line-through">{{ item.plan_item.assignment.contact.person.name|default:'—' }}</span>
+                                    <small class="text-danger d-block mt-1 font-weight-bold">
+                                        <i class="fas fa-exchange-alt mr-1"></i> Dialihkan: {{ item.overridden_assignment.contact.person.name }}
+                                    </small>
+                                {% else %}
+                                    {{ item.assignment.contact.person.name|default:'—' }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="align-middle"><div class="kam-cell-copy">{{ item.product|default:'—' }}</div></td>
+                        <td class="align-middle"><div class="kam-cell-stack">
+                            {% if item.progress %}<span class="badge badge-secondary">{{ item.progress.name }}</span>{% else %}—{% endif %}
+                        </div></td>
+                        <td class="align-middle">
+                            <div class="kam-review-meta-cell">
+                                {% if item.reviewed_at %}
+                                <div class="kam-review-meta-label">Reviewed</div>
+                                <div class="kam-review-meta-value">{{ item.reviewed_at|date:'d/m/Y H:i' }}</div>
+                                {% if item.reviewed_by %}<div class="kam-review-meta-subtext">{{ item.reviewed_by.get_full_name|default:item.reviewed_by.username }}</div>{% endif %}
+                                {% else %}
+                                <span class="text-muted small">Belum direview</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="align-middle text-center">
+                            {% if actual.actual_status == 2 %}
+                                <button type="button"
+                                        class="btn btn-xs btn-secondary btn-edit-item"
+                                        data-toggle="modal"
+                                        data-target="#modal-edit-item"
+                                        data-item-id="{{ item.pk }}"
+                                        data-label="#{{ forloop.counter }} — {{ item.assignment.customer.name|default:'Item' }}"
+                                        data-visit-date="{{ item.visit_date|date:'Y-m-d' }}"
+                                        data-visit-time="{% if item.visit_time %}{{ item.visit_time|time:'H:i' }}{% endif %}"
+                                        data-item-status="{% if item.item_status == 1 %}Submitted{% else %}Draft{% endif %}"
+                                        data-kpdm-contact="{{ item.assignment.contact.person.name|default:'' }}"
+                                        data-original-kpdm-contact="{{ item.plan_item.assignment.contact.person.name|default:'' }}"
+                                        data-product="{{ item.product|default:'' }}"
+                                        data-meeting-place="{{ item.meeting_place|default:'' }}"
+                                        data-address="{{ item.address|default:'' }}"
+                                        data-latitude="{{ item.latitude|default:'' }}"
+                                        data-longitude="{{ item.longitude|default:'' }}"
+                                        data-remark="{{ item.remark|default:'' }}"
+                                        data-activity="{{ item.activity|default:'' }}"
+                                        data-feedback="{{ item.feedback|default:'' }}"
+                                        data-follow-up="{{ item.follow_up|default:'' }}"
+                                        data-kompetitor-ids="{{ item.kompetitor_id_list|join:',' }}"
+                                        data-kompetitor-name="{{ item.kompetitor_display|default:'' }}"
+                                        data-tender-value="{{ item.tender_value|default:'' }}"
+                                        data-tender-name="{{ item.tender.name|default:'' }}"
+                                        data-tender-status="{{ item.tender.get_tender_status_display|default:'' }}"
+                                        data-reviewed-at="{% if item.reviewed_at %}{{ item.reviewed_at|date:'Y-m-d H:i' }}{% endif %}"
+                                        data-reviewed-by="{% if item.reviewed_by %}{{ item.reviewed_by.get_full_name|default:item.reviewed_by.username }}{% endif %}"
+                                        data-readonly="1">
+                                    <i class="fas fa-eye mr-1"></i> Lihat
+                                </button>
+                            {% elif item.item_status != 1 %}
+                                <button type="button"
+                                        class="btn btn-xs btn-light border text-muted"
+                                        disabled
+                                        title="NKAM hanya bisa review item yang sudah disubmit KAM.">
+                                    <i class="fas fa-clock mr-1"></i> Menunggu Submit
+                                </button>
+                            {% else %}
+                                <button type="button"
+                                        class="btn btn-xs btn-primary btn-edit-item"
+                                        data-toggle="modal"
+                                        data-target="#modal-edit-item"
+                                        data-item-id="{{ item.pk }}"
+                                        data-label="#{{ forloop.counter }} — {{ item.assignment.customer.name|default:'Item' }}"
+                                        data-visit-date="{{ item.visit_date|date:'Y-m-d' }}"
+                                        data-visit-time="{% if item.visit_time %}{{ item.visit_time|time:'H:i' }}{% endif %}"
+                                        data-item-status="{% if item.item_status == 1 %}Submitted{% else %}Draft{% endif %}"
+                                        data-kpdm-contact="{{ item.assignment.contact.person.name|default:'' }}"
+                                        data-original-kpdm-contact="{{ item.plan_item.assignment.contact.person.name|default:'' }}"
+                                        data-product="{{ item.product|default:'' }}"
+                                        data-meeting-place="{{ item.meeting_place|default:'' }}"
+                                        data-address="{{ item.address|default:'' }}"
+                                        data-latitude="{{ item.latitude|default:'' }}"
+                                        data-longitude="{{ item.longitude|default:'' }}"
+                                        data-remark="{{ item.remark|default:'' }}"
+                                        data-activity="{{ item.activity|default:'' }}"
+                                        data-feedback="{{ item.feedback|default:'' }}"
+                                        data-follow-up="{{ item.follow_up|default:'' }}"
+                                        data-kompetitor-ids="{{ item.kompetitor_id_list|join:',' }}"
+                                        data-kompetitor-name="{{ item.kompetitor_display|default:'' }}"
+                                        data-tender-value="{{ item.tender_value|default:'' }}"
+                                        data-tender-name="{{ item.tender.name|default:'' }}"
+                                        data-tender-status="{{ item.tender.get_tender_status_display|default:'' }}"
+                                        data-reviewed-at="{% if item.reviewed_at %}{{ item.reviewed_at|date:'Y-m-d H:i' }}{% endif %}"
+                                        data-reviewed-by="{% if item.reviewed_by %}{{ item.reviewed_by.get_full_name|default:item.reviewed_by.username }}{% endif %}">
+                                    <i class="fas fa-pencil-alt mr-1"></i> Review
+                                </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-5">
+                            <i class="fas fa-inbox fa-2x d-block mb-2"></i>
+                            No visit items found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{# Edit Item Modal #}
+<div class="modal fade" id="modal-edit-item" tabindex="-1" role="dialog" aria-labelledby="modal-edit-item-label" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold" id="modal-edit-item-label"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+
+                {# Info Read-Only #}
+                <div class="kam-modal-section mb-3">
+                <div class="row pb-1">
+                    <div class="col-md-3">
+                        <div class="text-muted small font-weight-bold text-uppercase">KPDM</div>
+                        <div id="modal-kpdm-contact" class="font-weight-bold">—</div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-muted small font-weight-bold text-uppercase">Tanggal</div>
+                        <div id="modal-visit-date" class="font-weight-bold">—</div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-muted small font-weight-bold text-uppercase">Check-In</div>
+                        <div id="modal-visit-time" class="font-weight-bold">—</div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-muted small font-weight-bold text-uppercase">Product</div>
+                        <div id="modal-product" class="font-weight-bold">—</div>
+                    </div>
+                    <div class="col-md-2 mt-2 mt-md-0">
+                        <div class="text-muted small font-weight-bold text-uppercase">Status KAM</div>
+                        <div id="modal-item-status" class="font-weight-bold">—</div>
+                    </div>
+                    <div class="col-md-3 mt-2 mt-md-0" id="modal-reviewed-row" style="display:none">
+                        <div class="text-muted small font-weight-bold text-uppercase">Reviewed</div>
+                        <div class="small"><span class="badge badge-success"><i class="fas fa-check mr-1"></i>Reviewed</span></div>
+                        <div id="modal-reviewed-at" class="small text-muted"></div>
+                        <div id="modal-reviewed-by" class="small font-weight-bold"></div>
+                    </div>
+                </div>
+                </div>
+                <div class="kam-modal-section mb-3">
+                <div class="row pb-1">
+                    <div class="col-md-8">
+                        <div class="text-muted small font-weight-bold text-uppercase">Alamat</div>
+                        <div id="modal-address" class="small">
+                            <a id="modal-address-link" href="#" target="_blank" rel="noopener noreferrer" class="d-none">
+                                <i class="fas fa-map-marker-alt mr-1 text-danger"></i><span id="modal-address-text">—</span>
+                            </a>
+                            <span id="modal-address-plain">—</span>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-muted small font-weight-bold text-uppercase">Latitude</div>
+                        <div id="modal-latitude" class="small">—</div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-muted small font-weight-bold text-uppercase">Longitude</div>
+                        <div id="modal-longitude" class="small">—</div>
+                    </div>
+                </div>
+                </div>
+                <div class="kam-modal-section mb-3">
+                <div class="row pb-1">
+                    <div class="col-md-12">
+                        <div class="text-muted small font-weight-bold text-uppercase">Tempat Pertemuan</div>
+                        <div id="modal-meeting-place" class="font-weight-bold">—</div>
+                    </div>
+                </div>
+                </div>
+
+                {# Edit Form #}
+                <form method="post" id="form-edit-item" action="">
+                    {% csrf_token %}
+                    <div class="kam-review-form-grid">
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Activity</label>
+                            <textarea name="activity" id="modal-activity" class="form-control kam-review-input" rows="3" placeholder="Catatan activity..."></textarea>
+                        </div>
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Feedback KPDM</label>
+                            <textarea name="feedback" id="modal-feedback" class="form-control kam-review-input" rows="3" placeholder="Feedback dari KPDM..."></textarea>
+                        </div>
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Follow Up</label>
+                            <textarea name="follow_up" id="modal-follow-up" class="form-control kam-review-input" rows="2" placeholder="Rencana tindak lanjut..."></textarea>
+                        </div>
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Tender Name</label>
+                            <input type="text" id="modal-tender-name" class="form-control kam-review-input" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                        </div>
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Tender Status</label>
+                            <input type="text" id="modal-tender-status" class="form-control kam-review-input" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                        </div>
+                        <div class="kam-review-field">
+                            <label class="kam-review-field-label">Tender Value</label>
+                            <div class="kam-review-tender-wrap">
+                                <span class="kam-review-tender-prefix">IDR</span>
+                                <input type="text" id="modal-tender-value" class="form-control kam-review-input" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                            </div>
+                        </div>
+                        <div class="kam-review-field" style="grid-column: 1 / -1;">
+                            <div class="kam-competitor-field">
+                                <div class="kam-competitor-label">Kompetitor & Penawaran</div>
+                                <div class="kam-competitor-pills" id="modal-competitor-pills"></div>
+                                <div class="kam-competitor-empty-state d-none" id="modal-competitor-empty">
+                                    Tidak ada kompetitor yang dipilih.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-4 pt-2" style="border-top: 1px solid rgba(0,0,0,0.06);">
+                        <button type="button" class="btn btn-secondary mr-2" data-dismiss="modal">
+                            <i class="fas fa-times mr-1"></i> Batal
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save mr-1"></i> Simpan
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<style>
+    .kam-review-detail .card-header {
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        background: #ffffff;
+    }
+
+    .kam-action-callout {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 16px;
+        box-shadow: none;
+        color: #1f2d3d;
+        padding: 1.15rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .kam-action-callout:after {
+        content: none;
+    }
+
+    .kam-action-eyebrow {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        margin-bottom: 0.45rem;
+        opacity: 0.82;
+        text-transform: uppercase;
+    }
+
+    .kam-action-title {
+        color: #1f2d3d;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .kam-action-text {
+        color: #6c757d;
+        font-size: 0.92rem;
+        max-width: 700px;
+    }
+
+    .kam-action-cta {
+        position: relative;
+        z-index: 1;
+    }
+
+    .kam-finalize-btn {
+        box-shadow: none;
+        white-space: nowrap;
+    }
+
+    .kam-action-badge {
+        background: #f8f9fa;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 999px;
+        color: #1f2d3d;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.95rem;
+        font-weight: 700;
+        padding: 0.8rem 1.15rem;
+    }
+
+    .kam-summary-panel {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 14px;
+        padding: 1rem;
+    }
+
+    .kam-summary-tile {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        box-shadow: none;
+    }
+
+    .kam-summary-label {
+        color: #6c757d;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        margin-bottom: 0.45rem;
+        text-transform: uppercase;
+    }
+
+    .kam-summary-value {
+        color: #1f2d3d;
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+
+    .kam-table-panel {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 14px;
+        padding: 1rem;
+        box-shadow: none;
+    }
+
+    .kam-table-wrap {
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        max-height: 70vh;
+        overflow: auto;
+    }
+
+    .kam-review-table {
+        table-layout: auto;
+        width: 100%;
+    }
+
+    .kam-review-table th,
+    .kam-review-table td {
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .kam-review-table td.text-nowrap,
+    .kam-review-table th.text-nowrap {
+        white-space: nowrap;
+    }
+
+    .kam-cell-copy {
+        display: block;
+        line-height: 1.35;
+        white-space: normal;
+    }
+
+    .kam-cell-stack {
+        display: block;
+        line-height: 1.35;
+        white-space: normal;
+    }
+
+    .kam-review-table .badge {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        word-break: break-word;
+        line-height: 1.25;
+        text-align: left;
+    }
+
+    .kam-review-table .btn {
+        white-space: nowrap;
+    }
+
+    .kam-review-meta-cell,
+    .kam-action-meta {
+        font-size: 0.72rem;
+        line-height: 1.3;
+        color: #6c757d;
+        word-break: break-word;
+    }
+
+    .kam-review-meta-label,
+    .kam-action-meta-label {
+        color: #1f2d3d;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .kam-review-meta-value {
+        color: #1f2d3d;
+        font-weight: 600;
+    }
+
+    .kam-review-meta-subtext {
+        color: #6c757d;
+    }
+
+    .kam-review-detail .table thead th {
+        background: #f8f9fa;
+        border-bottom-width: 1px;
+        font-size: 0.73rem;
+        letter-spacing: 0.04em;
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+        position: sticky;
+        top: 0;
+        vertical-align: middle;
+        z-index: 1;
+    }
+
+    .kam-review-detail .table td {
+        font-size: 0.875rem;
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+        vertical-align: middle;
+    }
+
+    .kam-reviewed-row {
+        box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .kam-kam-submitted-row td:first-child {
+        box-shadow: inset 3px 0 0 #d39e00;
+    }
+
+    .kam-kam-draft-row td:first-child {
+        box-shadow: inset 3px 0 0 #adb5bd;
+    }
+
+    .kam-modal-section {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        padding: 1rem;
+    }
+
+    #modal-edit-item .modal-header {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        background: #ffffff;
+    }
+
+    .kam-competitor-field {
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        background: #f8f9fa;
+    }
+
+    .kam-review-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    @media (max-width: 575.98px) {
+        .kam-review-form-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .kam-review-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .kam-review-field-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    .kam-review-input {
+        border: 1px solid #d0d5dd;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        padding: 0.55rem 0.75rem;
+        background: #ffffff;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        resize: vertical;
+    }
+
+    .kam-review-input:focus {
+        border-color: #0d6efd;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+        outline: none;
+    }
+
+    .kam-review-input:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        background: #f8f9fa;
+    }
+
+    .kam-review-tender-wrap {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid #d0d5dd;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+    }
+
+    .kam-review-tender-wrap:focus-within {
+        border-color: #0d6efd;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+    }
+
+    .kam-review-tender-prefix {
+        display: flex;
+        align-items: center;
+        padding: 0 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #6c757d;
+        background: transparent;
+        border-right: 1px solid rgba(0, 0, 0, 0.1);
+        white-space: nowrap;
+    }
+
+    .kam-review-tender-wrap .kam-review-input {
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        flex: 1;
+    }
+
+    .kam-review-tender-wrap .kam-review-input:focus {
+        box-shadow: none;
+        background: transparent;
+    }
+
+    .kam-competitor-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #6c757d;
+        margin-bottom: 0.6rem;
+    }
+
+    .kam-competitor-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .kam-competitor-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        border: 1.5px solid #dee2e6;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #495057;
+        background: #ffffff;
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        line-height: 1.4;
+    }
+
+    .kam-competitor-pill.active {
+        background: #0d6efd;
+        border-color: #0d6efd;
+        color: #ffffff;
+    }
+
+    @media (max-width: 767.98px) {
+        .kam-action-callout,
+        .kam-summary-panel,
+        .kam-table-panel,
+        .kam-modal-section {
+            padding: 0.85rem;
+        }
+
+        .kam-summary-value {
+            font-size: 0.9rem;
+        }
+
+        .kam-finalize-btn {
+            width: 100%;
+        }
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var baseEditUrl = "{% url 'crm:kamactualvisit-item-review-edit' 0 %}";
+        var csrfToken   = document.querySelector('[name=csrfmiddlewaretoken]') ?
+                          document.querySelector('[name=csrfmiddlewaretoken]').value : '';
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderCompetitorPills(names) {
+            var $pillGroup = $('#modal-competitor-pills');
+            var $emptyState = $('#modal-competitor-empty');
+            var pillsHtml = '';
+
+            (names || []).forEach(function (name) {
+                var trimmed = String(name || '').trim();
+                if (!trimmed) {
+                    return;
+                }
+                pillsHtml += '<span class="kam-competitor-pill active">' + escapeHtml(trimmed) + '</span>';
+            });
+
+            $pillGroup.html(pillsHtml);
+            $emptyState.toggleClass('d-none', pillsHtml !== '');
+        }
+
+        $('#modal-edit-item').on('hidden.bs.modal', function () {
+            renderCompetitorPills([]);
+        });
+
+        // ---- Finalize NKAM Review ----
+        var btnSubmitAll = document.getElementById('btn-submit-all');
+        if (btnSubmitAll) {
+            btnSubmitAll.addEventListener('click', function () {
+                var total      = parseInt(this.dataset.total) || 0;
+                var reviewed   = document.querySelectorAll('tbody tr.table-success').length;
+                var unreviewed = total - reviewed;
+
+                if (unreviewed > 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian',
+                        text: 'Masih ada ' + unreviewed + ' item yang belum direview. Selesaikan semua review sebelum finalisasi review NKAM.'
+                    });
+                    return;
+                }
+
+                if (!confirm('Semua ' + total + ' item sudah direview.\nYakin ingin finalisasi review NKAM dan ubah status menjadi Review NKAM Selesai?')) {
+                    return;
+                }
+
+                btnSubmitAll.disabled = true;
+                fetch(this.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) {
+                    if (data.ok) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Sukses',
+                            text: data.message
+                        }).then(function () {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal',
+                            text: data.error || 'Terjadi kesalahan.'
+                        });
+                        btnSubmitAll.disabled = false;
+                    }
+                })
+                .catch(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal',
+                        text: 'Terjadi kesalahan jaringan. Coba lagi.'
+                    });
+                    btnSubmitAll.disabled = false;
+                });
+            });
+        }
+
+        document.querySelectorAll('.btn-edit-item').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var d = this.dataset;
+                
+                // Header
+                document.getElementById('modal-edit-item-label').textContent = d.label;
+
+                // Read-only info
+                document.getElementById('modal-visit-date').textContent  = d.visitDate  || '—';
+                document.getElementById('modal-visit-time').textContent  = d.visitTime  || '—';
+                document.getElementById('modal-product').textContent     = d.product    || '—';
+                document.getElementById('modal-item-status').textContent = d.itemStatus || '—';
+                document.getElementById('modal-meeting-place').textContent = d.meetingPlace || '—';
+                // Address + Google Maps link
+                var lat = d.latitude  || '';
+                var lng = d.longitude || '';
+                var addr = d.address  || '';
+                var addrLink  = document.getElementById('modal-address-link');
+                var addrText  = document.getElementById('modal-address-text');
+                var addrPlain = document.getElementById('modal-address-plain');
+                if (lat && lng) {
+                    addrLink.href = 'https://maps.google.com/?q=' + lat + ',' + lng;
+                    addrText.textContent  = addr || (lat + ', ' + lng);
+                    addrLink.classList.remove('d-none');
+                    addrPlain.classList.add('d-none');
+                } else {
+                    addrPlain.textContent = addr || '—';
+                    addrLink.classList.add('d-none');
+                    addrPlain.classList.remove('d-none');
+                }
+                document.getElementById('modal-latitude').textContent    = lat  || '—';
+                document.getElementById('modal-longitude').textContent   = lng  || '—';
+                var kpdmText = d.kpdmContact || '—';
+                var originalKpdm = d.originalKpdmContact || '';
+                if (originalKpdm && originalKpdm !== d.kpdmContact) {
+                    document.getElementById('modal-kpdm-contact').innerHTML =
+                        '<span class="text-muted text-decoration-line-through">' + originalKpdm + '</span>' +
+                        '<small class="text-danger d-block mt-1 font-weight-bold"><i class="fas fa-exchange-alt mr-1"></i> Dialihkan: ' + d.kpdmContact + '</small>';
+                } else {
+                    document.getElementById('modal-kpdm-contact').textContent = kpdmText;
+                }
+
+                // Reviewed indicator
+                var reviewedRow = document.getElementById('modal-reviewed-row');
+                var reviewedAt  = document.getElementById('modal-reviewed-at');
+                var reviewedBy  = document.getElementById('modal-reviewed-by');
+                if (d.reviewedAt) {
+                    reviewedAt.textContent = d.reviewedAt;
+                    reviewedBy.textContent = d.reviewedBy ? 'oleh ' + d.reviewedBy : '';
+                    reviewedRow.style.display = '';
+                } else {
+                    reviewedRow.style.display = 'none';
+                }
+
+                // Edit form
+                var isReadonly = d.readonly === '1';
+                var formFields = document.querySelectorAll('#form-edit-item textarea, #form-edit-item input:not([type="checkbox"])');
+                var btnSimpan  = document.querySelector('#form-edit-item button[type="submit"]');
+                var competitorNames = d.kompetitorName ? d.kompetitorName.split(',').map(function (value) { return value.trim(); }).filter(Boolean) : [];
+                document.getElementById('form-edit-item').action           = baseEditUrl.replace('/0/', '/' + d.itemId + '/');
+                document.getElementById('modal-activity').value            = d.activity    || '';
+                document.getElementById('modal-feedback').value            = d.feedback    || '';
+                document.getElementById('modal-follow-up').value           = d.followUp    || '';
+                document.getElementById('modal-tender-name').value         = d.tenderName  || '—';
+                document.getElementById('modal-tender-status').value       = d.tenderStatus || '—';
+                
+                var tVal = String(d.tenderValue || '');
+                if (tVal && tVal !== '0') {
+                    // Format tender value with separator
+                    document.getElementById('modal-tender-value').value    = parseFloat(tVal).toLocaleString('id-ID');
+                } else {
+                    document.getElementById('modal-tender-value').value    = '0';
+                }
+
+                renderCompetitorPills(competitorNames);
+
+                formFields.forEach(function (el) { el.disabled = isReadonly; });
+                if (btnSimpan) btnSimpan.style.display = isReadonly ? 'none' : '';
+            });
+        });
+    });
+</script>
+{% endblock %}

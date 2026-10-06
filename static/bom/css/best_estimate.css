@@ -1,0 +1,370 @@
+/* Namespace: .best-estimate-page */
+.best-estimate-page {
+    position: relative;
+}
+
+/* Info Header Styling */
+.best-estimate-page .be-info-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    margin-bottom: 20px;
+    padding: 15px 20px;
+    border-left: 5px solid var(--hive-primary, #1a472a);
+}
+
+.best-estimate-page .be-page-headline {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e8ece8;
+}
+
+.best-estimate-page .be-company-name {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #1a472a;
+    text-transform: uppercase;
+}
+
+.best-estimate-page .be-page-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 900;
+    color: #21312a;
+    line-height: 1.1;
+}
+
+.best-estimate-page .be-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.best-estimate-page .be-info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.best-estimate-page .be-info-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #888;
+    margin-bottom: 3px;
+    font-weight: 600;
+}
+
+.best-estimate-page .be-info-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+}
+
+/* Summary Cards Styling */
+.best-estimate-page .be-summary-row {
+    margin-bottom: 20px;
+}
+
+.best-estimate-page .be-summary-card {
+    border: none;
+    border-radius: 8px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    background: #fff;
+}
+
+.best-estimate-page .be-summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.best-estimate-page .be-summary-card .card-body {
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.best-estimate-page .be-summary-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.best-estimate-page .be-summary-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+    color: #777;
+    margin-bottom: 5px;
+}
+
+.best-estimate-page .be-summary-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #2d5a27;
+}
+
+.best-estimate-page .be-summary-icon {
+    font-size: 28px;
+    color: rgba(26, 71, 42, 0.15);
+}
+
+/* Specific highlight colors for cards */
+.best-estimate-page .be-summary-card.be-card-target {
+    border-top: 4px solid var(--hive-wisdom, #c9a03d);
+}
+
+.best-estimate-page .be-summary-card.be-card-estimate {
+    border-top: 4px solid var(--hive-primary, #1a472a);
+}
+
+.best-estimate-page .be-summary-card.be-card-growth {
+    border-top: 4px solid var(--hive-secondary, #8B7355);
+}
+
+.best-estimate-page .be-summary-card.be-card-achievement {
+    border-top: 4px solid var(--hive-accent, #D4A017);
+}
+
+/* Toolbar Styling */
+.best-estimate-page .be-toolbar {
+    background: #f8f9fa;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #e9ecef;
+}
+
+.best-estimate-page .be-toolbar-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.best-estimate-page .be-filter-group {
+    min-width: 180px;
+}
+
+.best-estimate-page .be-filter-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #67746f;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Table Styling */
+.best-estimate-page .be-table-card {
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    position: relative;
+    background: #fff;
+}
+
+.best-estimate-page .be-table {
+    margin-bottom: 0;
+    font-size: 13px;
+    width: 100%;
+}
+
+.best-estimate-page .be-table thead th {
+    background-color: var(--hive-primary, #1a472a);
+    color: #ffffff;
+    vertical-align: middle;
+    text-align: center;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
+    padding: 10px 8px;
+}
+
+.best-estimate-page .be-table tbody td {
+    vertical-align: middle;
+    padding: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.best-estimate-page .be-cell-product {
+    min-width: 260px;
+}
+
+.best-estimate-page .be-product-name {
+    display: block;
+    font-weight: 700;
+    color: #1f2d27;
+}
+
+.best-estimate-page .be-product-meta {
+    display: block;
+    font-size: 11px;
+    color: #7b857f;
+}
+
+.best-estimate-page .be-readonly-val {
+    display: inline-block;
+    min-width: 90px;
+    text-align: right;
+    font-weight: 700;
+}
+
+.best-estimate-page .be-table input.form-control-sm {
+    text-align: right;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 4px 8px;
+    border: 1px solid #ced4da;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.best-estimate-page .be-table input.form-control-sm:focus {
+    border-color: var(--hive-primary, #1a472a);
+    box-shadow: 0 0 0 0.2rem rgba(26, 71, 42, 0.25);
+    outline: 0;
+}
+
+.best-estimate-page .be-table input.form-control-sm:disabled {
+    background-color: #f1f3f5;
+    color: #495057;
+    border-color: #e9ecef;
+    cursor: not-allowed;
+}
+
+/* Total row styling */
+.best-estimate-page .be-total-row {
+    background-color: #f1f3f5 !important;
+    font-weight: 800;
+    color: var(--hive-primary, #1a472a);
+}
+
+.best-estimate-page .be-total-row td {
+    border-top: 2px solid var(--hive-primary, #1a472a) !important;
+    border-bottom: 2px solid var(--hive-primary, #1a472a) !important;
+    text-align: right;
+}
+
+.best-estimate-page .be-total-row td:first-child {
+    text-align: left;
+}
+
+.best-estimate-page .be-subgroup-total-row td {
+    background: #e6f7e6;
+    color: #173b20;
+    font-weight: 800;
+    text-align: right;
+    border-top: 1px solid #9dc5a5;
+    border-bottom: 1px solid #9dc5a5;
+}
+
+.best-estimate-page .be-subgroup-total-row td:first-child {
+    text-align: left;
+}
+
+/* Overlay & Loading animation */
+.best-estimate-page .be-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.85);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.best-estimate-page .be-overlay-content {
+    text-align: center;
+}
+
+.best-estimate-page .be-overlay-text {
+    margin-top: 10px;
+    font-weight: 700;
+    color: var(--hive-primary, #1a472a);
+    letter-spacing: 0.5px;
+}
+
+.best-estimate-page .be-skeleton-row td {
+    padding: 24px 16px;
+}
+
+.best-estimate-page .be-skeleton {
+    border-radius: 999px;
+    background: linear-gradient(90deg, #edf1ee 25%, #f8faf8 50%, #edf1ee 75%);
+    background-size: 200% 100%;
+    animation: beShimmer 1.4s infinite;
+}
+
+.best-estimate-page .be-skeleton-line {
+    height: 14px;
+    margin-bottom: 10px;
+    width: 100%;
+}
+
+.best-estimate-page .be-skeleton-line.short {
+    width: 55%;
+}
+
+@keyframes beShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .best-estimate-page .be-page-title {
+        font-size: 22px;
+    }
+
+    .best-estimate-page .be-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .best-estimate-page .be-info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Badges for growth and achievement */
+.be-badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    display: inline-block;
+}
+
+.be-badge-positive {
+    background-color: #e6f4ea;
+    color: #137333;
+}
+
+.be-badge-negative {
+    background-color: #fce8e6;
+    color: #c5221f;
+}
+
+.be-badge-neutral {
+    background-color: #f1f3f5;
+    color: #5f6368;
+}

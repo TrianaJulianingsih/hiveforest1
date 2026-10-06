@@ -1,0 +1,395 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20260721-1">
+  <style>
+    .rm-header-card {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .rm-header-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 10px;
+    }
+    .rm-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+    .rm-meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .rm-meta-label {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .rm-meta-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    .rm-area-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 5px;
+      font-size: 0.9rem;
+    }
+
+    /* Top Scrollbar Wrapper */
+    .rm-scroll-top-wrapper {
+      overflow-x: auto;
+      overflow-y: hidden;
+      height: 16px;
+      margin-bottom: 4px;
+      background: #e9ecef;
+      border-radius: 4px;
+    }
+
+    /* Table Container & Sticky Layout */
+    .rm-table-wrapper {
+      max-height: 620px;
+      overflow-y: auto;
+      overflow-x: auto;
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #dee2e6;
+    }
+
+    .rm-table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      table-layout: fixed;
+      width: max-content;
+      min-width: 100%;
+      margin-bottom: 0 !important;
+    }
+
+    .rm-table th, 
+    .rm-table td {
+      box-sizing: border-box !important;
+      vertical-align: middle !important;
+      font-size: 0.82rem;
+      padding: 6px 8px !important;
+      height: 38px;
+    }
+
+    .rm-table th {
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .rm-table td {
+      white-space: nowrap;
+    }
+
+    /* ----------------------------------------------------
+       STICKY HEADERS (Top Vertical Scroll)
+       Row 1 height: 38px (top: 0px)
+       Row 2 height: 38px (top: 38px)
+    ---------------------------------------------------- */
+    .rm-table thead tr:nth-child(1) th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 38px;
+    }
+
+    .rm-table thead tr:nth-child(2) th {
+      position: sticky;
+      top: 38px;
+      z-index: 10;
+      height: 38px;
+    }
+
+    /* ----------------------------------------------------
+       STICKY SIDE COLUMNS (Left Horizontal Scroll)
+       Col 1: Product       (left: 0px,   width: 220px)
+       Col 2: Month 1 Total (left: 220px, width: 80px)
+       Col 3: Month 2 Total (left: 300px, width: 80px)
+       Col 4: Month 3 Total (left: 380px, width: 80px)
+       Col 5: Value Total   (left: 460px, width: 120px)
+    ---------------------------------------------------- */
+    .rm-col-product {
+      position: sticky;
+      left: 0px !important;
+      z-index: 15;
+      width: 220px !important;
+      min-width: 220px !important;
+      max-width: 220px !important;
+      background-color: #ffffff;
+      white-space: normal !important;
+      word-wrap: break-word;
+    }
+
+    .rm-col-tot-m1 {
+      position: sticky;
+      left: 220px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-m2 {
+      position: sticky;
+      left: 300px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-m3 {
+      position: sticky;
+      left: 380px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-val {
+      position: sticky;
+      left: 460px !important;
+      z-index: 15;
+      width: 120px !important;
+      min-width: 120px !important;
+      max-width: 120px !important;
+      background-color: #fff3cd;
+      border-right: 3px solid #0056b3 !important;
+    }
+
+    .rm-col-unit-total {
+      position: sticky;
+      left: 220px !important;
+      z-index: 15;
+      width: 240px !important;
+      min-width: 240px !important;
+      max-width: 240px !important;
+    }
+
+    /* ----------------------------------------------------
+       INTERSECTION: Sticky Headers + Sticky Columns (z-index: 30)
+    ---------------------------------------------------- */
+    .rm-table thead tr:nth-child(1) th.rm-col-product {
+      top: 0px;
+      left: 0px !important;
+      z-index: 30;
+      background-color: #e9ecef !important;
+    }
+
+    .rm-table thead tr:nth-child(1) th.rm-col-unit-total {
+      top: 0px;
+      left: 220px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(1) th.rm-col-tot-val {
+      top: 0px;
+      left: 460px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m1 {
+      top: 38px;
+      left: 220px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m2 {
+      top: 38px;
+      left: 300px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m3 {
+      top: 38px;
+      left: 380px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    /* Row Background Overrides for Sticky Left Columns */
+    tr.subgroup-row td.rm-col-product,
+    tr.subgroup-row td.rm-col-tot-m1,
+    tr.subgroup-row td.rm-col-tot-m2,
+    tr.subgroup-row td.rm-col-tot-m3,
+    tr.subgroup-row td.rm-col-tot-val {
+      background-color: #c8e6c9 !important;
+      font-weight: bold;
+    }
+
+    tr.grand-total-row td.rm-col-product,
+    tr.grand-total-row td.rm-col-tot-m1,
+    tr.grand-total-row td.rm-col-tot-m2,
+    tr.grand-total-row td.rm-col-tot-m3,
+    tr.grand-total-row td.rm-col-tot-val {
+      background-color: #ffccbc !important;
+      font-weight: bold;
+    }
+
+    /* Area Data Cells */
+    .area-header-block {
+      border-left: 2px solid #0056b3;
+      border-right: 2px solid #0056b3;
+      width: 480px;
+    }
+    .area-data-cell {
+      background-color: #fdfefe;
+      width: 80px;
+      min-width: 80px;
+    }
+    .subgroup-row {
+      background-color: #e2efda !important;
+      font-weight: bold;
+    }
+    .grand-total-row {
+      background-color: #fce4d6 !important;
+      font-weight: bold;
+    }
+    .input-cell {
+      padding: 2px !important;
+    }
+    .be-rm-input {
+      width: 70px;
+      text-align: right;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+    .be-rm-input:focus {
+      border-color: #80bdff;
+      outline: 0;
+      box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+    .area-actions {
+      margin-top: 4px;
+    }
+    .area-status-badge {
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'best_estimate' as t %}
+
+<div class="container-fluid py-3 rm-dashboard-page"
+     data-url-data="{% url 'bom:best_estimate:best_estimate_rm_dashboard_data_ajax' %}"
+     data-url-export="{% url 'bom:best_estimate:best_estimate_rm_export_excel' %}"
+     data-url-save-draft="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+     data-url-approve="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+     data-url-reject="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}">
+  
+  <!-- Period Filter & Export Toolbar -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex align-items-center">
+      <label for="rm-period-filter" class="mr-2 mb-0 font-weight-bold">Periode:</label>
+      <input type="month" id="rm-period-filter" class="form-control form-control-sm" value="{{ default_period }}">
+    </div>
+    <div>
+      <button id="rm-btn-export" class="btn btn-sm btn-success" disabled>
+        <i class="fa fa-file-excel"></i> Export Excel
+      </button>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-sm btn-secondary">
+        Worksheet View
+      </a>
+    </div>
+  </div>
+
+  <!-- Header Card (Info RM) -->
+  <div class="rm-header-card">
+    <div class="rm-header-title" id="rm-company-name">PT Otsuka Indonesia</div>
+    <div class="rm-meta-grid">
+      <div class="rm-meta-item">
+        <span class="rm-meta-label">Regional Manager</span>
+        <span class="rm-meta-value" id="rm-name">-</span>
+      </div>
+      <div class="rm-meta-item">
+        <span class="rm-meta-label">Region</span>
+        <span class="rm-meta-value" id="rm-region-name">-</span>
+      </div>
+      <div class="rm-meta-item">
+        <span class="rm-meta-label">Region Code</span>
+        <span class="rm-meta-value" id="rm-region-code">-</span>
+      </div>
+      <div class="rm-meta-item" style="grid-column: span 2;">
+        <span class="rm-meta-label">Areas</span>
+        <div id="rm-areas-list" class="mt-1">
+          <span class="text-muted">Loading areas...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Grid -->
+  <div class="card">
+    <div class="card-body p-2">
+      
+      <!-- Top Scrollbar -->
+      <div class="rm-scroll-top-wrapper" id="rm-scroll-top-wrapper">
+        <div id="rm-scroll-top-dummy" style="height: 1px;"></div>
+      </div>
+
+      <!-- Main Table Scroll Container -->
+      <div class="rm-table-wrapper" id="rm-table-wrapper">
+        <table class="table table-bordered rm-table mb-0">
+          <thead class="thead-light" id="rm-table-thead">
+            <tr>
+              <th rowspan="2" class="align-middle rm-col-product">PRODUCT</th>
+              <th colspan="3" class="bg-warning rm-col-unit-total">UNIT TOTAL</th>
+              <th rowspan="2" class="align-middle bg-warning rm-col-tot-val">VALUE</th>
+            </tr>
+            <tr>
+              <th class="rm-col-tot-m1">Month 1</th>
+              <th class="rm-col-tot-m2">Month 2</th>
+              <th class="rm-col-tot-m3">Month 3</th>
+            </tr>
+          </thead>
+          <tbody id="rm-table-tbody">
+            <tr>
+              <td colspan="5" class="text-center py-5">
+                <i class="fa fa-spinner fa-spin fa-2x text-primary mb-2"></i>
+                <div>Loading dashboard data...</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="{% static 'bom/js/best_estimate_rm.js' %}?v=20260721-3"></script>
+{% endblock %}

@@ -11,6 +11,10 @@ $(document).ready(function () {
     const vis_col = JSON.parse(document.getElementById("vis-col-data").textContent);
     const totalColumns = vis_col.length; // Total number of columns
     const visibleColumns = Array.from({ length: totalColumns - 1 }, (_, i) => i + 1); // Exclude the last column (Actions)
+    const employeeBaseUrl = window.location.pathname.endsWith('/')
+        ? window.location.pathname
+        : `${window.location.pathname}/`;
+    const buildEmployeeUrl = (suffix = '') => `${employeeBaseUrl}${suffix}`;
 
     let table = $('#employee_table').DataTable({
         paging: true,
@@ -23,13 +27,18 @@ $(document).ready(function () {
         processing: true,
         serverSide: true,
         ajax: {
-            url: '/humancapital/employee/ajax/',
+            url: buildEmployeeUrl('ajax/'),
             type: 'GET',
             data: function (d) {
-                // Column filters
+                // Delete default heavy column metadata to keep URL size tiny (<200 bytes)
+                delete d.columns;
+                // Only send active column filters
                 $('.column-filter').each(function () {
                     const colIdx = $(this).data('column');
-                    d['columns[' + colIdx + '][search][value]'] = $(this).val();
+                    const val = $(this).val();
+                    if (val) {
+                        d['columns[' + colIdx + '][search][value]'] = val;
+                    }
                 });
             },
         },
@@ -39,10 +48,11 @@ $(document).ready(function () {
             }},
             { data: 'id', width: '4%'},
             { data: 'code', width: '5%', type: 'string', className: 'text-start' },
+            { data: 'employee_level', width: '12%' },
             {
                 data: 'name', width: '20%', 
                 render: function (data, type, row) {
-                    return `<a href="/humancapital/employee/${row.id}/detail/" class="text-decoration-none">${data}</a>`;
+                    return `<a href="${buildEmployeeUrl(`${row.id}/detail/`)}" class="text-decoration-none">${data}</a>`;
                   }
             },
             { data: 'description' },
@@ -66,13 +76,12 @@ $(document).ready(function () {
                     const toggleIcon = isActive ? 'fa-user-slash' : 'fa-user-check';
                     const toggleClass = isActive ? 'btn-secondary' : 'btn-success';
                     const toggleLabel = isActive ? 'Deactivate' : 'Activate';
-                    const listUrl = '/humancapital/employee/';
-                    const toggleUrl = `/humancapital/employee/${row.id}/change-status/?next=${encodeURIComponent(listUrl)}`;
-                    const deleteUrl = `/humancapital/employee/${row.id}/soft-delete/`;
+                    const toggleUrl = `${buildEmployeeUrl(`${row.id}/change-status/`)}?next=${encodeURIComponent(employeeBaseUrl)}`;
+                    const deleteUrl = buildEmployeeUrl(`${row.id}/soft-delete/`);
 
                     return `
                     <div class="btn-group">
-                        <a href="/humancapital/employee/${row.id}/edit/" class="btn btn-sm btn-primary hv-btn-mini hv-action-btn">
+                        <a href="${buildEmployeeUrl(`${row.id}/edit/`)}" class="btn btn-sm btn-primary hv-btn-mini hv-action-btn">
                             <i class="far fa-edit"></i>
                         </a>
                         <div class="btn-group">
@@ -230,7 +239,7 @@ $(document).ready(function () {
         }
 
         $.ajax({
-            url: '/humancapital/employee/batch-update/',
+            url: buildEmployeeUrl('batch-update/'),
             method: 'POST',
             headers: { 'X-CSRFToken': csrfToken },
             data: {

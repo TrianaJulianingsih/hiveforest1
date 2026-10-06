@@ -8,3 +8,4 @@ from .distributor_item_admin import *
 from .branch_admin import *
 from .distributor_admin import *
 from .supplychain_admin import *
+from .purchase_order_admin import *

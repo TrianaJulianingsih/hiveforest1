@@ -1,143 +1,331 @@
 {% extends "main.html" %}
-{% load static widget_tweaks %}
+{% load static widget_tweaks i18n %}
 
-{% block content %} 
-<!-- Main content -->
-<section class="content">
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-3">
-
-                <!-- Profile Image -->
-                <div class="card card-primary card-outline">
-                <div class="card-body box-profile">
-                    <div class="text-center">
-                        {% if user.is_authenticated and user.userprofile.profile_picture and user.userprofile.profile_picture.name %}
-                            <img class="profile-user-img img-fluid img-circle"
-                                src="{{  user.userprofile.profile_picture.url  }}"
-                                alt="User profile picture">
-                        {% else %}
-                            <img src="/media/profile_pictures/default-user.png" alt="PP" class="img-thumbnail">
-                        {% endif %}
-                    </div>
-                    <h3 class="profile-username text-center">{{  user.get_full_name  }}</h3>
-
-                    <p class="text-muted text-center">System Administrator</p>
-
-                    <ul class="list-group list-group-unbordered mb-3">
-                    <li class="list-group-item">
-                        <a href="{% url 'password_change' %}" class="btn btn-sm btn-warning btn-block">
-                            <i class="fas fa-key"></i> Change Password
-                        </a>
-                    </li>
-                    </ul>
-                </div>
-                <!-- /.card-body -->
-                </div>
-                <!-- /.card -->
-
-            </div>
-            <div class="col-md-9">
-                <div class="card">
-                <div class="card-header p-2">
-                    <ul class="nav nav-pills">
-                    <li class="nav-item"><a class="nav-link" href="#activity" data-toggle="tab">Activity</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#timeline" data-toggle="tab">Timeline</a></li>
-                    <li class="nav-item"><a class="nav-link active" href="#settings" data-toggle="tab">Settings</a></li>
-                    </ul>
-                </div><!-- /.card-header -->
-                <div class="card-body">
-                    <div class="tab-content">
-                    <div class="active tab-pane" id="activity">
-                    </div>
-                    <!-- /.tab-pane -->
-                    <div class="tab-pane" id="timeline">
-                    </div>
-                    <!-- /.tab-pane -->
-
-                    <div class="tab-pane" id="settings">
-                        <form method="POST" enctype="multipart/form-data" class="form-horizontal">
-                            {% csrf_token %}
-                            <div class="form-group row">
-                                <label for="profile_picture" class="col-sm-2 col-form-label">Profile Picture</label>
-                                <div class="col-sm-10">
-                                    <div class="input-group">
-                                        <div class="custom-file">
-                                            {{  form.profile_picture|add_class:"custom-file-input"  }}
-                                            <label class="custom-file-label" for="profile_picture">Choose file</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group row">
-                                <label for="bio" class="col-sm-2 col-form-label">Bio</label>
-                                <div class="col-sm-10">
-                                    {{  form.bio|add_class:"form-control"  }}
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Upload</button>
-                        </form>
-                        </div>
-                        <div class="form-group row">
-                            <label for="inputName" class="col-sm-2 col-form-label">Name</label>
-                            <div class="col-sm-10">
-                            <input type="email" class="form-control" id="inputName" placeholder="Name">
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <label for="inputEmail" class="col-sm-2 col-form-label">Email</label>
-                            <div class="col-sm-10">
-                            <input type="email" class="form-control" id="inputEmail" placeholder="Email">
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <label for="inputName2" class="col-sm-2 col-form-label">Name</label>
-                            <div class="col-sm-10">
-                            <input type="text" class="form-control" id="inputName2" placeholder="Name">
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <label for="inputExperience" class="col-sm-2 col-form-label">Experience</label>
-                            <div class="col-sm-10">
-                            <textarea class="form-control" id="inputExperience" placeholder="Experience"></textarea>
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <label for="inputSkills" class="col-sm-2 col-form-label">Skills</label>
-                            <div class="col-sm-10">
-                            <input type="text" class="form-control" id="inputSkills" placeholder="Skills">
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <div class="offset-sm-2 col-sm-10">
-                            <div class="checkbox">
-                                <label>
-                                <input type="checkbox"> I agree to the <a href="#">terms and conditions</a>
-                                </label>
-                            </div>
-                            </div>
-                        </div>
-                        <div class="form-group row">
-                            <div class="offset-sm-2 col-sm-10">
-                            <button type="submit" class="btn btn-danger">Submit</button>
-                            </div>
-                        </div>
-                        </form>
-                    </div>
-                    <!-- /.tab-pane -->
-                    </div>
-                    <!-- /.tab-content -->
-                </div><!-- /.card-body -->
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-  
-
+{% block extra_css %}
+<style>
+  .profile-container-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #115E7E !important;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+  .profile-container-card .card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 16px 24px;
+  }
+  .profile-container-card .card-title {
+    color: #115E7E;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .profile-identity-box {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+  }
+  .profile-identity-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+  }
+  .profile-identity-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    color: #475569;
+    font-size: 13.5px;
+    margin-bottom: 8px;
+  }
+  .profile-identity-meta i {
+    color: #64748b;
+  }
+  .profile-identity-status {
+    color: #16a34a;
+    font-weight: 600;
+    font-size: 13.5px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .profile-identity-status.status-off {
+    color: #64748b;
+  }
+  .form-row-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+  }
+  .form-row-label i {
+    color: #1e293b;
+    width: 24px;
+    font-size: 15px;
+  }
+  .form-control, .custom-select {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #1e293b;
+    height: calc(2.25rem + 4px);
+    padding: 6px 12px;
+  }
+  textarea.form-control {
+    height: auto;
+  }
+  .form-control:focus, .custom-select:focus {
+    border-color: #115E7E;
+    box-shadow: 0 0 0 0.2rem rgba(17, 94, 126, 0.15);
+  }
+  .form-helper-text {
+    font-size: 12.5px;
+    color: #64748b;
+    margin-top: 6px;
+    margin-bottom: 0;
+  }
+  .btn-change-password-amber {
+    background-color: #f59e0b;
+    color: #000000 !important;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 7px 18px;
+    border-radius: 6px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    transition: all 0.2s;
+  }
+  .btn-change-password-amber:hover {
+    background-color: #d97706;
+    color: #000000 !important;
+  }
+  .btn-save-preferences-teal {
+    background-color: #115E7E;
+    border: none;
+    color: #ffffff !important;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 22px;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(17, 94, 126, 0.25);
+    transition: all 0.2s;
+  }
+  .btn-save-preferences-teal:hover {
+    background-color: #0d4860;
+  }
+  /* Custom checkbox matching user design */
+  .custom-checkbox-styled {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+  .custom-checkbox-styled input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2563eb;
+    margin-right: 10px;
+    cursor: pointer;
+  }
+  .form-section-divider {
+    border-top: 1px solid #f1f5f9;
+    margin: 20px 0;
+  }
+</style>
 {% endblock %}
+
+{% block content %}
+<section class="content pt-3 pb-4">
+  <div class="container-fluid" style="max-width: 960px;">
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Main Unified Container -->
+    <div class="card profile-container-card">
+      
+      <!-- Container Header -->
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-0">
+          <i class="fas fa-id-card mr-2"></i>{% trans "User Profile & Preferences" %}
+        </h3>
+        <div class="card-tools m-0">
+          <a href="{% url 'password_change' %}" class="btn btn-change-password-amber">
+            <i class="fas fa-key mr-2"></i>{% trans "Change Password" %}
+          </a>
+        </div>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" class="form-horizontal">
+        {% csrf_token %}
+
+        <!-- Container Body -->
+        <div class="card-body p-4 p-md-5">
+          
+          <!-- User Profile Identity Box (Matching UI Mockup) -->
+          <div class="profile-identity-box">
+            <div class="d-flex align-items-center">
+              <div class="mr-3">
+                {% if user.is_authenticated and user.userprofile.profile_picture and user.userprofile.profile_picture.name %}
+                  <img src="{{ user.userprofile.profile_picture.url }}"
+                       alt="Avatar"
+                       style="width: 54px; height: 54px; object-fit: cover; border-radius: 50%; border: 2px solid #115E7E;">
+                {% else %}
+                  <img src="/media/profile_pictures/default-user.png"
+                       alt="Avatar"
+                       style="width: 54px; height: 54px; object-fit: cover; border-radius: 50%; border: 2px solid #cbd5e1;">
+                {% endif %}
+              </div>
+              <div>
+                <div class="profile-identity-name">{{ user.get_full_name|default:user.username }}</div>
+                <div class="profile-identity-meta">
+                  <span><i class="fas fa-id-badge mr-1"></i> {{ user.username }}</span>
+                  <span><i class="fas fa-envelope mr-1"></i> {{ user.email|default:"-" }}</span>
+                  <span><i class="fas fa-globe mr-1"></i> {% if user.userprofile.language == 'id' %}Bahasa Indonesia{% else %}English{% endif %}</span>
+                </div>
+                <div>
+                  {% if user.userprofile.login_email_notification %}
+                    <span class="profile-identity-status">
+                      <i class="fas fa-shield-alt mr-1"></i> {% trans "Login Alert Active" %}
+                    </span>
+                  {% else %}
+                    <span class="profile-identity-status status-off">
+                      <i class="fas fa-shield-alt mr-1"></i> {% trans "Login Alert Off" %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Picture Row -->
+          <div class="form-group row align-items-center mb-0">
+            <label for="id_profile_picture" class="col-sm-3 form-row-label">
+              <i class="fas fa-camera"></i>{% trans "Profile Picture" %}
+            </label>
+            <div class="col-sm-9">
+              <div class="custom-file">
+                {{ form.profile_picture }}
+                <label class="custom-file-label" for="id_profile_picture">{% trans "Choose File" %}</label>
+              </div>
+              <p class="form-helper-text">{% trans "Supported image formats: JPG, PNG. Maximum file size: 2MB." %}</p>
+              {% if form.profile_picture.errors %}
+                <div class="text-danger small mt-1 font-weight-bold">{{ form.profile_picture.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="form-section-divider"></div>
+
+          <!-- Default Language Row -->
+          <div class="form-group row align-items-center mb-0">
+            <label for="id_language" class="col-sm-3 form-row-label">
+              <i class="fas fa-language"></i>{% trans "Default Language" %}
+            </label>
+            <div class="col-sm-9">
+              {{ form.language }}
+              <p class="form-helper-text">{% trans "Default language preference for the web interface and automated security email notifications." %}</p>
+              {% if form.language.errors %}
+                <div class="text-danger small mt-1 font-weight-bold">{{ form.language.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="form-section-divider"></div>
+
+          <!-- Timezone Row -->
+          <div class="form-group row align-items-center mb-0">
+            <label for="id_timezone" class="col-sm-3 form-row-label">
+              <i class="fas fa-clock"></i>{% trans "Timezone" %}
+            </label>
+            <div class="col-sm-9">
+              {{ form.timezone }}
+              <p class="form-helper-text">{% trans "Default timezone for date/time display and event timestamps." %}</p>
+              {% if form.timezone.errors %}
+                <div class="text-danger small mt-1 font-weight-bold">{{ form.timezone.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="form-section-divider"></div>
+
+          <!-- Email Notifications Row -->
+          <div class="form-group row align-items-center mb-0">
+            <label class="col-sm-3 form-row-label">
+              <i class="fas fa-shield-alt"></i>{% trans "Email Notifications" %}
+            </label>
+            <div class="col-sm-9">
+              <label class="custom-checkbox-styled" for="id_login_email_notification">
+                <input type="checkbox"
+                       name="login_email_notification"
+                       id="id_login_email_notification"
+                       {% if form.login_email_notification.value %}checked{% endif %}>
+                <span>{% trans "Send email alert on every login activity" %}</span>
+              </label>
+              <p class="form-helper-text">{% trans "When enabled, an automated security email with sign-in details will be delivered to your registered email address on login." %}</p>
+              {% if form.login_email_notification.errors %}
+                <div class="text-danger small mt-1 font-weight-bold">{{ form.login_email_notification.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="form-section-divider"></div>
+
+          <!-- Bio / Description Row -->
+          <div class="form-group row mb-0">
+            <label for="id_bio" class="col-sm-3 form-row-label align-items-start pt-2">
+              <i class="fas fa-info-circle"></i>{% trans "Bio / Description" %}
+            </label>
+            <div class="col-sm-9">
+              {{ form.bio }}
+              {% if form.bio.errors %}
+                <div class="text-danger small mt-1 font-weight-bold">{{ form.bio.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Container Footer -->
+        <div class="card-footer bg-light d-flex flex-column flex-md-row justify-content-between align-items-center py-3 px-4">
+          <div class="text-muted small mb-3 mb-md-0">
+            <i class="fas fa-info-circle mr-1 text-muted"></i>{% trans "Preferences are saved immediately and synchronized with your active session." %}
+          </div>
+          <button type="submit" class="btn btn-save-preferences-teal">
+            <i class="fas fa-save mr-2"></i>{% trans "Save Preferences" %}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    $(document).ready(function () {
-        bsCustomFileInput.init();
-    });
+  $(document).ready(function () {
+    if (typeof bsCustomFileInput !== 'undefined') {
+      bsCustomFileInput.init();
+    }
+  });
 </script>
+{% endblock %}

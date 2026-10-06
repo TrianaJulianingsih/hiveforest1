@@ -4,7 +4,7 @@ import re
 
 import pandas as pd
 
-from apps.analytics.services.iqvia_i18n import dim_label, tr, tr_format
+from apps.analytics.services.iqvia_i18n_services import dim_label, tr, tr_format
 from apps.analytics.models.iqvia_models import (
     IQV_ATC1,
     IQV_ATC2,

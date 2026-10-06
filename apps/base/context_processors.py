@@ -1,34 +1,25 @@
-from apps.base.models.permissions import Role, CMSPermission
+from apps.base.models.permission_models import Role, CMSPermission
 from apps.cms.models import ApplicationList, ModuleList, MenuItem
 from django.contrib.auth.models import Group
 from collections import defaultdict
+from django.core.cache import cache
 from django.urls import resolve
 from django.utils.text import capfirst
 from urllib.parse import unquote, urlparse, parse_qs
 from django.conf import settings
-from apps.base.models.version import AppVersion
+from apps.base.models.version_models import AppVersion
+
+# has_access() re-resolves the entire sidebar (apps/modules/menus) against
+# CMSPermission on every single page render - ~15-20 queries that used to run
+# fresh on every request app-wide, each paying a full network round trip to the
+# (remote) database. A short TTL bounds how stale a permission change can appear
+# without needing an explicit invalidation hook (same tradeoff the existing
+# translation cache in apps/base/utils/translation.py already makes).
+HAS_ACCESS_CACHE_TTL = 300
 
 
-# ╔════════════════════════════════════════════════════════════╗
-# ║  Name: has_access                                          ║
-# ║  Type: Function Based View                                 ║
-# ║  Purpose: To handle menu access                            ║
-# ╟────────────────────────────────────────────────────────────╢
-# ║  Path: apps\base\context_processors.py                     ║
-# ║  Created:                                                  ║
-# ║  Updated: Jun/3-2025 by Setiadji                           ║
-# ╚════════════════════════════════════════════════════════════╝
 def _resolve_allowed_ids(roles, state_prefix, m2m_field):
-    """Bulk-resolve which target ids (application/module/menu) the given roles
-    grant access to for one permission dimension, replicating what
-    CMSPermission.has_permission() decides per item - but in a fixed handful
-    of queries instead of one has_permission() call (~4-5 queries each) per
-    candidate row. With ~110 active apps+modules+menus, the old per-item loop
-    meant 400-500+ round trips to the (remote) database on every single page
-    render, which was the actual source of multi-second page loads app-wide.
-    Returns None as a sentinel meaning "every active item is allowed" (an
-    allow_all permission was found), or a set of specifically-allowed ids.
-    """
+    """Return allowed IDs, or None when all active items are allowed."""
     state_field = f"{state_prefix}_state"
     if CMSPermission.objects.filter(role__in=roles, **{state_field: "deny_all"}).exists():
         return set()
@@ -44,7 +35,22 @@ def _resolve_allowed_ids(roles, state_prefix, m2m_field):
 def has_access(request):
     if not request.user.is_authenticated:
         return {"apps_access": [], "mods_access": {}, "menu_access": {}}
-    user = request.user
+
+    cache_key = f"has_access_{request.user.id}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    result = _compute_has_access(request.user)
+    cache.set(cache_key, result, HAS_ACCESS_CACHE_TTL)
+    return result
+
+
+def clear_has_access_cache(user_id):
+    cache.delete(f"has_access_{user_id}")
+
+
+def _compute_has_access(user):
     groups = Group.objects.filter(user=user)
     roles = Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
 
@@ -72,6 +78,8 @@ def has_access(request):
     menus = MenuItem.objects.filter(status=1)
     if allowed_menu_ids is not None:
         menus = menus.filter(id__in=allowed_menu_ids)
+
+
     menus = menus.order_by("order").distinct()
     # Map menus to modules
     menu_access = defaultdict(list)
@@ -91,21 +99,12 @@ def has_access(request):
         menu_access[f"app_{app_id}"] = build_menu_tree(menu_list)
 
     return {
-        "apps_access": apps_access,
+        "apps_access": list(apps_access),
         "mods_access": dict(mods_access),
         "menu_access": dict(menu_access),
     }
 
 
-# ╔════════════════════════════════════════════════════════════╗
-# ║  Name: build_menu_tree                                     ║
-# ║  Type: Function Based View                                 ║
-# ║  Purpose: To handle menu tree                              ║
-# ╟────────────────────────────────────────────────────────────╢
-# ║  Path: apps\base\context_processors.py                     ║
-# ║  Created:                                                  ║
-# ║  Updated:                                                  ║
-# ╚════════════════════════════════════════════════════════════╝
 def build_menu_tree(flat_menus):
     menu_dict = {menu.id: menu for menu in flat_menus}
     for menu in flat_menus:
@@ -164,10 +163,11 @@ def version_context(request):
     current_version = AppVersion.get_current_version()
     return {
         "app_version": (
-            f"{current_version.version_number}-{current_version.title}"
+            f"{current_version.version_number}"
             if current_version
             else None
         ),
         "app_version_full": current_version if current_version else None,
         "version": current_version,
+        "current_version": current_version,
     }

@@ -1,5 +1,5 @@
 from django.db import models
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from django.utils.text import slugify
 
@@ -15,8 +15,8 @@ from django.utils.text import slugify
 # ╚════════════════════════════════════════════════════════════╝   
 class StockStatus(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "Stock Status"
@@ -34,17 +34,48 @@ class StockStatus(SystemLogModelMixin, GenericAbstract):
 # ╟────────────────────────────────────────────────────────────╢
 # ║  Path: apps\supplychain\models\manufacturing_models.py     ║
 # ║  Created: ? by Setiadji                                    ║
-# ║  Updates: Aug/5-2025 by Setiadji                           ║
+# ║  Updates: Sep/17-2026 by dsuherdi                          ║
+# ║           Sep/28-2026 by dsuherdi (qad_cat, qad_uat)       ║
 # ╚════════════════════════════════════════════════════════════╝         
 class ManufacturingItem(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     subgroup = models.ForeignKey("ManufacturingItemSubGroup", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Subgroup")
     owner = models.ForeignKey("base.Company", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Owner")
     product = models.ForeignKey("sales.Product", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Product")
     deliveryuom = models.ForeignKey("base.UoM", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Delivery UoNM", related_name='mfgitem_delivery_uom')
     stockuom = models.ForeignKey("base.UoM", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Stock UoNM", related_name='mfgitem_stock_uom')
+    destination = models.CharField(max_length=50, null=True, blank=True, verbose_name="Destination")
+    pt_group = models.CharField(max_length=50, null=True, blank=True, verbose_name="PT Group")
+    prod_line = models.CharField(max_length=50, null=True, blank=True, verbose_name="Prod Line")
+    draw = models.CharField(max_length=100, null=True, blank=True, verbose_name="Draw")
+    location = models.CharField(max_length=100, null=True, blank=True, verbose_name="Location")
+    pm_code = models.CharField(max_length=50, null=True, blank=True, verbose_name="PM Code")
+    um = models.CharField(max_length=50, null=True, blank=True, verbose_name="UM")
+    size = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True, verbose_name="Size")
+    size_um = models.CharField(max_length=50, null=True, blank=True, verbose_name="Size UM")
+    net_wt = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True, verbose_name="Net Wt")
+    net_wt_um = models.CharField(max_length=50, null=True, blank=True, verbose_name="Net Wt UM")
+    ship_wt = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True, verbose_name="Ship Wt")
+    ship_wt_um = models.CharField(max_length=50, null=True, blank=True, verbose_name="Ship Wt UM")
+    ord_pol = models.CharField(max_length=50, null=True, blank=True, verbose_name="Ord Pol")
+    ord_qty = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True, verbose_name="Ord Qty")
+    ord_per = models.IntegerField(null=True, blank=True, verbose_name="Ord Per")
+    batch = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True, verbose_name="Batch")
+    selflife = models.IntegerField(null=True, blank=True, verbose_name="Selflife")
+    mrp = models.BooleanField(null=True, blank=True, verbose_name="MRP")
+    chr01 = models.CharField(max_length=50, null=True, blank=True, verbose_name="Chr01")
+    chr04 = models.CharField(max_length=50, null=True, blank=True, verbose_name="Chr04")
+    chr05 = models.CharField(max_length=50, null=True, blank=True, verbose_name="Chr05")
+    chr06 = models.CharField(max_length=50, null=True, blank=True, verbose_name="Chr06")
+    chr10 = models.CharField(max_length=50, null=True, blank=True, verbose_name="Chr10")
+    taxable = models.BooleanField(null=True, blank=True, verbose_name="Taxable")
+    taxc = models.CharField(max_length=50, null=True, blank=True, verbose_name="Taxc")
+    added_date = models.DateField(null=True, blank=True, verbose_name="Added Date")
+    mod_date = models.DateField(null=True, blank=True, verbose_name="Mod Date")
+    qad_cat = models.DateTimeField(null=True, blank=True, verbose_name="QAD Created at")
+    qad_uat = models.DateTimeField(null=True, blank=True, verbose_name="QAD Updated at")
 
     class Meta:
         verbose_name = "Manufacturing Item"
@@ -85,8 +116,8 @@ class ManufacturingItem(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝  
 class ManufacturingItemSubgroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     group = models.ForeignKey("ManufacturingItemGroup", on_delete=models.CASCADE, default="", null=True, blank=True, verbose_name="Group")
 
     class Meta:
@@ -109,8 +140,8 @@ class ManufacturingItemSubgroup(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝ 
 class ManufacturingItemGroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "Manufacturing Item Group"

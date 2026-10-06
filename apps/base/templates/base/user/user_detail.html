@@ -1,0 +1,163 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block title %}HiveForest | {{ target_user.get_full_name|default:target_user.username }}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+{% with u=target_user %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="user" %}
+<div class="hf-console uf-page">
+    <nav class="hf-breadcrumb">
+        <a href="{% url 'user_list' %}" class="uf-crumb-link">{% trans "Users" %}</a>
+        <i class="fas fa-chevron-right uf-crumb-sep"></i>
+        <span class="current">{{ u.get_full_name|default:u.username }}</span>
+    </nav>
+
+    <div class="uf-hero">
+        <div class="uf-hero-main">
+            <div class="uf-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</div>
+            <div class="uf-min0">
+                <h2>
+                    {{ u.get_full_name|default:u.username }}
+                    {% if u.is_superuser %}<span class="hf-admin-tag">{% trans "Admin" %}</span>{% endif %}
+                    {% if u.is_active %}<span class="status-badge active">{% trans "Active" %}</span>{% else %}<span class="status-badge inactive">{% trans "Inactive" %}</span>{% endif %}
+                </h2>
+                <p class="uf-hero-meta">
+                    <span class="gd-mono">@{{ u.username }}</span>
+                    {% if u.email %}<span class="uf-dot-sep">&bull;</span><span class="uf-truncate">{{ u.email }}</span>{% endif %}
+                    <span class="uf-dot-sep">&bull;</span><span>{% trans "Joined" %} {{ u.date_joined|date:"M d, Y" }}</span>
+                    <span class="uf-dot-sep">&bull;</span><span>{% trans "Last login" %} {% if u.last_login %}{{ u.last_login|date:"M d, Y H:i" }}{% else %}{% trans "never" %}{% endif %}</span>
+                </p>
+            </div>
+        </div>
+        <div class="uf-hero-actions">
+            <a href="{% url 'user_list' %}" class="hf-btn-secondary"><i class="fas fa-arrow-left"></i> {% trans "Back" %}</a>
+            <a href="{% url 'user_edit' u.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-primary"><i class="far fa-edit"></i> {% trans "Edit user" %}</a>
+        </div>
+    </div>
+
+    {% if u.is_superuser %}
+    <div class="gd-callout">
+        <i class="fas fa-info-circle"></i>
+        <p>{% trans "This account is a superuser, so it can open every page regardless of the groups and roles below." %}</p>
+    </div>
+    {% endif %}
+
+    <div class="gd-stats">
+        <a href="#groups" class="gd-stat" data-tab-link="groups"><span class="gd-stat-icon"><i class="fas fa-sitemap"></i></span><div><p class="gd-stat-label">{% trans "Work Groups" %}</p><p class="gd-stat-value">{{ groups|length }}</p><p class="gd-stat-sub">{% trans "member of" %}</p></div></a>
+        <a href="#roles" class="gd-stat" data-tab-link="roles"><span class="gd-stat-icon"><i class="fas fa-user-shield"></i></span><div><p class="gd-stat-label">{% trans "Roles" %}</p><p class="gd-stat-value">{{ role_rows|length }}</p><p class="gd-stat-sub">{{ direct_count }} {% trans "direct" %} &bull; {{ via_count }} {% trans "via groups" %}</p></div></a>
+        <a href="#access" class="gd-stat" data-tab-link="access"><span class="gd-stat-icon"><i class="fas fa-th-large"></i></span><div><p class="gd-stat-label">{% trans "Applications" %}</p><p class="gd-stat-value">{{ access.application_total }}</p><p class="gd-stat-sub">{% trans "via roles" %}</p></div></a>
+        <a href="#access" class="gd-stat" data-tab-link="access"><span class="gd-stat-icon"><i class="fas fa-bars"></i></span><div><p class="gd-stat-label">{% trans "Menus Granted" %}</p><p class="gd-stat-value">{{ access.menu_total }}</p><p class="gd-stat-sub">{% trans "effective access" %}</p></div></a>
+    </div>
+
+    <div class="uf-card ud-card">
+        <div class="ud-tabbar">
+            <div class="ud-tabs" role="tablist">
+                <button type="button" role="tab" class="ud-tab active" data-tab="groups"><i class="fas fa-sitemap"></i> {% trans "Work Groups" %} <span class="ud-count">{{ groups|length }}</span></button>
+                <button type="button" role="tab" class="ud-tab" data-tab="roles"><i class="fas fa-user-shield"></i> {% trans "Roles" %} <span class="ud-count">{{ role_rows|length }}</span></button>
+                <button type="button" role="tab" class="ud-tab" data-tab="access"><i class="fas fa-shield-alt"></i> {% trans "Access" %} <span class="ud-count">{{ access.menu_total }}</span></button>
+            </div>
+            <div class="ud-tab-tools">
+                <div class="hf-search-input ud-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="ud-search" placeholder="{% trans 'Search...' %}">
+                </div>
+                <a href="{% url 'user_edit' u.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary ud-manage"><i class="fas fa-pen"></i> {% trans "Manage" %}</a>
+            </div>
+        </div>
+
+        <!-- Work groups -->
+        <section class="ud-panel" data-panel="groups" data-placeholder="{% trans 'Search group, department or role...' %}">
+            <p class="ud-panel-sub">{% trans "Groups this user belongs to, and the roles each group gives them." %}</p>
+            {% if groups %}
+            <div class="ud-access-grid">
+                {% for row in groups %}{% with g=row.group %}
+                <div class="ud-app" data-search="{{ g.name }} {{ g.profile.department }} {% for r in row.roles %}{{ r.name }} {% endfor %}">
+                    <div class="ud-app-head">
+                        <span class="ud-app-icon">{{ g.name|slice:":2"|upper }}</span>
+                        <a href="{% url 'group_detail' g.pk %}" class="ud-app-name ud-card-link">
+                            {{ g.name }}{% if g.profile and g.profile.status != 1 %} <span class="ud-badge-muted">{% trans "Inactive" %}</span>{% endif %}
+                            {% if g.profile.department %}<span class="ud-app-sub">{{ g.profile.department }}</span>{% endif %}
+                        </a>
+                        <a href="{% url 'group_detail' g.pk %}" class="ud-count ud-count-link" title="{% trans 'View members' %}"><i class="fas fa-users"></i> {{ g.member_total }}</a>
+                    </div>
+                    <ul class="ud-modules">
+                        {% for r in row.roles %}<li><a href="{% url 'role_detail' r.pk %}" class="ud-mod-link">{{ r.name }}</a>{% if r.code %}<span class="ud-mod-count gd-mono">{{ r.code }}</span>{% endif %}</li>{% empty %}<li class="ud-mod-empty">{% trans "No roles from this group" %}</li>{% endfor %}
+                    </ul>
+                </div>
+                {% endwith %}{% endfor %}
+            </div>
+            <div class="uf-empty compact ud-noresult" hidden>{% trans "No groups match your search." %}</div>
+            {% else %}
+            <div class="uf-empty"><i class="fas fa-sitemap"></i><p>{% trans "This user isn't in any work group yet." %}</p></div>
+            {% endif %}
+        </section>
+
+        <!-- Roles -->
+        <section class="ud-panel" data-panel="roles" data-placeholder="{% trans 'Search role, code or group...' %}" hidden>
+            <p class="ud-panel-sub">{% trans "Every role this user holds, and where it comes from." %}</p>
+            {% if role_rows %}
+            <div class="ud-access-grid">
+                {% for row in role_rows %}{% with r=row.role %}
+                <div class="ud-app" data-search="{{ r.name }} {{ r.code }} {{ r.shortname }}{% if row.direct %} direct{% endif %} {% for gname in row.via %}{{ gname }} {% endfor %}">
+                    <div class="ud-app-head">
+                        <span class="ud-app-icon">{{ r.initial|default:r.name|slice:":2"|upper }}</span>
+                        <a href="{% url 'role_detail' r.pk %}" class="ud-app-name ud-card-link">
+                            {{ r.name }}
+                            {% if r.code %}<span class="ud-app-sub gd-mono">{{ r.code }}</span>{% endif %}
+                        </a>
+                    </div>
+                    <p class="ud-list-label">{% trans "Granted by" %}</p>
+                    <ul class="ud-modules">
+                        {% if row.direct %}<li class="ud-mod-direct"><span><i class="fas fa-user"></i> {% trans "Assigned directly" %}</span></li>{% endif %}
+                        {% for gname in row.via %}<li><span><i class="fas fa-sitemap"></i> {{ gname }}</span></li>{% endfor %}
+                    </ul>
+                </div>
+                {% endwith %}{% endfor %}
+            </div>
+            <div class="uf-empty compact ud-noresult" hidden>{% trans "No roles match your search." %}</div>
+            {% else %}
+            <div class="uf-empty"><i class="fas fa-user-shield"></i><p>{% trans "No roles, directly or through groups." %}</p></div>
+            {% endif %}
+        </section>
+
+        <!-- Effective access -->
+        <section class="ud-panel" data-panel="access" data-placeholder="{% trans 'Search application or module...' %}" hidden>
+            <p class="ud-panel-sub">{% trans "Combined menu access from all of this user's roles." %}{% if u.is_superuser %} {% trans "As a superuser they can open every page anyway." %}{% endif %}</p>
+            {% if access.applications %}
+            <div class="ud-access-grid">
+                {% for app in access.applications %}
+                <div class="ud-app" data-search="{{ app.name }} {% for m in app.modules %}{{ m.name }} {% endfor %}">
+                    <div class="ud-app-head">
+                        <span class="ud-app-icon"><i class="fas fa-th-large"></i></span>
+                        <span class="ud-app-name">{{ app.name }}</span>
+                        <span class="ud-count">{{ app.menu_count }} {% trans "menu" %}{{ app.menu_count|pluralize }}</span>
+                    </div>
+                    <ul class="ud-modules">
+                        {% for m in app.modules %}<li><span>{{ m.name }}</span><span class="ud-mod-count">{{ m.count }}</span></li>{% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="uf-empty compact ud-noresult" hidden>{% trans "No applications match your search." %}</div>
+            {% else %}
+            <div class="uf-empty"><i class="fas fa-shield-alt"></i><p>{% trans "No menu access from roles yet." %}</p></div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+</div>
+{% endwith %}
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/detail_tabs.js' %}"></script>
+{% endblock %}

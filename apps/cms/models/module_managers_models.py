@@ -1,13 +1,13 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from apps.cms.models.app_managers_models import ApplicationList
 
 class ModuleList(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=25, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     icon = models.CharField(max_length=50, blank=True, null=True, verbose_name="Icon")  # Icon for UI rendering
     application = models.ForeignKey('cms.ApplicationList', on_delete=models.CASCADE, blank=True, null=True, verbose_name="Application")
     order = models.PositiveIntegerField(default=0)  # Ordering menus

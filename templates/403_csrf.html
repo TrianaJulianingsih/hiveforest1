@@ -1,0 +1,240 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 - CSRF Security Session Expired | HIVEFOREST</title>
+    <link rel="shortcut icon" href="{% static 'favicon.ico' %}" />
+    <link href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/sweetalert2/sweetalert2.min.css' %}" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #18191a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+            color: #f0f0f0;
+        }
+
+        .honeycomb-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.12;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill='%23FFD700' fill-opacity='0.4'/%3E%3C/svg%3E");
+            animation: honeycomb-move 25s linear infinite;
+        }
+
+        @keyframes honeycomb-move {
+            0% { background-position: 0 0; }
+            100% { background-position: 100px 100px; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 2.5rem;
+            max-width: 580px;
+            width: 90%;
+            background: rgba(30, 32, 34, 0.88);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 193, 7, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 25px rgba(255, 193, 7, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .icon-wrapper {
+            margin-bottom: 1.5rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .icon-circle {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 193, 7, 0.2) 0%, rgba(255, 193, 7, 0.05) 70%);
+            border: 2px solid #ffc107;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #ffc107;
+            margin: 0 auto;
+            animation: pulse-glow 2.5s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 15px rgba(255, 193, 7, 0.3);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(255, 193, 7, 0.6);
+                transform: scale(1.05);
+            }
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.75rem;
+        }
+
+        h1 span {
+            color: #ffc107;
+        }
+
+        p.desc {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #b0b3b8;
+            margin-bottom: 1.5rem;
+        }
+
+        .reason-box {
+            background: rgba(0, 0, 0, 0.35);
+            border-left: 3px solid #ffc107;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            color: #e0e0e0;
+            text-align: left;
+            margin-bottom: 1.75rem;
+            word-break: break-word;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+            color: #1a1a1a;
+            font-weight: 600;
+            padding: 0.85rem 1.75rem;
+            border-radius: 10px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3);
+            width: 100%;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 193, 7, 0.5);
+            color: #000;
+            text-decoration: none;
+        }
+
+        .footer-note {
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: #777;
+        }
+
+        /* SweetAlert custom styling for dark mode */
+        .swal2-popup.hiveforest-swal {
+            background: #242526 !important;
+            color: #f0f0f0 !important;
+            border: 1px solid rgba(255, 193, 7, 0.3) !important;
+            border-radius: 16px !important;
+        }
+        .swal2-title {
+            color: #ffffff !important;
+        }
+        .swal2-html-container {
+            color: #b0b3b8 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="honeycomb-bg"></div>
+
+    <div class="container">
+        <div class="icon-wrapper">
+            <div class="icon-circle">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+        </div>
+
+        <h1>Keamanan Sesi <span>Kedaluwarsa</span></h1>
+        <p class="desc">
+            Sesi keamanan formulir (CSRF Token) pada perangkat atau browser Anda belum tersinkronisasi atau telah kedaluwarsa.
+        </p>
+
+        {% if reason %}
+        <div class="reason-box">
+            <i class="fas fa-info-circle text-warning mr-1"></i>
+            <strong>Info Sistem:</strong> {{ reason }}
+        </div>
+        {% endif %}
+
+        <button type="button" class="btn-action" id="btnRefresh">
+            <i class="fas fa-sync-alt"></i> Muat Ulang & Sinkronkan Sesi
+        </button>
+
+        <div class="footer-note">
+            THE HIVEFOREST Enterprise Security Protocol &copy; {% now "Y" %}
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
+    <script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+    <script>
+        function refreshAndRedirect() {
+            // Force hard reload or direct navigation to login
+            const targetUrl = "{% url 'login' %}?t=" + new Date().getTime();
+            window.location.href = targetUrl;
+        }
+
+        $(document).ready(function() {
+            // Trigger automatic SweetAlert2 popup modal
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Sesi Keamanan Berakhir',
+                    html: '<p style="font-size: 0.95rem; margin-top: 8px;">Token keamanan (CSRF) perangkat Anda telah kedaluwarsa atau belum tersinkronisasi.<br><br>Klik tombol di bawah untuk <b>memperbarui sesi login</b> secara otomatis.</p>',
+                    icon: 'warning',
+                    iconColor: '#ffc107',
+                    customClass: {
+                        popup: 'hiveforest-swal',
+                        confirmButton: 'btn-action'
+                    },
+                    buttonsStyling: false,
+                    confirmButtonText: '<i class="fas fa-sync-alt mr-2"></i> Muat Ulang & Login Kembali',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        refreshAndRedirect();
+                    }
+                });
+            }
+
+            $('#btnRefresh').on('click', function() {
+                refreshAndRedirect();
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,11 +1,10 @@
 from django.core.management.base import BaseCommand
 from datetime import datetime
-import os
 import mysql.connector
 import psycopg2
 from psycopg2.extras import execute_values
 from django.db import connection
-from apps.base.utils.chronos import hive_dateparser
+from apps.base.utils.chronos_utils import hive_dateparser
 from django.utils import timezone
 
 
@@ -26,13 +25,23 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
 
+        #       Setup in Transient Live Server
         MYSQL_CONFIG = {
-            "host": os.environ.get("DB_AR_COLLECTION_HOST"),
-            "user": os.environ.get("DB_AR_USER"),
-            "password": os.environ.get("DB_AR_PASSWORD"),
-            "database": os.environ.get("DB_AR_DATABASE"),
-            "port": int(os.environ.get("DB_AR_COLLECTION_PORT", "3306")),
+            "host": "202.158.47.148",
+            "user": "hiveforest",
+            "password": "_69F6k*mejBquJ;",
+            "database": "db_ar",
+            "port": 3306,
         }
+
+        #       Setup in localhost
+        # MYSQL_CONFIG = {
+        #     "host": "127.0.0.1",
+        #     "user": "hiveforest",
+        #     "password": "_69F6k*mejBquJ;",
+        #     "database": "db_ar",
+        #     "port": 3308
+        # }
 
         PG_TABLE = "finance_arcollection"
 

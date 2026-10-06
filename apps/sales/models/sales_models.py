@@ -1,14 +1,14 @@
 from django.db import models
-from apps.base.models.entities import Company
+from apps.base.models.entity_models import Company
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from django.utils.text import slugify
 from django.db import IntegrityError
 from apps.supplychain.models.distributions_models import Branch, Distributor, DistributorItem
 from apps.sales.models.customer_models import Outlet
 from apps.humancapital.models.structure_models import Position
-from apps.base.models.items import UoM
+from apps.base.models.item_models import UoM
 from apps.finance.models.products_models import ItemPrice
 
 
@@ -644,6 +644,7 @@ class SellingOut(SystemLogModelMixin, GenericAbstract):
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Branch")
     distributor = models.ForeignKey(Distributor, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Distributor")
     outlet = models.ForeignKey(Outlet, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Outlet")
+    customer = models.ForeignKey("sales.Customer", on_delete=models.SET_NULL, null=True, blank=True, db_index=False, verbose_name="Customer")
     item = models.ForeignKey(DistributorItem, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Item")
     invoice_number = models.CharField(max_length=255, null=True, blank=True, default="", verbose_name="Invoice Number")
     qty = models.IntegerField(null=True, blank=True,  verbose_name="Quantity")
@@ -670,6 +671,17 @@ class SellingOut(SystemLogModelMixin, GenericAbstract):
         permissions = [
             ("soft_delete", "Can delete items"),
             ("soft_restore", "Can restore deleted items"),
+        ]
+        indexes = [
+            models.Index(fields=["customer"], name="sellingout_customer_id_idx"),
+            # The Hospital/Company Sales Dashboard's company-wide aggregates
+            # (apps/crm/views/dashboard_views.py) filter on status/deleted and
+            # group by invoice_date across every row - with ~5.3M rows and no
+            # index on any of these, every load was a full table scan.
+            models.Index(
+                fields=["status", "deleted", "invoice_date"],
+                name="sellingout_status_del_dt_idx",
+            ),
         ]
 
 
@@ -748,8 +760,8 @@ class CycleTarget(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝              
 class RepOffice(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=7, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     type = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
@@ -773,8 +785,8 @@ class RepOffice(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝ 
 class SalesType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=7, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     parent = models.ForeignKey('SalesType', on_delete=models.CASCADE, verbose_name="Parent",null=True, blank=True)
 
     class Meta:

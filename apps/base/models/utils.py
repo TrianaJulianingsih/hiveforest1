@@ -1,11 +1,34 @@
+import os
+import uuid
+from datetime import datetime
+from django.utils.deconstruct import deconstructible
 from django_currentuser.middleware import get_current_authenticated_user
 from django.utils import timezone
 from django.utils.timezone import now
 from django.contrib.auth.models import Group
-from apps.base.models import Role
 from apps.supplychain.models import Distributor, Branch
-from apps.base.models import SCMPermission
 from django.db.models import Q
+
+
+@deconstructible
+class EncryptedUploadTo:
+    """
+    Callable for FileField/ImageField upload_to that saves uploaded files with a
+    cryptographically unique random/encrypted filename (UUIDv4) while
+    preserving the original file extension and target subfolder.
+    """
+    def __init__(self, sub_folder="uploads"):
+        self.sub_folder = sub_folder
+
+    def __call__(self, instance, filename):
+        ext = filename.split(".")[-1].lower() if "." in filename else ""
+        unique_name = uuid.uuid4().hex
+        new_filename = f"{unique_name}.{ext}" if ext else unique_name
+        
+        folder = datetime.now().strftime(self.sub_folder) if "%" in self.sub_folder else self.sub_folder
+        folder = folder.strip("/\\").replace("\\", "/")
+        return f"{folder}/{new_filename}" if folder else new_filename
+
 
 def get_filtered_model(user, model, permission_model, *args, **kwargs):
     """
@@ -26,6 +49,8 @@ def get_filtered_model(user, model, permission_model, *args, **kwargs):
 
     if getattr(user, 'is_superuser', False):
         return model.objects.all()
+
+    from apps.base.models import Role, SCMPermission
 
     # Fetch roles for the user
     groups = Group.objects.filter(user=user)
@@ -63,6 +88,8 @@ def get_permitted_distributors(user):
     if getattr(user, 'is_superuser', False):
         return Distributor.objects.all()
 
+    from apps.base.models import Role, SCMPermission
+
     groups = Group.objects.filter(user=user)
     roles = Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
 
@@ -80,6 +107,8 @@ def get_permitted_branches(user):
     
     if getattr(user, 'is_superuser', False):
         return Branch.objects.all()
+
+    from apps.base.models import Role, SCMPermission
 
     groups = Group.objects.filter(user=user)
     roles = Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
@@ -158,6 +187,24 @@ def toggle_status(instance, user, status_field='status', updated_by_field='uby',
     setattr(instance, updated_at_field, timezone.now())
     instance.save(update_fields=[status_field, updated_by_field, updated_at_field])
 
+    try:
+        from apps.base.services.system_log_service import SystemLogService
+        from apps.base.models.system_log_models import LogAction, LogStatus
+        SystemLogService.log(
+            user=user if getattr(user, 'is_authenticated', False) else None,
+            action=LogAction.UPDATE,
+            module=getattr(instance._meta, 'app_label', 'SYSTEM').upper(),
+            feature=getattr(instance._meta, 'verbose_name', 'Record').title(),
+            obj=instance,
+            description=f"Status changed to '{label}' (status={new_status}) for {instance._meta.verbose_name} (ID: {instance.pk})",
+            old_data={status_field: current_status},
+            new_data={status_field: new_status},
+            metadata={"action_type": "toggle_status", "status_label": label},
+            status=LogStatus.SUCCESS,
+        )
+    except Exception:
+        pass
+
     return new_status, label
 
 # ╔════════════════════════════════════════════════════════════╗
@@ -193,6 +240,22 @@ def soft_delete(obj, user=None, cascade=None):
         obj.dby = user
 
     obj.save()
+
+    try:
+        from apps.base.services.system_log_service import SystemLogService
+        from apps.base.models.system_log_models import LogAction, LogStatus
+        SystemLogService.log(
+            user=user if getattr(user, 'is_authenticated', False) else None,
+            action=LogAction.DELETE,
+            module=getattr(obj._meta, 'app_label', 'SYSTEM').upper(),
+            feature=getattr(obj._meta, 'verbose_name', 'Record').title(),
+            obj=obj,
+            description=f"Soft deleted {obj._meta.verbose_name} (ID: {obj.pk})",
+            metadata={"cascade": cascade, "action_type": "soft_delete"},
+            status=LogStatus.SUCCESS,
+        )
+    except Exception:
+        pass
 
     if cascade:
         for field_name in cascade:

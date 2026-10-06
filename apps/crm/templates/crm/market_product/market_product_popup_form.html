@@ -1,0 +1,154 @@
+{% load widget_tweaks static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Market Product</title>
+    <!-- Standard AdminLTE & Select2 CSS -->
+    <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}">
+    <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2-bootstrap4.css' %}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 24px;
+            background: #f4f6f9;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #d7dde4;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin: 0 auto;
+            max-width: 720px;
+            padding: 24px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        input,
+        select,
+        textarea {
+            border: 1px solid #c8d0d9;
+            border-radius: 4px;
+            box-sizing: border-box;
+            padding: 8px 10px;
+            width: 100%;
+        }
+
+        .errorlist,
+        .error {
+            color: #c82333;
+            font-size: 0.875rem;
+            margin-top: 6px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 10px 16px;
+        }
+
+        .btn-primary {
+            background: #28a745;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        /* Fix Select2 alignment inside popup container */
+        .select2-container--bootstrap4 .select2-selection--single {
+            height: calc(2.25rem + 2px) !important;
+        }
+    </style>
+    <!-- Standard jQuery & Select2 Scripts -->
+    <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
+    <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'vendor/select2/select2.full.js' %}"></script>
+</head>
+<body>
+    <div class="card">
+        <h2>Create Market Product</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.media }}
+
+            {% if form.non_field_errors %}
+                <div class="error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% if field.field.widget.attrs.class %}
+                        {{ field|add_class:"form-control" }}
+                    {% else %}
+                        {{ field|add_class:"form-control" }}
+                    {% endif %}
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <div class="actions">
+                <button type="button" class="btn-secondary" onclick="window.close()">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                theme: 'bootstrap4',
+                placeholder: 'Select option',
+                allowClear: true
+            });
+
+            // Ensure DAL autocomplete elements have an empty option and allowClear enabled
+            $('select[data-autocomplete-light-function="select2"]').each(function() {
+                var $select = $(this);
+                if ($select.find('option[value=""]').length === 0) {
+                    $select.prepend('<option value=""></option>');
+                }
+                $select.select2({
+                    theme: 'bootstrap4',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: $select.attr('data-placeholder') || 'Search...'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

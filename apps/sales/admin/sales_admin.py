@@ -20,6 +20,14 @@ import pandas as pd
 import numpy as np
 from django.shortcuts import redirect, render
 
+from apps.supplychain.models.distributions_models import (
+    DistributorItem,
+)
+
+from apps.supplychain.models.manufacturing_models import (
+    ManufacturingItem,
+)
+
 class CsvImportForm(forms.Form):
     csv_file = forms.FileField()
 from apps.sales.models.sales_models import (
@@ -49,7 +57,8 @@ class SalesTypeAdmin(MassActionMixin, BaseModelAdmin):
         "code",
         "initial",
         "shortname",
-        "parent",
+        "parent__name",
+        "parent__code",
     )
 
 
@@ -749,17 +758,19 @@ class CycleTargetAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
 
     search_fields = BaseModelAdmin.search_fields + (
         "code",
-        "group_id",
-        "subgroup_id",
-        "item_id",
-        "mr_id",
-        "am_id",
-        "rm_id",
-        "month",
-        "year",
+        "group_id__name",
+        "group_id__code",
+        "subgroup_id__name",
+        "subgroup_id__code",
+        "item_id__name",
+        "item_id__code",
+        "mr_id__name",
+        "mr_id__code",
+        "am_id__name",
+        "am_id__code",
+        "rm_id__name",
+        "rm_id__code",
         "type",
-        "qty",
-        "value",
         "version",
     )
 

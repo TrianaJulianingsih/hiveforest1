@@ -52,7 +52,6 @@ $(document).ready(function () {
                 }
             },
             { data: 'description' },
-            { data: 'bobot' },
             { data: 'performance_model__code' },
             { data: 'sort_order' },
             { data: 'initial' },

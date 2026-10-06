@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.utils.translation import get_language
-from apps.base.models.password_policy import PasswordPolicy
-from apps.base.utils.translation import get_module_translations
+from apps.base.models.password_policy_models import PasswordPolicy
+from apps.base.utils.translation_utils import get_module_translations
 
 
 # ═══════════════════════════════════════════════════════════
@@ -60,13 +60,19 @@ class PasswordPolicyAdmin(admin.ModelAdmin):
 
     list_display = (
         "min_length",
+        "max_length",
         "require_number",
         "require_uppercase",
+        "require_lowercase",
         "require_special",
+        "require_space",
         "updated_at",
     )
     list_display_links = ("min_length",)
     list_editable = ("require_number", "require_uppercase", "require_special")
+    search_fields = ("min_length", "max_length")
+    list_filter = ("require_number", "require_uppercase", "require_lowercase", "require_special", "require_space")
+    ordering = ("-id",)
     readonly_fields = ("updated_at",)
 
     def has_add_permission(self, request):

@@ -1,0 +1,385 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block title %}HiveForest | {% if mode == 'add' %}{% trans "Add Role" %}{% else %}{% trans "Edit Role" %}{% endif %}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<!-- Precompiled Tailwind utilities; rebuild with `python manage.py build_console_css` after adding classes. -->
+<link href="{% static_v 'custom/css/console_tailwind.css' %}" rel="stylesheet">
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+
+<style>
+  .role-form-page {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #1D1F23;
+  }
+  .role-form-page button,
+  .role-form-page input:not([type="checkbox"]):not([type="radio"]),
+  .role-form-page select,
+  .role-form-page textarea {
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    font: inherit;
+  }
+  .role-form-page button { cursor: pointer; }
+  .role-form-page img, .role-form-page svg { display: block; }
+  .role-form-page h1, .role-form-page h2, .role-form-page h3, .role-form-page h4, .role-form-page h5 {
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #1D1F23;
+  }
+  /* Copied verbatim from the mockup's own <style> block. */
+  .role-form-page .glass-panel {
+    background: #FFFFFF;
+    border: 1px solid #DFE1E4;
+    box-shadow: 0px 1px 3px 0px rgba(29, 31, 35, 0.06), 0px 1px 2px 0px rgba(29, 31, 35, 0.04);
+  }
+  .role-form-page .dashed-border { border: 1px dashed #DFE1E4; }
+  .role-form-page .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .role-form-page .input-focus-ring:focus-within { border-color: #4A6CC4; box-shadow: 0 0 0 1px #4A6CC4; }
+  .role-form-page input.input-focus-ring:focus { border-color: #4A6CC4; box-shadow: 0 0 0 1px #4A6CC4; outline: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="role" %}
+<div class="hf-console role-form-page uf-page">
+
+<main>
+    <form method="post" action="{% if mode == 'add' %}{% url 'role_create' %}{% else %}{% url 'role_edit' role.pk %}{% endif %}">
+        {% csrf_token %}
+    <input type="hidden" name="next" value="{{ back_url }}">
+        {{  combined_media  }}
+
+        <!-- Breadcrumb & Actions -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-5 gap-4">
+            <div>
+                <nav class="flex items-center gap-2 text-xs text-[#7A7E84] mb-2">
+                    <span>{% trans "Roles" %}</span>
+                    <img src="{% static 'custom/base/role_form/assets/IMG_4.svg' %}" class="w-3 h-3" alt="">
+                    <span class="text-[#1D1F23]/80 font-medium">{% if mode == 'add' %}{% trans "New Role" %}{% else %}{{  role.name  }}{% endif %}</span>
+                </nav>
+                <div class="flex items-center gap-3">
+                    <h2 class="text-2xl font-bold tracking-tight">{% if mode == 'add' %}{% trans "Add Role" %}{% else %}{{  role.name  }}{% endif %}</h2>
+                    {% if role %}
+                    <span class="px-2 py-0.5 {% if role.status == 1 %}bg-[#10B981]/10 border border-[#10B981]/40 text-[#059669]{% else %}bg-[#F59E0B]/10 border border-[#F59E0B]/40 text-[#B45309]{% endif %} text-[11px] font-medium rounded">{% if role.status == 1 %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{{ back_url }}" class="px-3 py-2 text-xs font-medium text-[#7A7E84] hover:text-[#1D1F23]">{% trans "Cancel" %}</a>
+                <button type="submit" name="action" value="save" class="flex items-center gap-1.5 px-4 py-2 bg-[#4A6CC4] text-white rounded text-xs font-medium shadow-sm hover:bg-[#3F5DAD]">
+                    <img src="{% static 'custom/base/role_form/assets/IMG_6.svg' %}" class="w-3.5 h-3.5" alt="">
+                    {% trans "Save role" %}
+                </button>
+            </div>
+        </div>
+
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- Left Column: Role Details -->
+            <div class="lg:col-span-4 space-y-6">
+                <section class="glass-panel rounded-lg overflow-hidden">
+                    <div class="p-5 border-b border-[#DFE1E4]/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <img src="{% static 'custom/base/role_form/assets/IMG_7.svg' %}" class="w-4 h-4" alt="">
+                                <h3 class="text-base font-semibold">{% trans "Role Details" %}</h3>
+                            </div>
+                            <span class="px-2 py-0.5 bg-[#EAECEE] text-[#3A3C41] text-[10px] rounded-full">{% trans "Required" %}</span>
+                        </div>
+                        <p class="text-xs text-[#7A7E84] leading-relaxed">{% trans "Identification attributes and organizational grouping for this role in the console." %}</p>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Role Name -->
+                        <div>
+                            <label class="block text-xs font-medium mb-2">{% trans "Role Name" %} <span class="text-[#DC2626]">*</span></label>
+                            {{  role_form.name  }}
+                            {% for error in role_form.name.errors %}<p class="text-[11px] text-[#DC2626] mt-1">{{  error  }}</p>{% endfor %}
+                        </div>
+
+                        <!-- Code Section -->
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="col-span-1">
+                                <div class="flex items-center h-6 mb-2">
+                                    <label class="text-xs font-medium leading-none">{% trans "Initial" %} <span class="text-[#DC2626]">*</span></label>
+                                </div>
+                                {{  role_form.initial  }}
+                                {% for error in role_form.initial.errors %}<p class="text-[11px] text-[#DC2626] mt-1">{{  error  }}</p>{% endfor %}
+                            </div>
+                            <div class="col-span-2">
+                                <div class="flex items-center h-6 mb-2">
+                                    <label class="text-xs font-medium leading-none">{% trans "Shortname" %} <span class="text-[#DC2626]">*</span></label>
+                                </div>
+                                {{  role_form.shortname  }}
+                                {% for error in role_form.shortname.errors %}<p class="text-[11px] text-[#DC2626] mt-1">{{  error  }}</p>{% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Code -->
+                        <div>
+                            <label class="block text-xs font-medium mb-2">{% trans "Code" %}</label>
+                            <div class="role-code-display">
+                                <i class="fas fa-hashtag"></i>
+                                {% if role and role.code %}<span class="mono">{{ role.code }}</span>{% else %}<span class="mono">{{ code_preview }}</span><span class="role-code-note">{% trans "assigned automatically on save" %}</span>{% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Users with this role -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2">
+                                    <img src="{% static 'custom/base/role_form/assets/IMG_9.svg' %}" class="w-3.5 h-3.5" alt="">
+                                    <h4 class="text-xs font-semibold">{% trans "Users with this role" %}</h4>
+                                </div>
+                                <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="user" data-target="#role-user-picklist" data-url="{% url 'user_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New user" %}</button>
+                            </div>
+                            <div class="uf-picklist uf-picklist-sm" data-picklist="user" id="role-user-picklist">
+                                <div class="uf-picklist-toolbar">
+                                    <div class="hf-search-input">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search name, username or email...' %}">
+                                    </div>
+                                    <div class="hf-status-toggle uf-picklist-filter">
+                                        <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                        <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                                    </div>
+                                </div>
+                                <div class="uf-picklist-head">
+                                    <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                                    <span>{% trans "User" %}</span>
+                                </div>
+                                <div class="uf-picklist-body">
+                                    {% for row in user_rows %}{% with u=row.obj %}
+                                    <label class="uf-picklist-row {% if row.checked %}checked{% endif %}" data-search="{{ u.get_full_name }} {{ u.username }} {{ u.email }}">
+                                        <span class="uf-check"><input type="checkbox" name="user" value="{{ u.pk }}" {% if row.checked %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                                        <span class="uf-row-main">
+                                            <span class="uf-row-title">{{ u.get_full_name|default:u.username }}{% if not u.is_active %} <span class="gd-muted">· {% trans "inactive" %}</span>{% endif %}</span>
+                                            <span class="uf-row-sub">{{ u.email|default:u.username }}</span>
+                                        </span>
+                                    </label>
+                                    {% endwith %}{% empty %}
+                                    <div class="uf-empty compact">{% trans "No users yet." %}</div>
+                                    {% endfor %}
+                                    <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No users match your search." %}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label class="block text-xs font-medium mb-2">{% trans "Role Description" %}</label>
+                            {{  role_form.description  }}
+                        </div>
+
+                        <div class="border-t border-[#DFE1E4]/80 pt-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h4 class="text-xs font-semibold">{% trans "Role Status" %}: <span id="role-status-label">{% if role and role.status != 1 %}{% trans "Inactive" %}{% else %}{% trans "Active" %}{% endif %}</span></h4>
+                                    <p class="text-[11px] text-[#7A7E84] mt-1">{% trans "Role is active and permission rules apply to all assigned members." %}</p>
+                                </div>
+                                <button type="button" id="role-status-switch" class="w-11 h-6 {% if not role or role.status == 1 %}bg-[#4A6CC4]{% else %}bg-[#D4D6DA]{% endif %} rounded-full relative flex items-center px-1 shrink-0">
+                                    <span id="role-status-knob" class="w-4.5 h-4.5 bg-white rounded-full absolute transition-all {% if not role or role.status == 1 %}right-1{% else %}left-1{% endif %}"></span>
+                                </button>
+                                <div class="hidden">{{  role_form.status  }}</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Functional Group + Access -->
+            <div class="lg:col-span-8 space-y-5">
+                <!-- Functional Group -->
+                <section class="hf-panel" style="margin-bottom:0;">
+                    <div class="hf-panel-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
+                        <div>
+                            <h3><i class="fas fa-users" style="color:#4A6CC4;"></i> {% trans "Functional Group" %} <span class="text-[#DC2626]">*</span></h3>
+                            <p>{% trans "Determines the parent department(s) that own this role's authority." %}</p>
+                        </div>
+                        <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="group" data-target="#role-group-picklist" data-url="{% url 'group_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New group" %}</button>
+                    </div>
+                    <div style="padding:1rem 1.25rem;">
+                    <div class="uf-picklist uf-picklist-sm" data-picklist="group" id="role-group-picklist">
+                        <div class="uf-picklist-toolbar">
+                            <div class="hf-search-input">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search groups...' %}">
+                            </div>
+                            <div class="hf-status-toggle uf-picklist-filter">
+                                <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                            </div>
+                        </div>
+                        <div class="uf-picklist-head">
+                            <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                            <span>{% trans "Group" %}</span>
+                            <span class="uf-col-right">{% trans "Members" %}</span>
+                        </div>
+                        <div class="uf-picklist-body">
+                            {% for row in group_rows %}{% with g=row.obj %}
+                            <label class="uf-picklist-row {% if row.checked %}checked{% endif %}" data-search="{{ g.name }} {{ g.profile.department }}">
+                                <span class="uf-check"><input type="checkbox" name="group" value="{{ g.pk }}" {% if row.checked %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                                <span class="uf-row-main">
+                                    <span class="uf-row-title">{{ g.name }}</span>
+                                    {% if g.profile.department %}<span class="uf-row-sub">{{ g.profile.department }}</span>{% endif %}
+                                </span>
+                                <span class="uf-col-right uf-row-code"><i class="fas fa-users"></i> {{ g.member_total }}</span>
+                            </label>
+                            {% endwith %}{% empty %}
+                            <div class="uf-empty compact">{% trans "No groups yet." %}</div>
+                            {% endfor %}
+                            <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No groups match your search." %}</div>
+                        </div>
+                    </div>
+                    {% for error in role_form.group.errors %}<p class="text-[11px] text-[#DC2626] mt-1">{{  error  }}</p>{% endfor %}
+                    </div>
+                </section>
+
+                <div class="hf-panel hf-access-editor">
+                    <div class="hf-panel-head">
+                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
+                            <div style="display:flex;align-items:center;gap:0.6rem;">
+                                <h3 style="margin:0;"><i class="fas fa-shield-alt" style="color:#4A6CC4;"></i> {% trans "Access" %}</h3>
+                                <span class="hf-access-summary-pill" id="access-summary-pill">{{ access_checked }} {% trans "of" %} {{ access_total }} {% trans "items granted" %}</span>
+                            </div>
+                            <div class="hf-access-tree-actions">
+                                <button type="button" id="access-expand-all">{% trans "Expand all" %}</button>
+                                <span>|</span>
+                                <button type="button" id="access-collapse-all">{% trans "Collapse all" %}</button>
+                            </div>
+                        </div>
+                        <p>{% trans "Set detailed permissions for applications, modules, and menu pages." %}</p>
+                        <div class="hf-access-toolbar">
+                            <div class="hf-search-input" style="flex:1;">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="access-tree-search" placeholder="{% trans 'Find application, module, menu...' %}">
+                            </div>
+                            <div class="hf-status-toggle" id="access-tree-filter">
+                                <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                <button type="button" data-value="selected">{% trans "Selected" %} (<span id="access-selected-count">{{ access_checked }}</span>)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hf-access-editor-header">
+                        <span>{% trans "APPLICATION / MODULE / MENU" %}</span>
+                        <span>{% trans "GRANTED" %}</span>
+                    </div>
+
+                    <div class="hf-access-editor-tree" id="access-tree-editor">
+                        {% for entry in access_tree %}
+                        <details class="hf-access-app" open data-search="{{ entry.application.name }} {{ entry.application.code }}">
+                            <summary>
+                                <div class="hf-access-checkbox-row">
+                                    <i class="fas fa-chevron-right hf-access-caret"></i>
+                                    <label class="hf-access-checkbox" onclick="event.stopPropagation();">
+                                        <input type="checkbox" name="application" value="{{ entry.application.id }}" {% if entry.checked %}checked{% endif %} data-role="app-checkbox" data-app="{{ entry.application.id }}">
+                                        <span class="hf-access-checkmark"></span>
+                                    </label>
+                                    <span class="hf-access-item-name">{{ entry.application.name }}</span>
+                                    <span class="hf-access-badge">{% trans "Application" %}</span>
+                                </div>
+                                <span class="hf-access-count" data-role="app-count" data-app="{{ entry.application.id }}">{{ entry.checked_count }} / {{ entry.total }}</span>
+                            </summary>
+                            <div class="hf-access-app-body">
+                                {% for mod_entry in entry.modules %}
+                                <details class="hf-access-module" open data-search="{{ mod_entry.module.name }} {{ mod_entry.module.code }}">
+                                    <summary>
+                                        <div class="hf-access-checkbox-row">
+                                            <i class="fas fa-chevron-right hf-access-caret"></i>
+                                            <label class="hf-access-checkbox" onclick="event.stopPropagation();">
+                                                <input type="checkbox" name="module" value="{{ mod_entry.module.id }}" {% if mod_entry.checked %}checked{% endif %} data-role="mod-checkbox" data-app="{{ entry.application.id }}" data-mod="{{ mod_entry.module.id }}">
+                                                <span class="hf-access-checkmark"></span>
+                                            </label>
+                                            <span class="hf-access-item-name small">{{ mod_entry.module.name }}</span>
+                                            <span class="hf-access-badge small">{% trans "Module" %}</span>
+                                        </div>
+                                        <span class="hf-access-count" data-role="mod-count" data-app="{{ entry.application.id }}" data-mod="{{ mod_entry.module.id }}">{{ mod_entry.checked_count }} / {{ mod_entry.total }}</span>
+                                    </summary>
+                                    <div class="hf-access-menu-list">
+                                        {% for m in mod_entry.menus %}
+                                        <label class="hf-access-menu-row {% if m.checked %}checked{% endif %}" data-search="{{ m.menu.name }} {{ m.menu.code }}">
+                                            <span class="hf-access-checkbox-row">
+                                                <input type="checkbox" name="menu" value="{{ m.menu.id }}" {% if m.checked %}checked{% endif %} data-role="menu-checkbox" data-app="{{ entry.application.id }}" data-mod="{{ mod_entry.module.id }}">
+                                                <span class="hf-access-checkmark"></span>
+                                                <span class="hf-access-item-name small">{{ m.menu.name }}</span>
+                                                <span class="hf-access-badge tiny">{% trans "Menu" %}</span>
+                                            </span>
+                                            <span class="hf-access-status-pill {% if m.checked %}active{% endif %}" data-role="menu-pill">{% if m.checked %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </details>
+                                {% endfor %}
+
+                                {% if entry.ungrouped_menus %}
+                                <div class="hf-access-menu-list hf-access-menu-list-ungrouped">
+                                    {% for m in entry.ungrouped_menus %}
+                                    <label class="hf-access-menu-row {% if m.checked %}checked{% endif %}" data-search="{{ m.menu.name }} {{ m.menu.code }}">
+                                        <span class="hf-access-checkbox-row">
+                                            <input type="checkbox" name="menu" value="{{ m.menu.id }}" {% if m.checked %}checked{% endif %} data-role="menu-checkbox" data-app="{{ entry.application.id }}">
+                                            <span class="hf-access-checkmark"></span>
+                                            <span class="hf-access-item-name small">{{ m.menu.name }}</span>
+                                            <span class="hf-access-badge tiny">{% trans "Menu" %}</span>
+                                        </span>
+                                        <span class="hf-access-status-pill {% if m.checked %}active{% endif %}" data-role="menu-pill">{% if m.checked %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </details>
+                        {% endfor %}
+                    </div>
+
+                    <div class="hf-access-editor-footer">
+                        <span class="hf-access-dot"></span>
+                        <p>{% trans "Total access selected:" %} <strong id="access-total-selected">{{ access_checked }}</strong> {% trans "of" %} {{ access_total }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</main>
+</div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/role_access_tree.js' %}"></script>
+<script src="{% static_v 'custom/js/picklist.js' %}"></script>
+<script src="{% static_v 'custom/js/quick_create.js' %}"></script>
+<script>
+$(document).ready(function () {
+    var statusSwitch = document.getElementById('role-status-switch');
+    var statusKnob = document.getElementById('role-status-knob');
+    var statusSelect = document.getElementById('id_status');
+    var statusLabel = document.getElementById('role-status-label');
+    if (statusSwitch && statusSelect) {
+        statusSwitch.addEventListener('click', function () {
+            var turningOn = !statusSwitch.classList.contains('bg-[#4A6CC4]');
+            statusSwitch.classList.toggle('bg-[#4A6CC4]', turningOn);
+            statusSwitch.classList.toggle('bg-[#D4D6DA]', !turningOn);
+            statusKnob.classList.toggle('right-1', turningOn);
+            statusKnob.classList.toggle('left-1', !turningOn);
+            statusSelect.value = turningOn ? '1' : '0';
+            statusLabel.textContent = turningOn ? '{% trans "Active" %}' : '{% trans "Inactive" %}';
+        });
+    }
+});
+</script>
+{% endblock %}

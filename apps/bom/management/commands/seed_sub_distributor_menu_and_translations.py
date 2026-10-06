@@ -10,7 +10,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from apps.base.models.translation import TranslationModule, TranslationKey, Translation
+from apps.base.models.translation_models import TranslationModule, TranslationKey, Translation
 from apps.cms.models.app_managers_models import ApplicationList
 from apps.cms.models.module_managers_models import ModuleList
 from apps.cms.models.menu_system_models import MenuItem

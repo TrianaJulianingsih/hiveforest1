@@ -54,6 +54,7 @@
       </label>
       {% endfor %}
     </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="type-options">Select All</button>
   </div>
 
   <!-- Class sub-panel -->
@@ -73,6 +74,7 @@
       </label>
       {% endfor %}
     </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="class-options">Select All</button>
   </div>
 
   <!-- Province sub-panel -->
@@ -92,6 +94,7 @@
       </label>
       {% endfor %}
     </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="province-options">Select All</button>
   </div>
 
   <!-- Regency sub-panel -->
@@ -111,6 +114,7 @@
       </label>
       {% endfor %}
     </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="regency-options">Select All</button>
   </div>
 
 </div>
@@ -235,6 +239,26 @@
     input.addEventListener('input', function () {
       var groupKey = input.dataset.list.replace('-options', '');
       updateVisibility(groupKey);
+    });
+  });
+
+  document.querySelectorAll('.select-all-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var groupKey = btn.dataset.target.replace('-options', '');
+      var visible = Array.prototype.slice.call(document.getElementById(btn.dataset.target).querySelectorAll('.filter-option'))
+        .filter(function (label) { return label.style.display !== 'none'; });
+      var allChecked = visible.length > 0 && visible.every(function (label) {
+        return label.querySelector('input[type=checkbox]').checked;
+      });
+      // Set checkbox state directly instead of dispatching 'change' per box -
+      // that would run reorderOptions() after every single toggle and shuffle
+      // the list; a bulk select/deselect should leave the option order alone.
+      visible.forEach(function (label) {
+        label.querySelector('input[type=checkbox]').checked = !allChecked;
+      });
+      updateCount(groupKey);
+      refreshNarrowing();
+      btn.textContent = allChecked ? 'Select All' : 'Deselect All';
     });
   });
 })();

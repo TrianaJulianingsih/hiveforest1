@@ -10,8 +10,8 @@ from django.db import transaction
 from django.utils.text import slugify
 from django.utils.timezone import now
 
-from apps.sales.models.product import Product
-from apps.sales.models.sales import AnnualTarget, SalesType
+from apps.sales.models.product_models import Product
+from apps.sales.models.sales_models import AnnualTarget, SalesType
 
 
 MONTHS = [calendar.month_abbr[number].upper() for number in range(1, 13)]

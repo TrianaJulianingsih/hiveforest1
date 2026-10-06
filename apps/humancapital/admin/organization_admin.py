@@ -17,7 +17,7 @@ class OrganizationAdmin(MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ('initial', 'shortname', 'type', 'parent', 'effective', 'terminated',) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ('code', 'initial', 'shortname', 'type', 'parent')
+    search_fields = BaseModelAdmin.search_fields + ('code', 'initial', 'shortname', 'type__name', 'type__code', 'parent__name', 'parent__code')
     ordering = ('code',)
     fields = None
     fieldsets = (

@@ -1,0 +1,1036 @@
+{% extends "main.html" %}
+{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="container-fluid mt-3">
+	<form method="post" novalidate id="kam-actual-visit-form">
+		{% csrf_token %}
+		{{ form.plan.as_hidden }}
+		{{ form.code.as_hidden }}
+		{{ form.name.as_hidden }}
+		{{ form.description.as_hidden }}
+		{{ form.remark.as_hidden }}
+		{{ form.status.as_hidden }}
+		{{ item_formset.management_form }}
+		{% if selected_plan_item %}
+		<input type="hidden" name="selected_plan_item" value="{{ selected_plan_item.pk }}">
+		{% endif %}
+		<div class="d-none">
+			{% for item_form in item_formset.forms %}
+			{{ item_form.id.as_hidden }}
+			{{ item_form.plan_item.as_hidden }}
+			{{ item_form.visit_date.as_hidden }}
+			{{ item_form.visit_time.as_hidden }}
+			{{ item_form.latitude.as_hidden }}
+			{{ item_form.longitude.as_hidden }}
+			{{ item_form.address.as_hidden }}
+			{{ item_form.remark.as_hidden }}
+			{% if not selected_item_form or item_form.prefix != selected_item_form.prefix %}
+			{{ item_form.meeting_place.as_hidden }}
+			{{ item_form.progress.as_hidden }}
+			{{ item_form.tender_select.as_hidden }}
+			{{ item_form.tender_name.as_hidden }}
+			{{ item_form.tender_status.as_hidden }}
+			{{ item_form.tender_value.as_hidden }}
+			{{ item_form.activity.as_hidden }}
+			{{ item_form.feedback.as_hidden }}
+			{{ item_form.follow_up.as_hidden }}
+			{{ item_form.overridden_contact_name.as_hidden }}
+			{{ item_form.kompetitor.as_hidden }}
+			{{ item_form.kompetitor_values.as_hidden }}
+			{% endif %}
+			{% if item_form.DELETE %}{{ item_form.DELETE.as_hidden }}{% endif %}
+			{% endfor %}
+		</div>
+		{% if messages %} {% for message in messages %}
+		<div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+			{{ message }}
+			<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+		</div>
+		{% endfor %} {% endif %}
+
+		{% if form.errors or item_formset.non_form_errors or item_formset.errors %}
+		<div class="alert alert-danger alert-dismissible fade show" role="alert">
+			<i class="fas fa-exclamation-triangle mr-2"></i><strong>Ada beberapa kesalahan pengisian data:</strong>
+			<ul class="mb-0 mt-2">
+				{% for field, errors in form.errors.items %}
+					{% for error in errors %}
+						<li>{{ field|capfirst }}: {{ error }}</li>
+					{% endfor %}
+				{% endfor %}
+				{% for error in item_formset.non_form_errors %}
+					<li>{{ error }}</li>
+				{% endfor %}
+				{% for item_form in item_formset %}
+					{% if item_form.errors %}
+						<li>Item {{ forloop.counter }}:
+							<ul>
+								{% for field, errors in item_form.errors.items %}
+									{% for error in errors %}
+										<li>{{ field|capfirst }}: {{ error }}</li>
+									{% endfor %}
+								{% endfor %}
+							</ul>
+						</li>
+					{% endif %}
+				{% endfor %}
+			</ul>
+			<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+		</div>
+		{% endif %}
+
+		<div class="card">
+			<div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+				<h2 class="card-title mb-0 font-weight-bolder">KPDM yang Dikunjungi</h2>
+				<div class="mt-2 mt-md-0 ml-auto text-right">
+					<span class="mr-2 px-3 py-2 font-weight-bold">
+						<i class="far fa-check-square text-primary mr-1"></i>{{ selected_plan_item.get_visit_type_display|default:'Unplanned Visit' }}
+					</span>
+					{% if selected_actual_item %}
+					<span class="mr-2 badge {% if selected_item_is_submitted %}badge-success{% else %}badge-secondary{% endif %} px-2 py-2">
+						{{ selected_item_status_label }}
+					</span>
+					{% endif %}
+					<button type="button" class="btn {% if selected_actual_item and selected_actual_item.visit_date %}btn-success{% else %}btn-primary{% endif %} px-3 py-2 font-weight-bold" id="btn_checkin" {% if selected_actual_item and selected_actual_item.visit_date %}disabled{% endif %}>
+						{% if selected_actual_item and selected_actual_item.visit_date %}<i class="fas fa-check mr-1"></i> Checked In{% else %}Check-In{% endif %}
+					</button>
+				</div>
+			</div>
+			<div class="card-body hiveforest">
+				{% with assignment=selected_actual_item.overridden_assignment|default:selected_plan_item.assignment %}
+				{% if selected_plan_item and assignment %}
+				<div class="bg-light rounded px-3 py-3">
+					<div class="d-flex justify-content-between align-items-start flex-wrap">
+						<div class="media align-items-center">
+							<div class="bg-info text-white rounded d-flex align-items-center justify-content-center font-weight-bold mr-3" style="width: 36px; height: 36px;">
+								{{ assignment.contact.person.name|default:assignment.short_name|default:assignment.customer.name|slice:":1"|upper }}
+							</div>
+							<div class="media-body">
+								<h4 class="mb-1 font-weight-bold">{{ assignment.contact.person.name|default:assignment.name|default:'-' }}</h4>
+								<div class="text-muted small mb-2 font-weight-bolder">
+									{{ assignment.titles_display }}
+									{% if assignment.customer %}
+									- {{ assignment.customer.name }}
+									{% endif %}
+								</div>
+								{% if assignment.department %}
+								<div class="mb-2">
+									<span class="badge badge-success px-2 py-1">{{ assignment.department.name }}</span>
+								</div>
+								{% if assignment.program %}
+								<div class="mb-0">
+									<span class="badge badge-primary px-2 py-1">{{ assignment.program.name }}</span>
+								</div>
+								{% endif %}
+								{% endif %}
+							</div>
+						</div>
+						<span class="badge {% if assignment.approval_status == 1 %}badge-success{% else %}badge-warning{% endif %} mt-3 mt-md-0 px-2 py-1">
+							{% if assignment.approval_status == 1 %}
+							Verified
+							{% else %}
+							Unverified
+							{% endif %}
+						</span>
+					</div>
+				</div>
+				{% endif %}
+			</div>
+		</div>
+		
+		<div class="card mt-3{% if not selected_actual_item %} d-none{% endif %}" id="detail_kunjungan_container">
+			<div class="card-header">
+				<h3 class="card-title mb-0 font-weight-bold">Detail Kunjungan</h3>
+			</div>
+			<div class="card-body">
+				<div class="row">
+					<div class="col-md-6">
+						<div class="form-group">
+							<label for="visit-date-preview">Tanggal</label>
+							<div class="input-group">
+								<input id="visit-date-preview" type="text" class="form-control" value="{{ selected_actual_item.visit_date|date:'Y-m-d'|default:'-' }}" readonly>
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="far fa-calendar-alt"></i></span>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-md-6">
+						<div class="form-group">
+							<label for="check-in-preview">Check-in</label>
+							<div class="input-group">
+								<input id="check-in-preview" type="text" class="form-control" value="{{ selected_actual_item.visit_time|time:'H:i'|default:'-' }}" readonly>
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="far fa-clock"></i></span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-md-6">
+						<div class="form-group mb-0">
+							<label for="lat">Latitude</label>
+							<div class="input-group">
+								<input id="lat" type="text" class="form-control" value="{% if selected_actual_item and selected_actual_item.latitude %}{{ selected_actual_item.latitude }}{% elif assignment.customer.latitude %}{{ assignment.customer.latitude }}{% else %}-{% endif %}" readonly>
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="fas fa-map-marker-alt text-danger"></i></span>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="col-md-6">
+						<div class="form-group mb-0">
+							<label for="long">Longitude</label>
+							<div class="input-group">
+								<input id="long" type="text" class="form-control" value="{% if selected_actual_item and selected_actual_item.longitude %}{{ selected_actual_item.longitude }}{% elif assignment.customer.longitude %}{{ assignment.customer.longitude }}{% else %}-{% endif %}" readonly>
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="fas fa-map-marker-alt text-danger"></i></span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="row mt-3">
+					<div class="col-md-12">
+						<div class="form-group">
+							<label for="location-display-name">Alamat Lengkap</label>
+							<div class="input-group">
+								<input id="location-display-name" type="text" class="form-control" value="{{ selected_actual_item.address|default:'-' }}" readonly>
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="fas fa-map"></i></span>
+								</div>
+							</div>
+							<small class="text-muted mt-1 d-block">Akurasi: <span id="accuracy">-</span>m · Dikunci otomatis saat check-in</small>
+						</div>
+						<div class="form-group">
+							<iframe id="location-map" src="{% if selected_actual_item and selected_actual_item.latitude and selected_actual_item.longitude %}https://maps.google.com/maps?q={{ selected_actual_item.latitude }},{{ selected_actual_item.longitude }}&z=15&output=embed{% elif assignment and assignment.customer and assignment.customer.latitude and assignment.customer.longitude %}https://maps.google.com/maps?q={{ assignment.customer.latitude }},{{ assignment.customer.longitude }}&z=15&output=embed{% else %}https://maps.google.com/maps?q=0,0&z=1&output=embed{% endif %}" width="100%" height="450">
+							</iframe>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="card mt-3{% if not selected_actual_item %} d-none{% endif %}" id="hasil-kunjungan-container">
+			<div class="card-body">
+				<div class="row mb-3">
+					<div class="col-md-12">
+						<h3 class="text-info px-2 font-weight-bolder">| Detail Hasil Kunjungan</h3>
+						<hr class="text-info mb-3" style="border-top: solid 2px;">
+						{% if department_products %}
+						<div class="card bg-light border-0 mb-3" style="border-radius: 8px;">
+							<div class="card-body p-3">
+								<h6 class="font-weight-bold mb-2 text-secondary"><i class="fas fa-boxes mr-1"></i> Cakupan Produk</h6>
+								<div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+									{% for product in department_products|slice:":3" %}
+									<span class="badge badge-primary px-2 py-1">{{ product.name }}</span>
+									{% endfor %}
+									{% if department_products|length > 3 %}
+									<span class="badge badge-secondary px-2 py-1" title="{% for product in department_products|slice:'3:' %}{{ product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+										+{{ department_products|length|add:"-3" }} product lainnya
+									</span>
+									{% endif %}
+								</div>
+							</div>
+						</div>
+						{% endif %}
+
+						<!-- Meeting & Progress Section -->
+						<div class="card bg-light border-0 mb-3" style="border-radius: 8px;">
+							<div class="card-body p-3">
+								<h6 class="font-weight-bold mb-3 text-secondary"><i class="fas fa-map-marker-alt mr-1"></i> Informasi Pertemuan & Progres</h6>
+								{% if mode == 'view' or selected_item_is_submitted %}
+									{% if selected_actual_item and selected_actual_item.overridden_contact_name %}
+									<div class="row mb-3">
+										<div class="col-md-12">
+											<div class="form-group mb-0">
+												<label class="font-weight-bold">Overridden KPDM Contact Name</label>
+												<div class="bg-white rounded px-3 py-2 font-weight-bold text-success border border-success">
+													<i class="fas fa-exchange-alt mr-1"></i> Dialihkan ke: {{ selected_actual_item.overridden_contact_name }}
+												</div>
+											</div>
+										</div>
+									</div>
+									{% endif %}
+									<div class="row">
+										<div class="col-md-6">
+											<div class="form-group mb-md-0">
+												<label class="font-weight-bold">Tempat Pertemuan</label>
+												<input type="text" class="form-control" value="{{ selected_actual_item.meeting_place|default:'-' }}" readonly>
+											</div>
+										</div>
+										<div class="col-md-6">
+											<div class="form-group mb-0">
+												<label class="font-weight-bold">Progress</label>
+												<select id="progress-preview" name="{{ selected_item_form.progress.html_name }}" class="form-control" disabled>
+													<option value="">---</option>
+													{% for progress in kpdm_progress_options %}
+													<option value="{{ progress.pk }}" {% if selected_item_form.progress.value|stringformat:'s' == progress.pk|stringformat:'s' %}selected{% endif %}>{{ progress.name }}</option>
+													{% endfor %}
+												</select>
+											</div>
+										</div>
+									</div>
+								{% else %}
+									<div class="row mb-3">
+										<div class="col-md-12">
+											<div class="form-group mb-0">
+												<div class="custom-control custom-switch mb-2">
+													<input type="checkbox" class="custom-control-input" id="toggle-overridden-contact" {% if selected_item_form.overridden_contact_name.value %}checked{% endif %}>
+													<label class="custom-control-label font-weight-bold" for="toggle-overridden-contact">Kontak dialihkan?</label>
+												</div>
+												<div id="overridden-contact-container" style="{% if not selected_item_form.overridden_contact_name.value %}display: none;{% endif %}">
+													<input type="text" id="overridden-contact-name-preview" name="{{ selected_item_form.overridden_contact_name.html_name }}" class="form-control" value="{{ selected_item_form.overridden_contact_name.value|default:'' }}" placeholder="Masukkan nama KPDM baru jika kontak dialihkan">
+													<small class="text-muted d-block mt-1">Ketik nama kontak baru di sini jika orang yang Anda temui di lapangan berbeda dengan rencana awal.</small>
+												</div>
+											</div>
+										</div>
+									</div>
+									<div class="row">
+										<div class="col-md-6">
+											<div class="form-group mb-md-0">
+												<label for="meeting-place-preview" class="font-weight-bold">Tempat Pertemuan</label>
+												<input type="text" id="meeting-place-preview" name="{{ selected_item_form.meeting_place.html_name }}" class="form-control" value="{{ selected_item_form.meeting_place.value|default:'' }}" placeholder="Masukkan tempat pertemuan (misal: RS Pusat, Cafe Sejahtera)">
+												<small class="text-muted d-block mt-1">Nama tempat atau lokasi pertemuan fisik.</small>
+											</div>
+										</div>
+										<div class="col-md-6">
+											<div class="form-group mb-0">
+												<label for="progress-preview" class="font-weight-bold">Progress</label>
+												<select id="progress-preview" name="{{ selected_item_form.progress.html_name }}" class="form-control" {% if selected_item_is_submitted %}disabled{% endif %}>
+													<option value="">--- Pilih Progress ---</option>
+													{% for progress in kpdm_progress_options %}
+													<option value="{{ progress.pk }}" {% if selected_item_form.progress.value|stringformat:'s' == progress.pk|stringformat:'s' %}selected{% endif %}>{{ progress.name }}</option>
+													{% endfor %}
+												</select>
+												<small class="text-muted d-block mt-1">Pilih progres perkembangan kunjungan saat ini.</small>
+											</div>
+										</div>
+									</div>
+								{% endif %}
+							</div>
+						</div>
+
+						<!-- Activity & Feedback Section -->
+						<div class="card bg-light border-0 mb-3" style="border-radius: 8px;">
+							<div class="card-body p-3">
+								<h6 class="font-weight-bold mb-3 text-secondary"><i class="fas fa-clipboard-list mr-1"></i> Aktivitas, Feedback & Follow Up</h6>
+								<div class="row">
+									<div class="col-md-6">
+										<div class="form-group mb-3">
+											<label for="description-preview" class="font-weight-bold">Activity</label>
+											<textarea id="description-preview" name="{{ selected_item_form.activity.html_name }}" class="form-control" rows="4" placeholder="Tuliskan detail aktivitas kunjungan..." {% if selected_item_is_submitted %}disabled{% endif %}>{{ selected_item_form.activity.value|default:'' }}</textarea>
+										</div>
+									</div>
+									<div class="col-md-6">
+										<div class="form-group mb-3">
+											<label for="feedback-preview" class="font-weight-bold">Feedback KPDM</label>
+											<textarea id="feedback-preview" name="{{ selected_item_form.feedback.html_name }}" class="form-control" rows="4" placeholder="Tuliskan respon atau feedback dari KPDM..." {% if selected_item_is_submitted %}disabled{% endif %}>{{ selected_item_form.feedback.value|default:'' }}</textarea>
+										</div>
+									</div>
+								</div>
+								<div class="row">
+									<div class="col-md-12">
+										<div class="form-group mb-0">
+											<label for="follow-up-preview" class="font-weight-bold">Follow Up</label>
+											<input id="follow-up-preview" name="{{ selected_item_form.follow_up.html_name }}" type="text" class="form-control" value="{{ selected_item_form.follow_up.value|default:'' }}" placeholder="Rencana tindak lanjut setelah kunjungan..." autocomplete="off" {% if selected_item_is_submitted %}disabled{% endif %}>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Tender Section -->
+						<div class="card bg-light border-0 mb-3" style="border-radius: 8px;">
+							<div class="card-body p-3">
+								<h6 class="font-weight-bold mb-3 text-secondary"><i class="fas fa-file-invoice-dollar mr-1"></i> Informasi Tender</h6>
+								
+								<!-- Tender Selection Dropdown -->
+								<div class="form-group mb-3">
+									<label for="tender-select-field" class="font-weight-bold">Pilih / Tambah Proyek Tender</label>
+									<select id="tender-select-field" name="{{ selected_item_form.tender_select.html_name }}" class="form-control" {% if selected_item_is_submitted %}disabled{% endif %}>
+										<option value="" {% if not selected_item_form.tender_select.value %}selected{% endif %}>-- Pilih Tender / Non-Tender --</option>
+										{% with assignment=selected_item_form.instance.assignment|default:selected_plan_item.assignment %}
+										{% if assignment %}
+											{% for tender in assignment.tenders.all %}
+												{% if not tender.deleted %}
+													{% if tender.tender_status == 0 or selected_item_form.tender_select.value|stringformat:'s' == tender.pk|stringformat:'s' %}
+														<option value="{{ tender.pk }}" 
+																data-value="{{ tender.tender_value|default_if_none:'' }}" 
+																data-status="{{ tender.tender_status }}" 
+																data-kompetitor-ids="{{ tender.kompetitor_id_list|join:',' }}"
+																data-kompetitor-values="{{ tender.kompetitor_values_json }}"
+																{% if selected_item_form.tender_select.value|stringformat:'s' == tender.pk|stringformat:'s' %}selected{% endif %}>
+															{{ tender.name }}
+														</option>
+													{% endif %}
+												{% endif %}
+											{% endfor %}
+										{% endif %}
+										{% endwith %}
+										<option value="new" {% if selected_item_form.tender_select.value == 'new' %}selected{% endif %}>+ Buat Tender Baru</option>
+									</select>
+								</div>
+
+								<!-- Tender Fields Container -->
+								<div id="tender-details-container" style="{% if mode == 'view' or selected_item_is_submitted %}{% if selected_item_form.tender_select.value %}display: block;{% else %}display: none;{% endif %}{% else %}display: none;{% endif %}">
+									<div class="row">
+										<!-- New Tender Name (New Mode) -->
+										<div class="col-md-6 id-tender-name-group" style="display: none;">
+											<div class="form-group mb-2">
+												<label for="tender-name-field" class="font-weight-bold">Nama Tender Baru</label>
+												<input type="text" id="tender-name-field" name="{{ selected_item_form.tender_name.html_name }}" class="form-control" value="{{ selected_item_form.tender_name.value|default:'' }}" placeholder="Contoh: Tender Radiologi 2026" {% if selected_item_is_submitted %}disabled{% endif %}>
+											</div>
+										</div>
+
+										<!-- Tender Status -->
+										<div class="col-md-6 id-tender-status-group">
+											<div class="form-group mb-2">
+												<label for="tender-status-field" class="font-weight-bold">Status Tender</label>
+												<select id="tender-status-field" name="{{ selected_item_form.tender_status.html_name }}" class="form-control" {% if selected_item_is_submitted %}disabled{% endif %}>
+													{% for val, lab in selected_item_form.fields.tender_status.choices %}
+													<option value="{{ val }}" {% if selected_item_form.tender_status.value|stringformat:'s' == val|stringformat:'s' %}selected{% endif %}>{{ lab }}</option>
+													{% endfor %}
+												</select>
+											</div>
+										</div>
+									</div>
+
+									<div class="row mt-2">
+										<!-- Tender Value -->
+										<div class="col-md-12">
+											<div class="form-group mb-2">
+												<label for="tender-value-field" class="font-weight-bold">Tender Value</label>
+												<div class="input-group">
+													<input id="tender-value-field" name="{{ selected_item_form.tender_value.html_name }}" type="text" class="form-control" value="{{ selected_item_form.tender_value.value|default_if_none:'' }}" placeholder="0" {% if selected_item_is_submitted %}disabled{% endif %}>
+													<div class="input-group-append">
+														<span class="input-group-text font-weight-bold">IDR</span>
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
+
+									<div class="row mt-2" id="kompetitor-row-container">
+										<div class="col-md-12">
+											<div class="form-group mb-0">
+												<label class="font-weight-bold">Kompetitor</label>
+												{% if mode == 'view' or selected_item_is_submitted %}
+													<div class="d-none">
+														{{ selected_item_form.kompetitor }}
+													</div>
+													<div class="d-flex flex-wrap" style="gap: 6px;">
+														{% if selected_actual_item and selected_actual_item.tender and selected_actual_item.tender.tender_competitors.exists %}
+															{% for tc in selected_actual_item.tender.tender_competitors.all %}
+																<span class="badge badge-light border border-secondary px-3 py-2 text-dark font-weight-bold" style="border-radius: 8px;">
+																	<i class="fas fa-handshake mr-1 text-primary"></i> {{ tc.competitor }}
+																	{% if tc.value_display %}
+																		<span class="text-success ml-1">({{ tc.value_display }})</span>
+																	{% endif %}
+																</span>
+															{% endfor %}
+														{% else %}
+															<span class="text-muted font-italic">- Tidak ada kompetitor dipilih -</span>
+														{% endif %}
+													</div>
+												{% else %}
+													<div class="d-none">
+														{{ selected_item_form.kompetitor }}
+														{{ selected_item_form.kompetitor_values }}
+													</div>
+													<div class="card border bg-white p-3 mb-2" style="border-radius: 8px;">
+														<!-- Search / Picker Row -->
+														<div class="form-group mb-3">
+															<select id="competitor-picker-select" class="form-control" {% if selected_item_is_submitted %}disabled{% endif %}>
+																<option value="">-- Cari & Pilih Kompetitor untuk Ditambahkan --</option>
+																{% for competitor in kpdm_competitor_options %}
+																<option value="{{ competitor.pk }}">{{ competitor }}</option>
+																{% endfor %}
+															</select>
+														</div>
+
+														<!-- Selected Items Container -->
+														<div id="selected-competitors-list">
+															<!-- Competitor cards injected here via JS -->
+														</div>
+
+														<!-- Empty state -->
+														<div id="competitor-empty-state" class="text-center py-3 bg-light rounded text-muted mb-2" style="border: 1px dashed #ced4da;">
+															<i class="fas fa-handshake mr-1 text-secondary"></i> Belum ada kompetitor dipilih. Cari dan pilih kompetitor di atas untuk menambahkan.
+														</div>
+
+														<!-- Footer info -->
+														<div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+															<small class="text-muted font-weight-bold" id="competitor-selected-count">0 kompetitor dipilih</small>
+															<button type="button" class="btn-clear-all-competitors font-weight-bold" id="competitor-clear-all">
+																<i class="far fa-trash-alt mr-1"></i> Hapus Semua
+															</button>
+														</div>
+													</div>
+													<small class="text-muted d-block">Pilih kompetitor yang terlibat dalam tender ini lalu isi estimasi nilai tender mereka.</small>
+												{% endif %}
+											</div>
+										</div>
+									</div>
+								</div>
+
+							</div>
+						</div>
+
+					</div>
+				</div>
+			</div>
+		</div>
+		{% endwith %}
+
+		<div class="card mt-3 border-0{% if not selected_actual_item %} d-none{% endif %}" id="button_container">
+			<div class="card-body px-0 d-flex justify-content-end flex-wrap">
+				{% if mode != 'view' and can_submit and not selected_item_is_submitted %}
+				<button type="submit" name="action" value="save" class="btn btn-success px-3 py-2 mr-2 mb-2">
+					<i class="fas fa-save mr-1"></i> Save Draft
+				</button>
+				<button type="submit" name="action" value="submit" class="btn btn-primary px-3 py-2 mr-2 mb-2">
+					<i class="fas fa-paper-plane mr-1"></i> Submit Item
+				</button>
+				{% endif %}
+				<a href="{{ list_url }}" class="btn btn-secondary px-3 py-2 mb-2 mr-3">
+					<i class="fas fa-arrow-left mr-1"></i> Back
+				</a>
+			</div>
+		</div>
+	</form>
+</div>
+{% endblock %} {% block extra_js %} {{ block.super }} {% if mode != 'view' %}
+<style>
+	.competitor-selected-card {
+		transition: all 0.2s ease;
+		border: 1px solid #e2e8f0 !important;
+		background: #f8fafc !important;
+		border-radius: 8px !important;
+	}
+	.competitor-selected-card:hover {
+		border-color: #cbd5e1 !important;
+		background: #ffffff !important;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+	}
+	.btn-remove-competitor {
+		width: 38px;
+		height: 38px;
+		border-radius: 8px;
+		border: 1px solid #fecaca;
+		background-color: #fef2f2;
+		color: #dc2626;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+		cursor: pointer;
+		padding: 0;
+	}
+	.btn-remove-competitor:hover {
+		background-color: #dc2626;
+		border-color: #dc2626;
+		color: #ffffff;
+		transform: scale(1.06);
+		box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+	}
+	.btn-remove-competitor:active {
+		transform: scale(0.95);
+	}
+	.btn-clear-all-competitors {
+		color: #dc2626;
+		background: #fef2f2;
+		border: 1px solid #fecaca;
+		border-radius: 6px;
+		padding: 0.3rem 0.75rem;
+		font-size: 0.8rem;
+		font-weight: 600;
+		transition: all 0.15s ease;
+		display: inline-flex;
+		align-items: center;
+	}
+	.btn-clear-all-competitors:hover {
+		background: #fee2e2;
+		border-color: #fca5a5;
+		color: #b91c1c;
+		text-decoration: none;
+	}
+</style>
+<script>
+	var competitorPickerReadonly = '{{ selected_item_is_submitted|yesno:"true,false" }}' === 'true';
+
+	function formatRupiah(val) {
+		if (val === null || val === undefined) return '';
+		var str = String(val).trim();
+		if (!str) return '';
+		if (str.indexOf('.') !== -1 && !/^\d{1,3}(\.\d{3})+$/.test(str)) {
+			str = str.split('.')[0];
+		} else if (str.indexOf(',') !== -1 && !/^\d{1,3}(,\d{3})+$/.test(str)) {
+			str = str.split(',')[0];
+		}
+		var clean = str.replace(/[^0-9]/g, '');
+		if (!clean) return '';
+		return clean.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+	}
+
+	var allCompetitorNames = {
+		{% for competitor in kpdm_competitor_options %}
+		"{{ competitor.pk }}": "{{ competitor|escapejs }}",
+		{% endfor %}
+	};
+
+	function renderCompetitorRow(compId, initialVal) {
+		var compName = allCompetitorNames[String(compId)] || ('Kompetitor #' + compId);
+		var formattedVal = formatRupiah(initialVal);
+		var isSubmitted = competitorPickerReadonly;
+		var disabledAttr = isSubmitted ? 'disabled' : '';
+
+		return '<div class="card mb-2 competitor-selected-card shadow-none" data-competitor-id="' + compId + '">' +
+			'<div class="card-body p-2 d-flex flex-wrap align-items-center justify-content-between">' +
+				'<div class="d-flex align-items-center mb-2 mb-md-0 mr-3" style="min-width: 200px; flex: 1;">' +
+					'<div class="bg-primary text-white rounded p-2 mr-2 d-flex align-items-center justify-content-center shadow-sm" style="width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;">' +
+						'<i class="fas fa-handshake"></i>' +
+					'</div>' +
+					'<div style="overflow: hidden;">' +
+						'<div class="font-weight-bold text-dark text-truncate" title="' + compName + '">' + compName + '</div>' +
+						'<small class="text-muted">Kompetitor Terpilih</small>' +
+					'</div>' +
+				'</div>' +
+				'<div class="d-flex align-items-center">' +
+					'<div class="input-group" style="width: 200px;">' +
+						'<input type="text" class="form-control competitor-value-input text-right font-weight-bold" placeholder="0" data-competitor-id="' + compId + '" value="' + formattedVal + '" ' + disabledAttr + '>' +
+						'<div class="input-group-append">' +
+							'<span class="input-group-text font-weight-bold">IDR</span>' +
+						'</div>' +
+					'</div>' +
+					(!isSubmitted ? '<button type="button" class="btn-remove-competitor ml-2" data-competitor-id="' + compId + '" title="Hapus kompetitor ini"><i class="fas fa-trash-alt"></i></button>' : '') +
+				'</div>' +
+			'</div>' +
+		'</div>';
+	}
+
+	function updateCompetitorUi() {
+		var count = $('#selected-competitors-list .competitor-selected-card').length;
+		$('#competitor-selected-count').text(count + ' kompetitor dipilih');
+		if (count === 0) {
+			$('#competitor-empty-state').show();
+			$('#competitor-clear-all').hide();
+		} else {
+			$('#competitor-empty-state').hide();
+			$('#competitor-clear-all').toggle(!competitorPickerReadonly);
+		}
+	}
+
+	function syncCompetitorField() {
+		var $select = $('[name="{{ selected_item_form.kompetitor.html_name }}"]');
+		var selectedValues = $('#selected-competitors-list .competitor-selected-card').map(function () {
+			return String($(this).data('competitor-id'));
+		}).get();
+
+		if (!$select.length) {
+			return;
+		}
+
+		$select.find('option').prop('selected', false);
+		selectedValues.forEach(function (value) {
+			$select.find('option[value="' + value + '"]').prop('selected', true);
+		});
+	}
+
+	function syncCompetitorValuesField() {
+		var compValues = {};
+		$('#selected-competitors-list .competitor-value-input').each(function () {
+			var compId = String($(this).data('competitor-id'));
+			var val = $(this).val() || '';
+			var cleanVal = val.replace(/[^0-9]/g, '');
+			compValues[compId] = cleanVal;
+		});
+		var jsonStr = JSON.stringify(compValues);
+		setHiddenItemField('kompetitor_values', jsonStr);
+	}
+
+	function addCompetitor(compId, val, focusInput) {
+		if (!compId) return;
+		compId = String(compId);
+		var $existing = $('#selected-competitors-list').find('.competitor-selected-card[data-competitor-id="' + compId + '"]');
+		if ($existing.length) {
+			if (focusInput) {
+				$existing.find('.competitor-value-input').focus();
+			}
+			return;
+		}
+
+		var rowHtml = renderCompetitorRow(compId, val);
+		$('#selected-competitors-list').append(rowHtml);
+		$('#competitor-picker-select option[value="' + compId + '"]').prop('disabled', true);
+		
+		updateCompetitorUi();
+		syncCompetitorField();
+		syncCompetitorValuesField();
+		syncSelectedItemFields();
+
+		if (focusInput) {
+			$('#selected-competitors-list').find('.competitor-selected-card[data-competitor-id="' + compId + '"] .competitor-value-input').focus();
+		}
+	}
+
+	function removeCompetitor(compId) {
+		compId = String(compId);
+		$('#selected-competitors-list').find('.competitor-selected-card[data-competitor-id="' + compId + '"]').remove();
+		$('#competitor-picker-select option[value="' + compId + '"]').prop('disabled', false);
+		
+		updateCompetitorUi();
+		syncCompetitorField();
+		syncCompetitorValuesField();
+		syncSelectedItemFields();
+	}
+
+	function clearAllCompetitors() {
+		$('#selected-competitors-list').empty();
+		$('#competitor-picker-select option').prop('disabled', false);
+		updateCompetitorUi();
+		syncCompetitorField();
+		syncCompetitorValuesField();
+		syncSelectedItemFields();
+	}
+
+	function initCompetitorSelect() {
+		updateCompetitorUi();
+
+		$('#competitor-picker-select').on('change', function () {
+			var compId = $(this).val();
+			if (compId) {
+				addCompetitor(compId, '', true);
+				$(this).val('');
+			}
+		});
+
+		$(document).on('click', '.btn-remove-competitor', function () {
+			var compId = $(this).data('competitor-id');
+			removeCompetitor(compId);
+		});
+
+		$('#competitor-clear-all').on('click', function () {
+			clearAllCompetitors();
+		});
+
+		$(document).on('keypress', '.competitor-value-input', function (e) {
+			if (e.which < 48 || e.which > 57) {
+				e.preventDefault();
+			}
+		}).on('input', '.competitor-value-input', function () {
+			var val = this.value.replace(/[^0-9]/g, '');
+			this.value = val.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+			syncCompetitorValuesField();
+			syncSelectedItemFields();
+		});
+
+		// Initial competitor values load
+		var rawCompValues = {};
+		try {
+			rawCompValues = JSON.parse('{{ selected_kompetitor_values_json|default:"{}"|escapejs }}');
+		} catch (e) {}
+
+		var prefix = '{{ selected_item_form.prefix|default:"" }}';
+		if (prefix && (!rawCompValues || Object.keys(rawCompValues).length === 0)) {
+			var $hiddenField = $('[name="' + prefix + '-kompetitor_values"]');
+			if ($hiddenField.length) {
+				try {
+					rawCompValues = JSON.parse($hiddenField.val() || '{}');
+				} catch (e) {}
+			}
+		}
+
+		var initialIds = [{% for cid in selected_kompetitor_ids %}"{{ cid }}",{% endfor %}];
+		if (initialIds && initialIds.length) {
+			initialIds.forEach(function (compId) {
+				var val = rawCompValues[String(compId)] || '';
+				addCompetitor(compId, val, false);
+			});
+		}
+	}
+
+	function setHiddenItemField(fieldName, value) {
+		var prefix = '{{ selected_item_form.prefix|default:"" }}';
+		if (!prefix) {
+			return;
+		}
+
+		var $field = $('[name="' + prefix + '-' + fieldName + '"]');
+		if ($field.length) {
+			if ($field.is('select[multiple]') && Array.isArray(value)) {
+				$field.find('option').prop('selected', false);
+				value.forEach(function (v) {
+					$field.find('option[value="' + v + '"]').prop('selected', true);
+				});
+			} else {
+				$field.val(value);
+			}
+		}
+	}
+
+	function syncSelectedItemFields() {
+		setHiddenItemField('plan_item', '{{ selected_plan_item.pk|default:"" }}');
+		setHiddenItemField('visit_date', ($('#visit-date-preview').val() || '') === '-' ? '' : ($('#visit-date-preview').val() || ''));
+		setHiddenItemField('visit_time', ($('#check-in-preview').val() || '') === '-' ? '' : ($('#check-in-preview').val() || ''));
+		setHiddenItemField('latitude', ($('#lat').val() || '') === '-' ? '' : ($('#lat').val() || ''));
+		setHiddenItemField('longitude', ($('#long').val() || '') === '-' ? '' : ($('#long').val() || ''));
+		setHiddenItemField('address', ($('#location-display-name').val() || '') === '-' ? '' : ($('#location-display-name').val() || ''));
+		setHiddenItemField('progress', $('#progress-preview').val() || '');
+		
+		setHiddenItemField('tender_select', $('#tender-select-field').val() || '');
+		setHiddenItemField('tender_name', $('#tender-name-field').val() || '');
+		setHiddenItemField('tender_status', $('#tender-status-field').val() || '');
+		
+		syncCompetitorValuesField();
+		
+		setHiddenItemField('activity', $('#description-preview').val() || '');
+		setHiddenItemField('meeting_place', $('#meeting-place-preview').val() || '');
+		setHiddenItemField('feedback', $('#feedback-preview').val() || '');
+		setHiddenItemField('follow_up', $('#follow-up-preview').val() || '');
+		setHiddenItemField('overridden_contact_name', $('#overridden-contact-name-preview').val() || '');
+	}
+
+	function updateLocationMap(latitude, longitude) {
+		var hasCoordinate = latitude !== '-' && longitude !== '-' && latitude !== '' && longitude !== '';
+		var mapUrl = hasCoordinate
+			? 'https://maps.google.com/maps?q=' + encodeURIComponent(latitude + ',' + longitude) + '&z=15&output=embed'
+			: 'https://maps.google.com/maps?q=0,0&z=1&output=embed';
+
+		$('#location-map').attr('src', mapUrl);
+	}
+
+	function resetLocationDetail(value) {
+		$('#location-display-name').val(value);
+		$('#location-road').val(value);
+		$('#location-neighbourhood').val(value);
+		$('#location-city').val(value);
+		$('#location-state').val(value);
+		$('#location-postcode').val(value);
+	}
+
+	function fetchLocationDetail(latitude, longitude) {
+		resetLocationDetail('Memuat detail lokasi...');
+
+		$.getJSON("{% url 'crm:kamactualvisit-location-detail' %}", {
+			lat: latitude,
+			lon: longitude
+		})
+			.done(function (data) {
+				$('#location-display-name').val(data.display_name || '-');
+				$('#location-road').val(data.road || '-');
+				$('#location-neighbourhood').val(data.neighbourhood || '-');
+				$('#location-city').val(data.city || '-');
+				$('#location-state').val(data.state || '-');
+				$('#location-postcode').val(data.postcode || '-');
+				syncSelectedItemFields();
+			})
+			.fail(function () {
+				var latFixed = typeof latitude === 'number' ? latitude.toFixed(6) : latitude;
+				var lonFixed = typeof longitude === 'number' ? longitude.toFixed(6) : longitude;
+				resetLocationDetail('Koordinat GPS (' + latFixed + ', ' + lonFixed + ')');
+				syncSelectedItemFields();
+			});
+	}
+
+	$(document).on('click', '#btn_checkin', function () {
+		if (!navigator.geolocation) {
+			Swal.fire({
+				icon: 'error',
+				title: 'GPS Tidak Didukung',
+				text: 'Perangkat ini tidak mendukung GPS.'
+			});
+			return;
+		}
+
+		var $btn = $(this);
+		$btn.prop('disabled', true)
+			.html('<span class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span> Mendapatkan lokasi...');
+
+		$('#visit-date-preview').val('Memuat...');
+		$('#check-in-preview').val('Memuat...');
+		resetLocationDetail('Menunggu koordinat...');
+		$('#checkin-error').remove();
+		$('#detail_kunjungan_container').removeClass('d-none');
+		$('#hasil-kunjungan-container').removeClass('d-none');
+		$('#button_container').removeClass('d-none');
+
+		navigator.geolocation.getCurrentPosition(
+			function (position) {
+				var latitude = position.coords.latitude;
+				var longitude = position.coords.longitude;
+				var accuracy = position.coords.accuracy;
+
+				const tanggal = new Date().toLocaleDateString('sv-SE');
+				const jam = new Date().toLocaleTimeString('sv-SE');
+
+				$('#visit-date-preview').val(tanggal);
+				$('#check-in-preview').val(jam);
+				$('#lat').val(parseFloat(latitude.toFixed(14)));
+				$('#long').val(parseFloat(longitude.toFixed(14)));
+				$('#accuracy').text(accuracy);
+				updateLocationMap(latitude, longitude);
+				fetchLocationDetail(latitude, longitude);
+				syncSelectedItemFields();
+
+				$btn.prop('disabled', true)
+					.removeClass('btn-primary')
+					.addClass('btn-success')
+					.html('<i class="fas fa-check mr-1"></i> Checked In');
+			},
+			function (error) {
+				var msg = 'Gagal mendapatkan lokasi.';
+				if (error.code === error.PERMISSION_DENIED) msg = 'Izin lokasi ditolak. Aktifkan GPS di pengaturan browser.';
+				else if (error.code === error.TIMEOUT) msg = 'Permintaan lokasi habis waktu. Coba lagi.';
+
+				$('#visit-date-preview').val('-');
+				$('#check-in-preview').val('-');
+				resetLocationDetail('-');
+				updateLocationMap('-', '-');
+				$('#detail_kunjungan_container').before(
+					'<div id="checkin-error" class="alert alert-danger alert-dismissible fade show mt-2" role="alert">' +
+					'<i class="fas fa-exclamation-triangle mr-1"></i>' + msg +
+					'<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button></div>'
+				);
+
+				$('#detail_kunjungan_container').addClass('d-none');
+				syncSelectedItemFields();
+
+				$btn.prop('disabled', false)
+					.html('Check-In');
+			},
+			{ timeout: 10000, maximumAge: 0, enableHighAccuracy: true }
+		);
+	});
+
+	$('#kam-actual-visit-form').on('submit', function () {
+		syncSelectedItemFields();
+	});
+
+	$(function () {
+		initCompetitorSelect();
+
+		$('#toggle-overridden-contact').on('change', function () {
+			if (this.checked) {
+				$('#overridden-contact-container').slideDown(200);
+			} else {
+				$('#overridden-contact-container').slideUp(200);
+				$('#overridden-contact-name-preview').val('');
+				syncSelectedItemFields();
+			}
+		});
+
+		function handleTenderSelectChange(isInit) {
+			var val = $('#tender-select-field').val();
+			if (val === '') {
+				$('#tender-details-container').hide();
+				$('.id-tender-name-group').hide();
+				
+				if (!isInit) {
+					$('#tender-name-field').val('');
+					$('#tender-value-field').val('');
+					$('#tender-status-field').val('0');
+					clearAllCompetitors();
+				}
+			} else if (val === 'new') {
+				$('#tender-details-container').show();
+				$('.id-tender-name-group').show();
+				$('.id-tender-status-group').removeClass('col-md-12').addClass('col-md-6');
+				
+				if (!isInit) {
+					$('#tender-name-field').val('');
+					$('#tender-value-field').val('');
+					$('#tender-status-field').val('0');
+					clearAllCompetitors();
+				} else {
+					var curVal = $('#tender-value-field').val();
+					if (curVal) {
+						$('#tender-value-field').val(formatRupiah(curVal));
+					}
+				}
+			} else {
+				$('#tender-details-container').show();
+				$('.id-tender-name-group').hide();
+				$('.id-tender-status-group').removeClass('col-md-6').addClass('col-md-12');
+				
+				// Populate values from options
+				var $opt = $('#tender-select-field option:selected');
+				var tVal = String($opt.data('value') || '');
+				var tStatus = String($opt.data('status') || '0');
+				var competitorIdsStr = String($opt.data('kompetitor-ids') || '');
+				var competitorIds = competitorIdsStr ? competitorIdsStr.split(',') : [];
+				var rawValues = $opt.data('kompetitor-values');
+				var competitorValues = {};
+				if (typeof rawValues === 'object' && rawValues !== null) {
+					competitorValues = rawValues;
+				} else if (typeof rawValues === 'string') {
+					try {
+						competitorValues = JSON.parse(rawValues);
+					} catch (e) {}
+				}
+				
+				$('#tender-value-field').val(formatRupiah(tVal));
+				$('#tender-status-field').val(tStatus);
+				
+				if (!isInit) {
+					clearAllCompetitors();
+					competitorIds.forEach(function (compId) {
+						compId = String(compId).trim();
+						if (compId) {
+							var compVal = competitorValues[compId] || '';
+							addCompetitor(compId, compVal, false);
+						}
+					});
+				}
+			}
+			syncSelectedItemFields();
+		}
+
+		$('#tender-select-field').on('change', function () {
+			handleTenderSelectChange(false);
+		});
+
+		$('#tender-value-field').on('keypress', function (e) {
+			if (e.which < 48 || e.which > 57) {
+				e.preventDefault();
+			}
+		}).on('input change keyup', function () {
+			var formatted = formatRupiah(this.value);
+			if (this.value !== formatted) {
+				this.value = formatted;
+			}
+		});
+
+		var initialTender = $('#tender-value-field').val();
+		if (initialTender) {
+			$('#tender-value-field').val(formatRupiah(initialTender));
+		}
+
+		// Trigger logic on load for selected option
+		handleTenderSelectChange(true);
+
+		if ('{{ selected_actual_item.pk|default:"" }}') {
+			$('#detail_kunjungan_container').removeClass('d-none');
+		}
+		if ('{{ selected_actual_item.pk|default:"" }}') {
+			$('#hasil-kunjungan-container').removeClass('d-none');
+			$('#button_container').removeClass('d-none');
+		}
+		if ('{{ selected_plan_item.pk|default:"" }}' || '{{ selected_actual_item.pk|default:"" }}') {
+			updateLocationMap($('#lat').val(), $('#long').val());
+			syncSelectedItemFields();
+		}
+
+		if ('{{ selected_actual_item.visit_date|date:"Y-m-d"|default:"" }}') {
+			$('#btn_checkin')
+				.prop('disabled', true)
+				.removeClass('btn-primary')
+				.addClass('btn-success')
+				.html('<i class="fas fa-check mr-1"></i> Checked In');
+		}
+	});
+</script>
+{% endif %} {% endblock %}

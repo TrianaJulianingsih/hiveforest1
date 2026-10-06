@@ -1,0 +1,81 @@
+from django.urls import path
+
+from apps.bom.views.best_estimate_views import (
+    BestEstimateListView,
+    BestEstimateCreateView,
+    BestEstimateUpdateView,
+    BestEstimateWorksheetDataAjaxView,
+    BestEstimateWorksheetPreviewAjaxView,
+    BestEstimateSaveDraftAjaxView,
+    BestEstimateSubmitAjaxView,
+    BestEstimateApproveAjaxView,
+    BestEstimateRejectAjaxView,
+    BestEstimateRMListView,
+    BestEstimateRMDashboardDataAjaxView,
+    BestEstimateRMExportExcelView,
+)
+
+app_name = "best_estimate"
+
+urlpatterns = [
+    path(
+        "",
+        BestEstimateListView.as_view(),
+        name="best_estimate_list",
+    ),
+    path(
+        "rm-view/",
+        BestEstimateRMListView.as_view(),
+        name="best_estimate_rm_list",
+    ),
+    path(
+        "rm-dashboard/data/",
+        BestEstimateRMDashboardDataAjaxView.as_view(),
+        name="best_estimate_rm_dashboard_data_ajax",
+    ),
+    path(
+        "rm-dashboard/export/",
+        BestEstimateRMExportExcelView.as_view(),
+        name="best_estimate_rm_export_excel",
+    ),
+    path(
+        "create/",
+        BestEstimateCreateView.as_view(),
+        name="best_estimate_create",
+    ),
+    path(
+        "<int:pk>/edit/",
+        BestEstimateUpdateView.as_view(),
+        name="best_estimate_edit",
+    ),
+    path(
+        "worksheet/data/",
+        BestEstimateWorksheetDataAjaxView.as_view(),
+        name="best_estimate_worksheet_data_ajax",
+    ),
+    path(
+        "worksheet/preview/",
+        BestEstimateWorksheetPreviewAjaxView.as_view(),
+        name="best_estimate_worksheet_preview_ajax",
+    ),
+    path(
+        "<int:pk>/save-draft/",
+        BestEstimateSaveDraftAjaxView.as_view(),
+        name="best_estimate_save_draft_ajax",
+    ),
+    path(
+        "<int:pk>/submit/",
+        BestEstimateSubmitAjaxView.as_view(),
+        name="best_estimate_submit_ajax",
+    ),
+    path(
+        "<int:pk>/approve/",
+        BestEstimateApproveAjaxView.as_view(),
+        name="best_estimate_approve_ajax",
+    ),
+    path(
+        "<int:pk>/reject/",
+        BestEstimateRejectAjaxView.as_view(),
+        name="best_estimate_reject_ajax",
+    ),
+]

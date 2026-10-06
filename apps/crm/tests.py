@@ -1,7 +1,7 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
-from apps.base.models.people import Person
+from apps.base.models.people_models import Person
 from apps.crm.models.hcps_models import Doctor
 from apps.crm.models.hospital_models import Hospital
 from apps.sales.models.customer_models import Customer
@@ -52,7 +52,7 @@ class CRMModelTests(TestCase):
         self.assertEqual(hospital.code, f"HOSP02-North Hospital-{customer.id}")
 
     def test_model_crud_logging(self):
-        from apps.base.models.system_log import SystemLog, LogAction
+        from apps.base.models.system_log_models import SystemLog, LogAction
         
         SystemLog.objects.all().delete()
         
@@ -94,7 +94,7 @@ class CRMViewTests(TestCase):
             self.assertEqual(response.status_code, 302) # Redirect to login page
 
     def test_dashboard_views_accessible_when_logged_in(self):
-        from apps.base.models.system_log import SystemLog, LogAction
+        from apps.base.models.system_log_models import SystemLog, LogAction
         self.client.force_login(self.user)
         views = ['crm:dash_hospital', 'crm:dash_doctor', 'crm:dash_kamactivity']
         for view in views:

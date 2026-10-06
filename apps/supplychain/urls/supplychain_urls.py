@@ -21,6 +21,15 @@ from apps.supplychain.views.branch_views import (
     BranchListView,
     BranchUpdateView,
 )
+from apps.supplychain.views.purchase_order_views import (
+    PurchaseOrderListView,
+    PurchaseOrderDetailView,
+    PurchaseOrderCreateView,
+    PurchaseOrderUpdateView,
+    PurchaseOrderDeleteView,
+    PurchaseOrderImportView,
+    PurchaseOrderTemplateView,
+)
 
 app_name = "supplychain"
 
@@ -52,4 +61,12 @@ urlpatterns = [
         BranchDeleteView.as_view(),
         name="branch_delete",
     ),
+    # Purchase Order Master URLs
+    path("purchase-orders/", PurchaseOrderListView.as_view(), name="purchase_order_list"),
+    path("purchase-orders/add/", PurchaseOrderCreateView.as_view(), name="purchase_order_add"),
+    path("purchase-orders/import/", PurchaseOrderImportView.as_view(), name="purchase_order_import"),
+    path("purchase-orders/template/", PurchaseOrderTemplateView.as_view(), name="purchase_order_template"),
+    path("purchase-orders/<int:pk>/", PurchaseOrderDetailView.as_view(), name="purchase_order_detail"),
+    path("purchase-orders/<int:pk>/edit/", PurchaseOrderUpdateView.as_view(), name="purchase_order_edit"),
+    path("purchase-orders/<int:pk>/delete/", PurchaseOrderDeleteView.as_view(), name="purchase_order_delete"),
 ]
