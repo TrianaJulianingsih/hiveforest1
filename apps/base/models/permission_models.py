@@ -183,6 +183,30 @@ class Role(GenericAbstract):
         return self.name
 
 
+class DataPermission(GenericAbstract):
+    """Role > Data Access: which business units and products a role's users see, applied app-wide
+    (apps/base/utils/data_scope_filter.py). Same state model as SCMPermission."""
+    role = models.ForeignKey('base.Role', on_delete=models.CASCADE, related_name="data_permissions", verbose_name="Role")
+    business_state = models.CharField(max_length=10, choices=PermissionState.choices, default=PermissionState.NOT_SET, verbose_name="Business State")
+    business = models.ManyToManyField('humancapital.Business', blank=True, verbose_name="Business")
+    # A ticked group/subgroup covers everything under it, including products added later.
+    product_state = models.CharField(max_length=10, choices=PermissionState.choices, default=PermissionState.NOT_SET, verbose_name="Product State")
+    product_group = models.ManyToManyField('sales.ProductGroup', blank=True, verbose_name="Product Group")
+    product_subgroup = models.ManyToManyField('sales.ProductSubgroup', blank=True, verbose_name="Product Subgroup")
+    product = models.ManyToManyField('sales.Product', blank=True, verbose_name="Product")
+
+    def __str__(self):
+        return f"Role: {self.role}, Business: {self.business_state}, Product: {self.product_state}"
+
+    class Meta:
+        verbose_name = "Data Permission"
+        verbose_name_plural = "Data Permissions"
+        permissions = [
+            ("soft_delete", "Can delete items"),
+            ("soft_restore", "Can restore deleted items"),
+        ]
+
+
 class GroupProfile(models.Model):
     """Extends Django's built-in auth Group with the fields the Console
     Access Group screen needs (department, status, last-updated tracking)

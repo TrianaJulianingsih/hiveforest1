@@ -633,8 +633,8 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' %}">
-                <a href="#" class="nav-link {% active_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' %}">
+              <li class="nav-item {% menu_open_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' 'qad_sync' %}">
+                <a href="#" class="nav-link {% active_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' 'qad_sync' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Manufacturing<i class="right fas fa-angle-left"></i>
                   </p>
@@ -651,6 +651,9 @@
                   </li>
                   <li class="nav-item">
                     <a href="{% url 'admin:supplychain_stockstatus_changelist' %}" class="nav-link {% active_admin 'supplychain/stockstatus' %}"><i class="nav-icon fas fa-caret-right"></i><p>Stock Statuses</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'supplychain:qad_sync' %}" class="nav-link {% active_admin 'qad_sync' %}"><i class="nav-icon fas fa-caret-right"></i><p>QAD SCM Sync Monitor</p></a>
                   </li>
                 </ul>
               </li>

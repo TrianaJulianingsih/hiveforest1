@@ -10,25 +10,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        # 0026-0028 rename this table back and forth at the raw-SQL level
-        # without ever updating Django's migration state, so by here the
-        # state still expects the model's original db_table
-        # ('bas_rekap_kunjungan_by_dokter') while the actual table may have
-        # ended up renamed to the Django-default name
-        # ('crm_doctorvisitrecap') depending on history. Drop whichever one
-        # actually exists instead of trusting the stale state.
-        migrations.SeparateDatabaseAndState(
-            state_operations=[
-                migrations.DeleteModel(name='DoctorVisitRecap'),
-            ],
-            database_operations=[
-                migrations.RunSQL(
-                    sql=(
-                        "DROP TABLE IF EXISTS bas_rekap_kunjungan_by_dokter CASCADE; "
-                        "DROP TABLE IF EXISTS crm_doctorvisitrecap CASCADE;"
-                    ),
-                    reverse_sql=migrations.RunSQL.noop,
-                ),
-            ],
+        migrations.DeleteModel(
+            name='DoctorVisitRecap',
         ),
     ]

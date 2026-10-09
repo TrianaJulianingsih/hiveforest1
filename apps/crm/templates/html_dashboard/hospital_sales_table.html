@@ -61,39 +61,39 @@
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center shadow-[0_1px_0_0_#dcdcfa]">
-            <a href="{% querystring sort=overview.sort_next_field.qty dir=overview.sort_next_dirval.qty page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              {{  t.col_quantity|default:'QTY'  }}
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'qty' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'qty' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'qty' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.qty dir=overview.sort_next_dirval.qty page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">{{  t.col_quantity|default:'QTY'  }}</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'qty' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'qty' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'qty' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center border-l border-[#d8dbe3] shadow-[0_1px_0_0_#dcdcfa]">
-            <a href="{% querystring sort=overview.sort_next_field.gross dir=overview.sort_next_dirval.gross page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              {{  t.col_gross_value|default:'GROSS VALUE'  }}
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'gross' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'gross' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'gross' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.gross dir=overview.sort_next_dirval.gross page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">{{  t.col_gross_value|default:'GROSS VALUE'  }}</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'gross' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'gross' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'gross' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center border-l border-[#d8dbe3] shadow-[0_1px_0_0_#dcdcfa]">
-            <a href="{% querystring sort=overview.sort_next_field.disc dir=overview.sort_next_dirval.disc page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              {{  t.col_discount_value|default:'DISCOUNT'  }}
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'disc' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'disc' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'disc' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.disc dir=overview.sort_next_dirval.disc page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">{{  t.col_discount_value|default:'DISCOUNT'  }}</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'disc' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'disc' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'disc' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center border-l border-[#d8dbe3] shadow-[0_1px_0_0_#dcdcfa]">
-            <a href="{% querystring sort=overview.sort_next_field.disc_rate dir=overview.sort_next_dirval.disc_rate page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              %
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'disc_rate' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'disc_rate' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'disc_rate' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.disc_rate dir=overview.sort_next_dirval.disc_rate page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">%</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'disc_rate' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'disc_rate' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'disc_rate' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center border-l border-[#d8dbe3] shadow-[0_1px_0_0_#dcdcfa]">
-            <a href="{% querystring sort=overview.sort_next_field.net dir=overview.sort_next_dirval.net page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              {{  t.col_net_value|default:'NET VALUE'  }}
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'net' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'net' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'net' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.net dir=overview.sort_next_dirval.net page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">{{  t.col_net_value|default:'NET VALUE'  }}</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'net' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'net' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'net' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
           <th class="sticky top-0 z-10 bg-[#F2F2FD] min-h-9 px-1 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center border-l border-[#d8dbe3] shadow-[0_1px_0_0_#dcdcfa] rounded-tr-lg">
-            <a href="{% querystring sort=overview.sort_next_field.hjp dir=overview.sort_next_dirval.hjp page=1 %}" class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
-              {{  t.col_hjp_value|default:'HJP VALUE'  }}
-              <span class="text-sm leading-none {% if overview.sort_field_active == 'hjp' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'hjp' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'hjp' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
+            <a href="{% querystring sort=overview.sort_next_field.hjp dir=overview.sort_next_dirval.hjp page=1 %}" class="flex w-full min-w-0 items-center justify-center gap-1 px-1 py-1 rounded text-[#4B51D6] hover:bg-[#e9e9fb] hover:text-[#4B51D6]">
+              <span class="min-w-0 whitespace-normal break-words">{{  t.col_hjp_value|default:'HJP VALUE'  }}</span>
+              <span class="text-sm leading-none shrink-0 {% if overview.sort_field_active == 'hjp' %}text-[#4B51D6]{% else %}text-[#a7abb5]{% endif %}">{% if overview.sort_field_active == 'hjp' and overview.sort_dir_active == 'asc' %}&#8593;{% elif overview.sort_field_active == 'hjp' and overview.sort_dir_active == 'desc' %}&#8595;{% else %}&#8597;{% endif %}</span>
             </a>
           </th>
         </tr>

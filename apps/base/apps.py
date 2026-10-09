@@ -43,3 +43,7 @@ class BaseConfig(AppConfig):
                     cursor.execute("CREATE SCHEMA IF NOT EXISTS analytics;")
         connection_created.connect(create_test_schemas)
 
+        # Role > Data Access: limit business/product data to the user's role scopes, app-wide
+        from apps.base.utils.data_scope_filter import install as install_data_scope
+        install_data_scope()
+

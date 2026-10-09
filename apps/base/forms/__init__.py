@@ -3,7 +3,6 @@ from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.utils.translation import gettext_lazy as _
 from apps.base.models.password_policy_models import get_translated_message
 from django.utils.html import format_html, format_html_join
-from django.utils.safestring import mark_safe
 
 
 def build_password_policy_requirements(policy):
@@ -123,7 +122,7 @@ def build_password_policy_help_text(policy):
         "<ul style='margin: 4px 0 0 18px; padding: 0;'>{}</ul>"
         "</div>",
         _("Password requirements:"),
-        mark_safe(list_items),
+        format_html(list_items),
     )
 
 

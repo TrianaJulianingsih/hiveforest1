@@ -11,11 +11,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        # Rename tabel lama ke tabel baru. IF EXISTS guards a truly fresh
-        # database, where the legacy users_forcepasswordstatus table (from
-        # before this app was renamed) never existed in the first place.
+        # Rename tabel lama ke tabel baru
         migrations.RunSQL(
-            sql="ALTER TABLE IF EXISTS users_forcepasswordstatus RENAME TO base_forcepasswordstatus;",
-            reverse_sql="ALTER TABLE IF EXISTS base_forcepasswordstatus RENAME TO users_forcepasswordstatus;",
+            sql="ALTER TABLE users_forcepasswordstatus RENAME TO base_forcepasswordstatus;",
+            reverse_sql="ALTER TABLE base_forcepasswordstatus RENAME TO users_forcepasswordstatus;",
         ),
     ]

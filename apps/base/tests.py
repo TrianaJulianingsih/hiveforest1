@@ -692,3 +692,246 @@ class ConsoleAccessTests(TestCase):
         response = self.client.post(reverse("user_delete", args=[self.member.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(pk=self.member.pk).exists())
+
+
+class ConsoleUserRolesColumnTests(TestCase):
+    """Users list Roles column shows effective roles: direct first, then those inherited from work groups."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.base.views.user_console_views import UserAjax
+        self.effective_roles = UserAjax.effective_roles
+        self.user = User.objects.create_user(username="roleuser")
+        self.direct = Role.objects.create(name="Zeta Direct", code="RZ1")
+        self.shared = Role.objects.create(name="Alpha Shared", code="RA1")
+        self.inherited = Role.objects.create(name="Beta Inherited", code="RB1")
+        self.group = Group.objects.create(name="Sales Team")
+        self.group.role.set([self.shared, self.inherited])
+        self.user.role.set([self.direct, self.shared])
+        self.user.groups.add(self.group)
+
+    def test_direct_roles_first_then_inherited_with_group(self):
+        roles = self.effective_roles(self.user)
+        self.assertEqual([r["name"] for r in roles], ["Alpha Shared", "Zeta Direct", "Beta Inherited"])
+        self.assertEqual([r["direct"] for r in roles], [True, True, False])
+        self.assertEqual(roles[2]["via"], ["Sales Team"])
+
+    def test_role_from_both_places_shows_once_as_direct(self):
+        shared = [r for r in self.effective_roles(self.user) if r["name"] == "Alpha Shared"]
+        self.assertEqual(len(shared), 1)
+        self.assertTrue(shared[0]["direct"])
+        self.assertEqual(shared[0]["via"], ["Sales Team"])
+
+    def test_deleted_roles_are_ignored(self):
+        self.inherited.deleted = True
+        self.inherited.save()
+        from apps.base.views.user_console_views import UserAjax
+        user = UserAjax().get_queryset().get(pk=self.user.pk)
+        self.assertNotIn("Beta Inherited", [r["name"] for r in UserAjax.effective_roles(user)])
+
+    def test_sort_count_matches_effective_roles(self):
+        from apps.base.views.user_console_views import UserAjax
+        self.assertEqual(UserAjax().get_queryset().get(pk=self.user.pk).role_count, 3)
+        self.assertEqual(UserAjax().get_queryset().get(pk=User.objects.create_user(username="norole").pk).role_count, 0)
+
+
+# ═══════════════════════════════════════════════════════════
+# Role > Data Access: per-role data scopes (Business / Product)
+# ═══════════════════════════════════════════════════════════
+import csv
+import io
+
+from django.core.cache import cache
+from django.http import QueryDict
+from apps.base.models import DataPermission
+from apps.base.utils.data_scope_filter import acting_as, resolve_scope
+from apps.base.utils.data_scope_utils import UNSET, role_business_scope, role_scope_summary, role_scopes, save_role_scopes
+from apps.humancapital.models.business_models import Business
+from apps.sales.models.product_models import Product, ProductGroup, ProductSubgroup
+from apps.sales.models.sales_models import SellingOut
+from apps.sales.utils.business_scope_utils import get_allowed_business_ids
+from apps.supplychain.models.distributions_models import DistributorItem
+
+
+@override_settings(SYSTEM_LOG_SYNC=True)
+class AccessDataScopeTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.cibg = Business.objects.create(code="CIBG", name="CIBG")
+        self.tmbg = Business.objects.create(code="TMBG", name="TMBG")
+        self.g_c = ProductGroup.objects.create(name="Cardio", code="GC", business=self.cibg)
+        self.s_c = ProductSubgroup.objects.create(name="Cardio Tabs", code="SC", group=self.g_c, business=self.cibg)
+        self.p_c1 = Product.objects.create(name="Cardio A", code="PC1", subgroup=self.s_c, business=self.cibg)
+        self.p_c2 = Product.objects.create(name="Cardio B", code="PC2", subgroup=self.s_c, business=self.cibg)
+        self.g_t = ProductGroup.objects.create(name="Infusion", code="GT", business=self.tmbg)
+        self.s_t = ProductSubgroup.objects.create(name="Infusion Bags", code="ST", group=self.g_t, business=self.tmbg)
+        self.p_t = Product.objects.create(name="Infusion A", code="PT", subgroup=self.s_t, business=self.tmbg)
+        self.p_none = Product.objects.create(name="Unassigned", code="PN")
+        self.role = Role.objects.create(name="CIBG Sales", code="RQA1")
+        self.user = User.objects.create_user(username="scopeuser")
+        self.group = Group.objects.create(name="Scope Team")
+        self.group.role.add(self.role)
+        self.user.groups.add(self.group)  # role reaches the user through a work group
+
+    def post(self, **fields):
+        data = QueryDict(mutable=True)
+        for key, value in fields.items():
+            data.setlist(key, [str(v) for v in value] if isinstance(value, list) else [str(value)])
+        return data
+
+    def visible(self, model, user=None):
+        with acting_as(user or self.user):
+            return set(model.objects.values_list("pk", flat=True))
+
+    def login_admin(self):
+        admin = User.objects.create_superuser(username="scopeadmin", password="x" * 12, email="a@example.com")
+        ForcePasswordStatus.objects.filter(user=admin).update(must_change_password=False)
+        self.client.force_login(admin)
+
+    # --- business scope ---
+    def test_no_scope_on_any_role_keeps_hr_behaviour_and_filters_nothing(self):
+        self.assertIs(role_business_scope(self.user), UNSET)
+        self.assertEqual(self.visible(Product), set(Product.objects.values_list("pk", flat=True)))
+
+    def test_only_selected_business_limits_user_through_group_role(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow", scope_business=[self.cibg.pk]))
+        self.assertEqual(role_business_scope(self.user), {self.cibg.pk})
+        self.assertEqual(get_allowed_business_ids(self.user), {str(self.cibg.pk)})
+
+    def test_all_and_none_states(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow_all"))
+        self.assertEqual(get_allowed_business_ids(self.user), {str(self.cibg.pk), str(self.tmbg.pk)})
+        save_role_scopes(self.role, self.post(scope_business_state="deny_all"))
+        self.assertEqual(get_allowed_business_ids(self.user), set())
+
+    def test_business_scope_applies_to_products_everywhere(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow", scope_business=[self.cibg.pk]))
+        self.assertEqual(self.visible(Business), {self.cibg.pk})
+        self.assertEqual(self.visible(ProductGroup), {self.g_c.pk})
+        self.assertEqual(self.visible(Product), {self.p_c1.pk, self.p_c2.pk, self.p_none.pk})  # no business = unattributed
+
+    # --- product scope ---
+    def test_ticked_group_covers_products_added_later(self):
+        save_role_scopes(self.role, self.post(scope_product_state="allow", scope_product_group=[self.g_c.pk]))
+        p_new = Product.objects.create(name="Cardio C", code="PC3", subgroup=self.s_c, business=self.cibg)
+        self.assertEqual(self.visible(Product), {self.p_c1.pk, self.p_c2.pk, p_new.pk})
+
+    def test_single_product_keeps_its_parents_visible(self):
+        save_role_scopes(self.role, self.post(scope_product_state="allow", scope_product=[self.p_c1.pk]))
+        self.assertEqual(self.visible(Product), {self.p_c1.pk})
+        self.assertEqual(self.visible(ProductSubgroup), {self.s_c.pk})
+        self.assertEqual(self.visible(ProductGroup), {self.g_c.pk})
+        self.assertEqual(self.visible(Business), {self.cibg.pk, self.tmbg.pk})  # business itself not limited
+
+    def test_linked_tables_follow_the_scope(self):
+        item_c = DistributorItem.objects.create(name="Item C", code="IC", product=self.p_c1)
+        item_t = DistributorItem.objects.create(name="Item T", code="IT", product=self.p_t)
+        item_free = DistributorItem.objects.create(name="Item free", code="IF")
+        sale_c = SellingOut.objects.create(invoice_date="2026-10-01", item=item_c)
+        SellingOut.objects.create(invoice_date="2026-10-01", item=item_t)
+        save_role_scopes(self.role, self.post(scope_product_state="allow", scope_product=[self.p_c1.pk]))
+        self.assertEqual(self.visible(DistributorItem), {item_c.pk, item_free.pk})
+        self.assertEqual(self.visible(SellingOut), {sale_c.pk})  # one link further: SellingOut > item > product
+
+    def test_superuser_and_code_outside_requests_are_not_filtered(self):
+        save_role_scopes(self.role, self.post(scope_product_state="deny_all"))
+        everything = set(Product.objects.values_list("pk", flat=True))
+        self.assertEqual(self.visible(Product), set())
+        admin = User.objects.create_superuser(username="root2", password="x" * 12, email="r@example.com")
+        self.assertEqual(self.visible(Product, admin), everything)
+        self.assertEqual(set(Product.objects.values_list("pk", flat=True)), everything)
+
+    def test_scope_is_resolved_in_five_queries(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow", scope_business=[self.cibg.pk],
+                                              scope_product_state="allow", scope_product_group=[self.g_c.pk]))
+        with self.assertNumQueries(5):  # roles' scopes, business ids, then product / subgroup / group ids
+            scope = resolve_scope(self.user)
+        self.assertEqual(scope.product_ids, {self.p_c1.pk, self.p_c2.pk})
+
+    def test_scope_follows_the_request_user(self):
+        middleware = settings.MIDDLEWARE
+        self.assertLess(middleware.index("django.contrib.auth.middleware.AuthenticationMiddleware"),
+                        middleware.index("django_currentuser.middleware.ThreadLocalUserMiddleware"))
+        self.assertEqual(type(Product.objects).__module__, "django.db.models.manager")  # no migration drift
+
+    # --- saving / form ---
+    def test_save_keeps_the_highest_ticked_level(self):
+        save_role_scopes(self.role, self.post(
+            scope_product_state="allow", scope_product_group=[self.g_c.pk], scope_product_subgroup=[self.s_c.pk],
+            scope_product=[self.p_c1.pk, self.p_c2.pk, self.p_t.pk]))
+        perm = DataPermission.objects.get(role=self.role)
+        self.assertEqual(list(perm.product_group.all()), [self.g_c])
+        self.assertFalse(perm.product_subgroup.exists())
+        self.assertEqual(list(perm.product.all()), [self.p_t])
+
+    def test_unknown_ids_and_bad_states_are_ignored(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow", scope_business=["999999", "abc"],
+                                              scope_product_state="deny"))
+        perm = DataPermission.objects.get(role=self.role)
+        self.assertEqual((perm.business_state, perm.business.count(), perm.product_state), ("allow", 0, "not_set"))
+
+    def test_selections_are_dropped_unless_only_selected(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow_all", scope_business=[self.cibg.pk]))
+        self.assertFalse(DataPermission.objects.get(role=self.role).business.exists())
+
+    def test_a_set_scope_cannot_go_back_to_not_set(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow_all"))
+        save_role_scopes(self.role, self.post(scope_business_state="not_set", scope_product_state="not_set"))
+        perm = DataPermission.objects.get(role=self.role)
+        self.assertEqual((perm.business_state, perm.product_state), ("allow_all", "not_set"))
+        locked = {s["key"]: s["locked"] for s in role_scopes(self.role)}
+        self.assertEqual(locked, {"business": True, "product": False})
+        self.login_admin()
+        response = self.client.get(reverse("role_edit", args=[self.role.pk]))
+        self.assertNotContains(response, 'name="scope_business_state" value="not_set"')
+        self.assertContains(response, 'name="scope_product_state" value="not_set"')
+
+    def test_form_tree_ticks_everything_under_a_ticked_group(self):
+        save_role_scopes(self.role, self.post(scope_product_state="allow", scope_product_group=[self.g_c.pk]))
+        product = next(s for s in role_scopes(self.role) if s["key"] == "product")
+        group = next(g for g in product["tree"] if g["id"] == self.g_c.pk)
+        self.assertTrue(group["checked"])
+        self.assertTrue(all(p["checked"] for sg in group["subgroups"] for p in sg["products"]))
+        self.assertIn(self.p_none.pk, [p["id"] for p in product["loose"]])
+
+    def test_role_form_saves_and_logs_data_scope(self):
+        self.login_admin()
+        response = self.client.post(reverse("role_edit", args=[self.role.pk]), {
+            "name": "CIBG Sales", "initial": "CIBGS", "shortname": "CIBG S", "status": "1", "group": [self.group.pk],
+            "scope_business_state": "allow", "scope_business": [self.cibg.pk],
+            "scope_product_state": "allow", "scope_product_subgroup": [self.s_c.pk],
+        })
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context.get("role_form").errors)
+        self.assertEqual(role_business_scope(self.user), {self.cibg.pk})
+        log = SystemLog.objects.filter(module="BASE", feature="Roles", action=LogAction.UPDATE).latest("pk")
+        self.assertEqual(log.new_data["data_scopes"]["business"], {"state": "allow", "ids": [self.cibg.pk]})
+        self.assertEqual(log.new_data["data_scopes"]["product"]["product_subgroup"], [self.s_c.pk])
+
+    def test_role_form_renders_the_product_tree(self):
+        self.login_admin()
+        response = self.client.get(reverse("role_edit", args=[self.role.pk]))
+        self.assertContains(response, 'name="scope_product_group" value="%d"' % self.g_c.pk)
+        self.assertContains(response, 'name="scope_product" value="%d"' % self.p_none.pk)
+
+    # --- role detail / export ---
+    def test_role_detail_shows_set_scopes_only(self):
+        save_role_scopes(self.role, self.post(scope_business_state="allow", scope_business=[self.cibg.pk]))
+        self.assertEqual([(s["key"], s["state"], s["items"]) for s in role_scope_summary(self.role)],
+                         [("business", "allow", [{"text": "CIBG", "kind": ""}])])
+        self.login_admin()
+        response = self.client.get(reverse("role_detail", args=[self.role.pk]))
+        self.assertContains(response, 'data-scope="business"')
+        self.assertNotContains(response, 'data-scope="product"')
+
+    def test_role_detail_without_scopes_shows_empty_note(self):
+        self.assertEqual(role_scope_summary(self.role), [])
+        self.login_admin()
+        self.assertContains(self.client.get(reverse("role_detail", args=[self.role.pk])), 'class="ud-scope-none"')
+
+    def test_user_export_lists_roles_via_group_separately(self):
+        self.login_admin()
+        rows = list(csv.reader(io.StringIO(self.client.get(reverse("user_export"), {"fmt": "csv"}).content.decode("utf-8-sig"))))
+        row = dict(zip(rows[0], next(r for r in rows[1:] if r[1] == "scopeuser")))
+        self.assertEqual(row["Roles"], "")  # direct only, so the file stays re-importable
+        self.assertEqual(row["Roles via Group"], "CIBG Sales (Scope Team)")

@@ -5,14 +5,14 @@
         <div class="console-brand">
             <div class="console-logo"><i class="fas fa-shield-alt"></i></div>
             <div>
-                <h1>{% trans "Console Access" %}</h1>
+                <h1>{% trans "Access Console" %}</h1>
                 <p>{% trans "Role and Identity Management" %}</p>
             </div>
         </div>
         <nav class="console-tabs">
             <a href="{% url 'user_list' %}" class="console-tab {% if active_console_tab == 'user' %}active{% endif %}">{% trans "User" %}</a>
-            <a href="{% url 'role_list' %}" class="console-tab {% if active_console_tab == 'role' %}active{% endif %}">{% trans "Role" %}</a>
             <a href="{% url 'group_list' %}" class="console-tab {% if active_console_tab == 'group' %}active{% endif %}">{% trans "Group" %}</a>
+            <a href="{% url 'role_list' %}" class="console-tab {% if active_console_tab == 'role' %}active{% endif %}">{% trans "Role" %}</a>
             <a href="{% url 'access_matrix' %}" class="console-tab {% if active_console_tab == 'access' %}active{% endif %}">{% trans "Access" %}</a>
         </nav>
     </div>

@@ -19,6 +19,23 @@ $(document).ready(function () {
         return `<a href="${buildUserUrl(`${rowId}/#${kind}`)}" class="hf-member-link flex flex-wrap gap-1.5" title="${title}">${chips}${extra}</a>`;
     };
 
+    // Effective roles: direct ones as solid chips, inherited ones outlined with the group they come from.
+    const renderRoles = (roles, total, rowId) => {
+        if (!roles || !roles.length) {
+            return '<span class="text-xs text-[#7A7E84]">—</span>';
+        }
+        const chips = roles.map(r => {
+            if (r.direct) {
+                const tip = r.via.length ? hfT('Assigned directly, also via {groups}', { groups: r.via.join(', ') }) : hfT('Assigned directly');
+                return `<span class="hf-role-chip" title="${esc(tip)}">${esc(r.name)}</span>`;
+            }
+            const via = r.via.length > 1 ? hfT('via {group} +{n}', { group: r.via[0], n: r.via.length - 1 }) : hfT('via {group}', { group: r.via[0] });
+            return `<span class="hf-role-chip is-inherited" title="${esc(hfT('Via work group: {groups}', { groups: r.via.join(', ') }))}">${esc(r.name)}<span class="hf-role-via">${esc(via)}</span></span>`;
+        }).join('');
+        const extra = total > roles.length ? `<span class="hf-more-btn">${hfT('+{n} more', { n: total - roles.length })}</span>` : '';
+        return `<a href="${buildUserUrl(`${rowId}/#roles`)}" class="hf-member-link flex flex-wrap gap-1.5">${chips}${extra}</a>`;
+    };
+
     let neverLoggedIn = false;
     let table = $('#user_table').DataTable({
         paging: true,
@@ -63,8 +80,8 @@ $(document).ready(function () {
             {
                 data: 'roles',
                 name: 'roles',
-                orderable: false,
-                render: function (data, type, row) { return renderTags(data, row.role_total, 'roles', row.id); }
+                orderable: true,
+                render: function (data, type, row) { return renderRoles(data, row.role_total, row.id); }
             },
             {
                 data: 'status',

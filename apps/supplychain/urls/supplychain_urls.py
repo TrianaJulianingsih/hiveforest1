@@ -15,6 +15,7 @@ from apps.supplychain.views.dash_dist_views import (
 )
 from apps.supplychain.views.matching_orders_views import matching_orders
 from apps.supplychain.views.sync_views import sync_stocks, import_stftp
+from apps.supplychain.views.qad_sync_views import qad_sync, qad_sync_data
 from apps.supplychain.views.branch_views import (
     BranchCreateView,
     BranchDeleteView,
@@ -36,6 +37,8 @@ app_name = "supplychain"
 urlpatterns = [
     path("sync/stocks", sync_stocks, name="sync_stocks"),
     path("import/stftp", import_stftp, name="import_stftp"),
+    path("manufacturing/qad-sync/", qad_sync, name="qad_sync"),
+    path("manufacturing/qad-sync/data/", qad_sync_data, name="qad_sync_data"),
     path("matching-orders/", matching_orders, name="matching_orders"),
     path("orders/", order_list, name="order_list"),
     path("orders/add/", order_add, name="order_add"),

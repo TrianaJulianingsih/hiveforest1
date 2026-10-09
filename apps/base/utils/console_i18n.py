@@ -52,3 +52,30 @@ def js_strings():
     defaults = dict(TranslationKey.objects.filter(module__code=MODULE_CODE).values_list("key", "default_value"))
     return json.dumps({defaults[k]: v for k, v in translated.items() if k in defaults and v and v != defaults[k]},
                       ensure_ascii=False)
+
+
+def seed_phrases(apps, entries):
+    """Data-migration helper: add (English, Indonesian) pairs to the Console Access module; existing values are kept."""
+    from apps.base.utils.translation_utils import clear_translation_cache
+
+    TranslationModule = apps.get_model("base", "TranslationModule")
+    TranslationKey = apps.get_model("base", "TranslationKey")
+    Translation = apps.get_model("base", "Translation")
+    module, _ = TranslationModule.objects.get_or_create(code=MODULE_CODE, defaults={"name": MODULE_NAME})
+    for english, indonesian in entries:
+        key = key_for(english)
+        tkey, _ = TranslationKey.objects.get_or_create(
+            module=module, key=key, defaults={"name": english[:100], "default_value": english}
+        )
+        Translation.objects.get_or_create(
+            translation_key=tkey, language="id", defaults={"value": indonesian, "name": f"{key}_id"[:100]}
+        )
+    clear_translation_cache(MODULE_CODE)
+
+
+def unseed_phrases(apps, entries):
+    from apps.base.utils.translation_utils import clear_translation_cache
+
+    TranslationKey = apps.get_model("base", "TranslationKey")
+    TranslationKey.objects.filter(module__code=MODULE_CODE, key__in=[key_for(e) for e, _ in entries]).delete()
+    clear_translation_cache(MODULE_CODE)

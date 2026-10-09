@@ -59,7 +59,6 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="ud-search" placeholder="{% trans 'Search...' %}">
                 </div>
-                <a href="{% url 'role_edit' role.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary ud-manage"><i class="fas fa-pen"></i> {% trans "Manage" %}</a>
             </div>
         </div>
 
@@ -154,6 +153,19 @@
             {% else %}
             <div class="uf-empty"><i class="fas fa-shield-alt"></i><p>{% trans "This role grants no menu access yet." %}</p><a href="{% url 'role_edit' role.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary ud-empty-btn"><i class="fas fa-pen"></i> {% trans "Set access" %}</a></div>
             {% endif %}
+
+            <div class="ud-scopes" id="role-data-scopes">
+                <p class="ud-list-label"><i class="fas fa-database"></i> {% trans "Data Access" %}</p>
+                {% for scope in data_scopes %}
+                <div class="ud-scope" data-scope="{{ scope.key }}">
+                    <span class="ud-scope-name">{{ scope.label }}</span>
+                    <span class="ud-scope-state is-{{ scope.state }}">{{ scope.state_label }}</span>
+                    {% if scope.items %}<span class="ud-scope-items">{% for item in scope.items %}<span class="hf-role-chip">{{ item.text }}{% if item.kind %}<span class="hf-role-via">{{ item.kind }}</span>{% endif %}</span>{% endfor %}</span>{% endif %}
+                </div>
+                {% empty %}
+                <p class="ud-scope-none">{% trans "No data limits set. Users see records based on their own assignment." %}</p>
+                {% endfor %}
+            </div>
         </section>
     </div>
 </div>

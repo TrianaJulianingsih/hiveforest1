@@ -173,10 +173,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("bom", "0019_add_freightcostimportjob"),
-        # MenuItem.application doesn't exist until cms 0020, and its slug
-        # default wasn't fixed to None until cms 0021; before that it's '',
-        # and two blank slugs collide on the unique constraint.
-        ("cms", "0021_alter_applicationlist_slug_alter_applicationlist_uat_and_more"),
     ]
 
     operations = [

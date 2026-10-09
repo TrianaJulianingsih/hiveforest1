@@ -33,6 +33,15 @@ def get_allowed_business_ids(user):
     if user.is_superuser:
         return None
 
+    # A Business scope set on any of the user's roles (Role > Data Access) overrides the HR assignment below.
+    from apps.base.utils.data_scope_utils import UNSET, role_business_scope
+
+    role_scope = role_business_scope(user)
+    if role_scope is None:
+        return all_business_ids
+    if role_scope is not UNSET:
+        return {str(business_id) for business_id in role_scope} & all_business_ids
+
     try:
         person_id = user.userprofile.person_id
     except (AttributeError, ObjectDoesNotExist):

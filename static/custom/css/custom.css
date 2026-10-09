@@ -208,12 +208,15 @@ i.hiveforest {
 
 /* Admin Index Page */
 /* Override django-admin base.css */
-/* No explicit width here: Django's own .colMS rule reserves 300px via
-   margin-right for the sidebar, and an explicit width (e.g. 100%) fights
-   that reservation and causes guaranteed horizontal overflow. Leaving
-   width unset lets it auto-shrink around the sidebar as intended. */
 .dashboard #content {
-    max-width: 1600px;
+    width: 1200px;
+}
+div#content-main.row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-right: 15px !important;
+    margin-left: 15px !important;
 }
 caption.hiveforest {
     caption-side: top !important;

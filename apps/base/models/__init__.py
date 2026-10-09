@@ -25,7 +25,7 @@ from apps.base.models.contact_models import (
 from apps.base.models.password_policy_models import PasswordPolicy
 from apps.base.models.userprofile_models import UserProfile
 from apps.base.models.item_models import UoM
-from apps.base.models.permission_models import Role, CMSPermission, SCMPermission, GroupProfile
+from apps.base.models.permission_models import Role, CMSPermission, SCMPermission, DataPermission, GroupProfile
 from apps.base.models.translation_models import TranslationModule, TranslationKey, Translation
 from apps.base.models.password_history_models import PasswordHistory
 from apps.base.models.authentication_models import (

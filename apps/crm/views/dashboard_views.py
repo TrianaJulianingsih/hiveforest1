@@ -1671,6 +1671,7 @@ def _hospital_sales_ajax_payload(request, overview, growth_pie):
                 "annual": {"labels": gp_section["trend_years"], "data": gp_section["trend_values"]},
                 "quarterly": {"labels": gp_section["quarter_labels"], "data": gp_section["quarter_values"]},
                 "subtitle": subtitle,
+                "field": gp_section["trend_field"],
                 "selected_years": gp_section["selected_trend_years"],
                 "reset_url": gp_section["trend_reset_url"],
             },
@@ -1680,12 +1681,14 @@ def _hospital_sales_ajax_payload(request, overview, growth_pie):
                     "labels": gp_section["growth_quarterly_labels"],
                     "datasets": gp_section["growth_quarterly_datasets"],
                 },
+                "field": gp_section["growth_field"],
                 "selected_years": gp_section["selected_growth_years"],
                 "reset_url": gp_section["growth_reset_url"],
             },
             "group_pie": {
                 "distribution": gp_section["group_distribution"],
                 "year": gp_section["group_pie_year"],
+                "field": gp_section["group_pie_field"],
                 "reset_url": gp_section["group_pie_reset_url"],
             },
         }

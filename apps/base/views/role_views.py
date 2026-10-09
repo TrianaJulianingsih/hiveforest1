@@ -3,6 +3,7 @@ import datetime
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
+from django.db import transaction
 from django.db.models import Case, CharField, Count, IntegerField, Min, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
@@ -14,6 +15,9 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from apps.base.utils.console_nav import safe_next
+from apps.base.utils.data_scope_utils import (
+    role_scope_log_data, role_scope_summary, role_scopes, save_role_scopes, scope_state_choices,
+)
 from apps.base.datatable.views_datatable import AjaxDatatable, ordered_by_column
 from apps.base.forms.role_forms import RoleAccessForm, RoleForm, next_role_code
 from apps.base.mixins import SystemLogMixin
@@ -228,6 +232,7 @@ def role_log_data(role, access=None):
             modules=sorted(access.module.values_list("pk", flat=True)),
             menus=sorted(access.menu.values_list("pk", flat=True)),
         )
+    data["data_scopes"] = role_scope_log_data(role) if role.pk else {}
     return data
 
 
@@ -273,6 +278,8 @@ class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
             "access_tree": access_tree,
             "access_total": access_total,
             "access_checked": access_checked,
+            "data_scopes": role_scopes(role),
+            "scope_state_choices": scope_state_choices(),
         })
 
     def post(self, request, pk=None):
@@ -283,8 +290,10 @@ class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
         access_form = RoleAccessForm(request.POST, instance=access_instance)
 
         if role_form.is_valid() and access_form.is_valid():
-            role = role_form.save()
-            access_form.save(role=role)
+            with transaction.atomic():
+                role = role_form.save()
+                access_form.save(role=role)
+                save_role_scopes(role, request.POST)
             new_data = role_log_data(role, self._get_access_instance(role))
             self.log_action(
                 LogAction.UPDATE if old_data else LogAction.CREATE,
@@ -312,6 +321,8 @@ class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
             "access_tree": access_tree,
             "access_total": access_total,
             "access_checked": access_checked,
+            "data_scopes": role_scopes(role, post=request.POST),
+            "scope_state_choices": scope_state_choices(),
         })
 
 
@@ -350,6 +361,7 @@ class RoleDetailView(LoginRequiredMixin, View):
             "via_count": sum(1 for m in members if m["via"]),
             "groups": groups,
             "access": summarize_role_access([role]),
+            "data_scopes": role_scope_summary(role),
         })
 
 

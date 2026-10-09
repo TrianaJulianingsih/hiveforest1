@@ -387,7 +387,7 @@
               visible.forEach(function (label) {
                 label.querySelector('input[type=checkbox]').checked = !allChecked;
               });
-              btn.textContent = allChecked ? 'Select All' : 'Deselect All';
+              btn.textContent = allChecked ? btn.dataset.selectLabel : btn.dataset.deselectLabel;
             });
           });
         })();

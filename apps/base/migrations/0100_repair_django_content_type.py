@@ -22,23 +22,12 @@ def repair_django_content_type(apps, schema_editor):
         )
 
         cursor.execute(
-            "SELECT is_identity FROM information_schema.columns "
-            "WHERE table_name = 'django_content_type' AND column_name = 'id'"
+            "ALTER SEQUENCE django_content_type_id_seq OWNED BY django_content_type.id"
         )
-        # A Postgres IDENTITY column (rather than a plain sequence-defaulted
-        # one) already implicitly owns its sequence and rejects both of
-        # these statements ("cannot change ownership of identity sequence"),
-        # so only run them for the legacy, non-identity case this repair
-        # migration was written for.
-        is_identity_row = cursor.fetchone()
-        if not (is_identity_row and is_identity_row[0] == "YES"):
-            cursor.execute(
-                "ALTER SEQUENCE django_content_type_id_seq OWNED BY django_content_type.id"
-            )
-            cursor.execute(
-                "ALTER TABLE django_content_type "
-                "ALTER COLUMN id SET DEFAULT nextval('django_content_type_id_seq')"
-            )
+        cursor.execute(
+            "ALTER TABLE django_content_type "
+            "ALTER COLUMN id SET DEFAULT nextval('django_content_type_id_seq')"
+        )
         cursor.execute(
             "ALTER TABLE django_content_type ALTER COLUMN id SET NOT NULL"
         )

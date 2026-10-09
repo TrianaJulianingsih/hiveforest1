@@ -695,7 +695,7 @@
     }
 
     // The pie's Year popover lives outside the AJAX-swapped regions, so it needs manual updating here.
-    function syncGroupPieYearFilter(code, year, resetUrl) {
+    function syncGroupPieYearFilter(code, year, resetUrl, field) {
       var key = 'grouppie_' + code;
       var toggleBtn = document.querySelector('[data-filter-popover-btn="filter-popover-' + key + '"]');
       if (toggleBtn) {
@@ -708,6 +708,7 @@
       var optionsList = document.getElementById('filter-options-' + key);
       if (optionsList) {
         optionsList.querySelectorAll('input[type=radio]').forEach(function (radio) {
+          if (field) { radio.name = field; }
           radio.checked = (radio.value === String(year));
         });
       }
@@ -859,12 +860,14 @@
       return active ? active.dataset.period : 'annual';
     }
 
-    function syncFilterCheckboxes(key, selectedYears) {
+    // Field names are namespaced by business (growth_years_cibg, ...), so they change when the Business filter does.
+    function syncFilterCheckboxes(key, selectedYears, field) {
       var optionsList = document.getElementById('chart-filter-options-' + key);
       if (!optionsList || !selectedYears) { return; }
       var selected = {};
       selectedYears.forEach(function (year) { selected[String(year)] = true; });
       optionsList.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+        if (field) { cb.name = field; }
         cb.checked = !!selected[cb.value];
       });
     }
@@ -909,7 +912,7 @@
       }
       var resetLink = document.getElementById('chart-filter-reset-' + key);
       if (resetLink && data.reset_url) { resetLink.setAttribute('href', data.reset_url); }
-      syncFilterCheckboxes(key, data.selected_years);
+      syncFilterCheckboxes(key, data.selected_years, data.field);
     }
 
     function applyPayload(payload) {
@@ -930,7 +933,7 @@
         applyChartUpdate('trend', 'main', gp.trend);
         applyChartUpdate('growth', 'main', gp.growth);
         renderGroupPie('main', gp.group_pie.distribution);
-        syncGroupPieYearFilter('main', gp.group_pie.year, gp.group_pie.reset_url);
+        syncGroupPieYearFilter('main', gp.group_pie.year, gp.group_pie.reset_url, gp.group_pie.field);
         syncGrowthPieTitles(gp.business_label);
       }
     }
@@ -1149,7 +1152,7 @@
         visible.forEach(function (label) {
           label.querySelector('input[type=checkbox]').checked = !allChecked;
         });
-        btn.textContent = allChecked ? 'Select All' : 'Deselect All';
+        btn.textContent = allChecked ? btn.dataset.selectLabel : btn.dataset.deselectLabel;
       });
     });
   })();

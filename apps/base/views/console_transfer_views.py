@@ -96,13 +96,16 @@ class ConsoleExport(LoginRequiredMixin, SystemLogMixin, View):
 class UserExport(ConsoleExport):
     ajax_class = UserAjax
     name = "users"
-    headers = ("Full Name", "Username", "Email", "Work Groups", "Roles", "Status", "Admin", "Date Joined", "Last Login")
+    headers = ("Full Name", "Username", "Email", "Work Groups", "Roles", "Roles via Group", "Status", "Admin",
+               "Date Joined", "Last Login")
 
     def row(self, u):
+        inherited = [r for r in UserAjax.effective_roles(u) if not r["direct"]]
         return [
             u.get_full_name(), u.username, u.email,
             ", ".join(g.name for g in u.groups.all()),
             ", ".join(r.name for r in u.role.all()),
+            ", ".join(f"{r['name']} ({', '.join(r['via'])})" for r in inherited),
             "Active" if u.is_active else "Inactive",
             "Yes" if u.is_superuser else "",
             _date(u.date_joined), _date(u.last_login, "%Y-%m-%d %H:%M") or "Never",

@@ -75,13 +75,6 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ back_url }}" class="px-3 py-2 text-xs font-medium text-[#7A7E84] hover:text-[#1D1F23]">{% trans "Cancel" %}</a>
-                <button type="submit" name="action" value="save" class="flex items-center gap-1.5 px-4 py-2 bg-[#4A6CC4] text-white rounded text-xs font-medium shadow-sm hover:bg-[#3F5DAD]">
-                    <img src="{% static 'custom/base/role_form/assets/IMG_6.svg' %}" class="w-3.5 h-3.5" alt="">
-                    {% trans "Save role" %}
-                </button>
-            </div>
         </div>
 
 
@@ -206,12 +199,15 @@
                 <section class="hf-panel" style="margin-bottom:0;">
                     <div class="hf-panel-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
                         <div>
-                            <h3><i class="fas fa-users" style="color:#4A6CC4;"></i> {% trans "Functional Group" %} <span class="text-[#DC2626]">*</span></h3>
+                            <h3><i class="fas fa-users" style="color:#4A6CC4;"></i> {% trans "Functional Group" %}</h3>
                             <p>{% trans "Determines the parent department(s) that own this role's authority." %}</p>
                         </div>
-                        <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="group" data-target="#role-group-picklist" data-url="{% url 'group_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New group" %}</button>
+                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                            <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="group" data-target="#role-group-picklist" data-url="{% url 'group_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New group" %}</button>
+                            <button type="button" class="hf-collapse-btn" data-collapse-toggle aria-expanded="true" title="{% trans 'Collapse' %}"><i class="fas fa-chevron-up"></i></button>
+                        </div>
                     </div>
-                    <div style="padding:1rem 1.25rem;">
+                    <div style="padding:1rem 1.25rem;" data-collapse-body>
                     <div class="uf-picklist uf-picklist-sm" data-picklist="group" id="role-group-picklist">
                         <div class="uf-picklist-toolbar">
                             <div class="hf-search-input">
@@ -259,10 +255,11 @@
                                 <button type="button" id="access-expand-all">{% trans "Expand all" %}</button>
                                 <span>|</span>
                                 <button type="button" id="access-collapse-all">{% trans "Collapse all" %}</button>
+                                <button type="button" class="hf-collapse-btn" data-collapse-toggle aria-expanded="true" title="{% trans 'Collapse' %}"><i class="fas fa-chevron-up"></i></button>
                             </div>
                         </div>
                         <p>{% trans "Set detailed permissions for applications, modules, and menu pages." %}</p>
-                        <div class="hf-access-toolbar">
+                        <div class="hf-access-toolbar" data-collapse-body>
                             <div class="hf-search-input" style="flex:1;">
                                 <i class="fas fa-search"></i>
                                 <input type="text" id="access-tree-search" placeholder="{% trans 'Find application, module, menu...' %}">
@@ -274,12 +271,12 @@
                         </div>
                     </div>
 
-                    <div class="hf-access-editor-header">
+                    <div class="hf-access-editor-header" data-collapse-body>
                         <span>{% trans "APPLICATION / MODULE / MENU" %}</span>
                         <span>{% trans "GRANTED" %}</span>
                     </div>
 
-                    <div class="hf-access-editor-tree" id="access-tree-editor">
+                    <div class="hf-access-editor-tree" id="access-tree-editor" data-collapse-body>
                         {% for entry in access_tree %}
                         <details class="hf-access-app" open data-search="{{ entry.application.name }} {{ entry.application.code }}">
                             <summary>
@@ -350,7 +347,118 @@
                         <p>{% trans "Total access selected:" %} <strong id="access-total-selected">{{ access_checked }}</strong> {% trans "of" %} {{ access_total }}</p>
                     </div>
                 </div>
+
+                <!-- Data Access: per-role data scopes, applied on every page (apps/base/utils/data_scope_filter.py) -->
+                <section class="hf-panel hf-access-data" id="access-data-panel">
+                    <div class="hf-panel-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
+                        <div>
+                            <h3><i class="fas fa-database" style="color:#4A6CC4;"></i> {% trans "Data Access" %}</h3>
+                            <p>{% trans "Limit which records this role's users see across HiveForest." %}</p>
+                        </div>
+                        <button type="button" class="hf-collapse-btn" data-collapse-toggle aria-expanded="true" title="{% trans 'Collapse' %}"><i class="fas fa-chevron-up"></i></button>
+                    </div>
+                    <div style="padding:1rem 1.25rem;" data-collapse-body>
+                        {% for scope in data_scopes %}
+                        <div class="hf-scope" data-scope="{{ scope.key }}">
+                            <div class="hf-scope-head">
+                                <div class="hf-scope-title">
+                                    <h4>{{ scope.label }}</h4>
+                                    <span>{{ scope.hint }}</span>
+                                </div>
+                                <div class="hf-scope-states" role="radiogroup" aria-label="{{ scope.label }}">
+                                    {% for value, text in scope_state_choices %}
+                                    {% if not scope.locked or value != "not_set" %}
+                                    <label class="{% if scope.state == value %}active{% endif %}"><input type="radio" name="scope_{{ scope.key }}_state" value="{{ value }}" {% if scope.state == value %}checked{% endif %}> {{ text }}</label>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if scope.key == "product" %}
+                            <div class="hf-scope-options hf-ptree" id="scope-product-tree" {% if scope.state != "allow" %}hidden{% endif %}>
+                                <div class="hf-ptree-toolbar">
+                                    <div class="hf-search-input">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" class="hf-ptree-search" placeholder="{% trans 'Search...' %}">
+                                    </div>
+                                    <span class="hf-ptree-count">{% trans "Selected" %}: <strong data-ptree-count>0</strong></span>
+                                </div>
+                                <p class="hf-ptree-note">{% trans "Ticking a group or subgroup also covers products added to it later." %}</p>
+                                {% if scope.tree or scope.loose %}
+                                <div class="hf-pcols">
+                                    <div class="hf-pcol" data-col="group">
+                                        <div class="hf-pcol-head">{% trans "Group" %}</div>
+                                        <div class="hf-pcol-body">
+                                            {% for g in scope.tree %}<div class="hf-pcol-row" data-node="g{{ g.id }}" data-search="{{ g.title }} {{ g.sub }}" tabindex="0"><label class="uf-check"><input type="checkbox" name="scope_product_group" value="{{ g.id }}" data-level="group" {% if g.checked %}checked{% endif %}><span class="uf-checkmark"></span></label><span class="hf-ptree-title">{{ g.title }}</span>{% if g.sub %}<span class="hf-ptree-sub">{{ g.sub }}</span>{% endif %}<span class="hf-ptree-badge" data-ptree-badge></span><i class="fas fa-chevron-right hf-pcol-arrow"></i></div>{% endfor %}
+                                            {% if scope.loose %}<div class="hf-pcol-row is-loose" data-node="loose" data-search="" tabindex="0"><span class="hf-ptree-title">{% trans "Products without subgroup" %}</span><span class="hf-ptree-badge" data-ptree-badge></span><i class="fas fa-chevron-right hf-pcol-arrow"></i></div>{% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="hf-pcol" data-col="subgroup">
+                                        <div class="hf-pcol-head">{% trans "Subgroup" %}</div>
+                                        <div class="hf-pcol-body">
+                                            {% for g in scope.tree %}{% for sg in g.subgroups %}<div class="hf-pcol-row" data-node="s{{ sg.id }}" data-parent="g{{ g.id }}" data-search="{{ sg.title }} {{ sg.sub }}" tabindex="0"><label class="uf-check"><input type="checkbox" name="scope_product_subgroup" value="{{ sg.id }}" data-level="subgroup" {% if sg.checked %}checked{% endif %}><span class="uf-checkmark"></span></label><span class="hf-ptree-title">{{ sg.title }}</span>{% if sg.sub %}<span class="hf-ptree-sub">{{ sg.sub }}</span>{% endif %}<span class="hf-ptree-badge" data-ptree-badge></span><i class="fas fa-chevron-right hf-pcol-arrow"></i></div>{% endfor %}{% endfor %}
+                                            <div class="hf-pcol-hint">{% trans "Select a group to see its subgroups." %}</div>
+                                            <div class="uf-empty compact hf-pcol-empty">{% trans "Nothing to choose from yet." %}</div>
+                                        </div>
+                                    </div>
+                                    <div class="hf-pcol" data-col="product">
+                                        <div class="hf-pcol-head">{% trans "Product" %}</div>
+                                        <div class="hf-pcol-body">
+                                            {% for g in scope.tree %}{% for sg in g.subgroups %}{% for p in sg.products %}<div class="hf-pcol-row" data-node="p{{ p.id }}" data-parent="s{{ sg.id }}" data-search="{{ p.title }} {{ p.sub }}" tabindex="0"><label class="uf-check"><input type="checkbox" name="scope_product" value="{{ p.id }}" data-level="product" {% if p.checked %}checked{% endif %}><span class="uf-checkmark"></span></label><span class="hf-ptree-title">{{ p.title }}</span>{% if p.sub %}<span class="hf-ptree-sub">{{ p.sub }}</span>{% endif %}</div>{% endfor %}{% endfor %}{% endfor %}
+                                            <div class="hf-pcol-hint">{% trans "Select a subgroup to see its products." %}</div>
+                                            {% for p in scope.loose %}<div class="hf-pcol-row" data-node="p{{ p.id }}" data-parent="loose" data-search="{{ p.title }} {{ p.sub }}" tabindex="0"><label class="uf-check"><input type="checkbox" name="scope_product" value="{{ p.id }}" data-level="product" {% if p.checked %}checked{% endif %}><span class="uf-checkmark"></span></label><span class="hf-ptree-title">{{ p.title }}</span>{% if p.sub %}<span class="hf-ptree-sub">{{ p.sub }}</span>{% endif %}</div>{% endfor %}
+                                            <div class="uf-empty compact hf-pcol-empty">{% trans "Nothing to choose from yet." %}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="uf-empty compact">{% trans "Nothing to choose from yet." %}</div>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="uf-picklist uf-picklist-sm hf-scope-options" data-picklist="scope-{{ scope.key }}" id="scope-{{ scope.key }}-picklist" {% if scope.state != "allow" %}hidden{% endif %}>
+                                <div class="uf-picklist-toolbar">
+                                    <div class="hf-search-input">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search...' %}">
+                                    </div>
+                                    <div class="hf-status-toggle uf-picklist-filter">
+                                        <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                        <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                                    </div>
+                                </div>
+                                <div class="uf-picklist-head">
+                                    <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                                    <span>{{ scope.label }}</span>
+                                </div>
+                                <div class="uf-picklist-body">
+                                    {% for row in scope.rows %}
+                                    <label class="uf-picklist-row {% if row.checked %}checked{% endif %}" data-search="{{ row.title }} {{ row.sub }}">
+                                        <span class="uf-check"><input type="checkbox" name="scope_{{ scope.key }}" value="{{ row.id }}" {% if row.checked %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                                        <span class="uf-row-main">
+                                            <span class="uf-row-title">{{ row.title }}</span>
+                                            {% if row.sub %}<span class="uf-row-sub">{{ row.sub }}</span>{% endif %}
+                                        </span>
+                                    </label>
+                                    {% empty %}
+                                    <div class="uf-empty compact">{% trans "Nothing to choose from yet." %}</div>
+                                    {% endfor %}
+                                    <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No matches for your search." %}</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
             </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-[#DFE1E4]">
+            <a href="{{ back_url }}" class="px-3 py-2 text-xs font-medium text-[#7A7E84] hover:text-[#1D1F23]">{% trans "Cancel" %}</a>
+            <button type="submit" name="action" value="save" class="flex items-center gap-1.5 px-4 py-2 bg-[#4A6CC4] text-white rounded text-xs font-medium shadow-sm hover:bg-[#3F5DAD]">
+                <img src="{% static 'custom/base/role_form/assets/IMG_6.svg' %}" class="w-3.5 h-3.5" alt="">
+                {% trans "Save role" %}
+            </button>
         </div>
     </form>
 </main>
@@ -365,6 +473,100 @@
 <script src="{% static_v 'custom/js/quick_create.js' %}"></script>
 <script>
 $(document).ready(function () {
+    // Fold a whole panel (Functional Group / Access) down to its title
+    $('[data-collapse-toggle]').on('click', function () {
+        var $panel = $(this).closest('.hf-panel');
+        var collapsed = !$panel.hasClass('is-collapsed');
+        $panel.toggleClass('is-collapsed', collapsed);
+        $(this).attr({'aria-expanded': String(!collapsed), title: collapsed ? '{% trans "Expand" %}' : '{% trans "Collapse" %}'});
+    });
+
+    // Data Access: a scope's options show only for "Only selected"
+    $('.hf-scope-states').on('change', 'input[type=radio]', function () {
+        $(this).closest('label').addClass('active').siblings().removeClass('active');
+        $(this).closest('.hf-scope').find('.hf-scope-options').prop('hidden', this.value !== 'allow');
+    });
+
+    // Product picker: Group > Subgroup > Product columns. Opening a row shows its children in the next column;
+    // a parent ticks/unticks everything under it and shows full/partial from its children.
+    var $ptree = $('#scope-product-tree');
+    var active = {group: null, subgroup: null};
+    function rows(parent) { return $ptree.find('.hf-pcol-row[data-parent="' + parent + '"]'); }
+    function leaves(node) {
+        if (node === 'loose') return rows('loose').find('input');
+        if (node.charAt(0) === 's') return rows(node).find('input');
+        return rows(node).map(function () { return rows($(this).data('node')).get(); }).find('input');
+    }
+    function refreshProductTree() {
+        ['subgroup', 'group'].forEach(function (col) {
+            $ptree.find('[data-col="' + col + '"] .hf-pcol-row').each(function () {
+                var node = $(this).data('node'), $all = leaves(node);
+                $(this).find('[data-ptree-badge]').text($all.length ? $all.filter(':checked').length + ' / ' + $all.length : '');
+                var box = $(this).find('input')[0], $kids = rows(node).find('input');
+                if (!box || !$kids.length) return;
+                var full = $kids.filter(':checked').length;
+                var partial = $kids.filter(function () { return this.indeterminate; }).length;
+                box.checked = full === $kids.length;
+                box.indeterminate = !box.checked && (full + partial) > 0;
+            });
+        });
+        $ptree.find('[data-ptree-count]').text($ptree.find('[data-col="product"] input:checked').length);
+    }
+    function matches(row, q) { return String($(row).data('search')).toLowerCase().indexOf(q) > -1; }
+    function showColumns() {
+        var q = $ptree.find('.hf-ptree-search').val().trim().toLowerCase();
+        // a row stays listed while searching if it, or anything under it, matches
+        function hit(row) {
+            if (!q || matches(row, q)) return true;
+            return rows($(row).data('node')).get().some(hit);
+        }
+        var $groups = $ptree.find('[data-col="group"] .hf-pcol-row');
+        $groups.each(function () { this.hidden = !hit(this); });
+        if (active.group && $groups.filter('[data-node="' + active.group + '"]').prop('hidden')) active.group = null;
+        if (q && !active.group) active.group = $groups.not('[hidden]').first().data('node') || null;
+        var $subs = $ptree.find('[data-col="subgroup"] .hf-pcol-row');
+        $subs.each(function () { this.hidden = $(this).data('parent') !== active.group || !hit(this); });
+        var visibleSubs = $subs.not('[hidden]');
+        if (active.group === 'loose') active.subgroup = 'loose';
+        else if (active.subgroup && !visibleSubs.filter('[data-node="' + active.subgroup + '"]').length) active.subgroup = null;
+        if (q && !active.subgroup) active.subgroup = visibleSubs.first().data('node') || null;
+        var $prods = $ptree.find('[data-col="product"] .hf-pcol-row');
+        $prods.each(function () { this.hidden = $(this).data('parent') !== active.subgroup || !hit(this); });
+        $ptree.find('.hf-pcol-row').removeClass('is-active');
+        $ptree.find('[data-node="' + active.group + '"], [data-node="' + active.subgroup + '"]').addClass('is-active');
+        var opened = {group: true, subgroup: !!active.group, product: !!active.subgroup};
+        $ptree.find('.hf-pcol').each(function () {
+            var isOpen = opened[$(this).data('col')];
+            $(this).find('.hf-pcol-hint').prop('hidden', isOpen);
+            $(this).find('.hf-pcol-empty').prop('hidden', !isOpen || $(this).find('.hf-pcol-row:not([hidden])').length > 0);
+        });
+    }
+    $ptree.on('click keydown', '.hf-pcol-row', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
+        if ($(e.target).closest('.uf-check').length) return;  // the checkbox ticks, the rest of the row opens
+        var col = $(this).closest('.hf-pcol').data('col');
+        if (col === 'product') { $(this).find('input').trigger('click'); return; }
+        active[col] = $(this).data('node');
+        if (col === 'group') active.subgroup = null;
+        showColumns();
+    });
+    $ptree.on('change', 'input[type=checkbox]', function () {
+        var node = $(this).closest('.hf-pcol-row').data('node');
+        if (this.dataset.level === 'group') {
+            rows(node).find('input').add(leaves(node)).prop({checked: this.checked, indeterminate: false});
+            active.group = node;  // open it so the ticked subgroups are visible
+            active.subgroup = null;
+        } else if (this.dataset.level === 'subgroup') {
+            rows(node).find('input').prop('checked', this.checked);
+            active.subgroup = node;
+        }
+        refreshProductTree();
+        showColumns();
+    });
+    $ptree.on('input', '.hf-ptree-search', showColumns);
+    refreshProductTree();
+    showColumns();
+
     var statusSwitch = document.getElementById('role-status-switch');
     var statusKnob = document.getElementById('role-status-knob');
     var statusSelect = document.getElementById('id_status');

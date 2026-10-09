@@ -69,7 +69,6 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="ud-search" placeholder="{% trans 'Search...' %}">
                 </div>
-                <a href="{% url 'user_edit' u.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary ud-manage"><i class="fas fa-pen"></i> {% trans "Manage" %}</a>
             </div>
         </div>
 

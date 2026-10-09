@@ -1,4 +1,4 @@
-{% load static custom_filters_tags %}
+{% load static custom_filters_tags translation_tags %}
 
 <div class="relative shrink-0" data-filter-popover-root>
   <button type="button" data-filter-popover-btn="filter-popover-{{  key  }}" class="{{  btn_class|default:'flex items-center gap-1.5 h-8 pl-3 pr-2.5 rounded-md border border-[#dee1e6] text-sm bg-white hover:bg-gray-50 max-w-[180px]'  }}">
@@ -19,11 +19,11 @@
     <div class="flex items-center justify-between mb-3">
       <span class="text-sm font-bold text-[#171a1f]">{{  label  }}</span>
       {% if reset_url %}
-      <a href="{{  reset_url  }}" class="text-xs font-medium text-[#636AE8] hover:underline">{{  reset_label|default:'Reset'  }}</a>
+      <a href="{{  reset_url  }}" class="text-xs font-medium text-[#636AE8] hover:underline">{% if reset_label %}{{  reset_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_reset' 'Reset' %}{% endif %}</a>
       {% endif %}
     </div>
     {% if searchable %}
-    <input type="text" data-filter-search data-list="filter-options-{{  key  }}" class="w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="Search">
+    <input type="text" data-filter-search data-list="filter-options-{{  key  }}" class="w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{% trans 'hospital_sales_dashboard' 'filter_search_placeholder' 'Search' %}">
     {% endif %}
     <div id="filter-options-{{  key  }}" data-max-list-height="300" class="max-h-[300px] overflow-y-auto {% if options|length > 8 %}columns-2 gap-x-4 [column-rule:1px_solid_#E1E4EA]{% else %}space-y-1{% endif %}">
       {% for value, text in options %}
@@ -38,8 +38,8 @@
       {% endfor %}
     </div>
     {% if multi %}
-    <button type="button" data-filter-select-all="filter-options-{{  key  }}" class="mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline">{{  select_all_label|default:'Select All'  }}</button>
+    <button type="button" data-filter-select-all="filter-options-{{  key  }}" class="mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline">{% if select_all_label %}{{  select_all_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_select_all' 'Select All' %}{% endif %}</button>
     {% endif %}
-    <button type="submit" class="mt-3 w-full h-9 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{{  confirm_label|default:'Confirm'  }}</button>
+    <button type="submit" class="mt-3 w-full h-9 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{% if confirm_label %}{{  confirm_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_confirm' 'Confirm' %}{% endif %}</button>
   </div>
 </div>

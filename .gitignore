@@ -166,6 +166,3 @@ cython_debug/
 # Data raw
 data-employee-family.json
 data-employee.json
-
-# Local data/credential backups - never commit (contains password hashes)
-backups/

@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
 from django.db import transaction
-from django.db.models import Count, Min, Prefetch, Q, Value
+from django.db.models import Count, IntegerField, Min, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Concat, Lower, NullIf, Trim
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -53,7 +53,8 @@ class UserList(LoginRequiredMixin, TemplateView):
             "total_users": users.count(),
             "active_users": users.filter(is_active=True).count(),
             "groups_assigned": users.filter(groups__isnull=False).distinct().count(),
-            "roles_assigned": users.filter(role__isnull=False).distinct().count(),
+            # Direct or through a work group: the same roles the Roles column shows.
+            "roles_assigned": users.filter(Q(role__deleted=False) | Q(groups__role__deleted=False)).distinct().count(),
         })
         return context
 
@@ -81,28 +82,44 @@ class UserAjax(LoginRequiredMixin, AjaxDatatable):
         return qs
 
     # Name & Email | Work Groups | Roles | Status | Date Joined | Last Login | Actions
-    order_columns = ["display_name", "first_group", "role_count", "is_active", "date_joined", "last_login", None]
+    order_columns = ["display_name", "first_group", ["role_count", "display_name"], "is_active", "date_joined", "last_login", None]
 
     def get_queryset(self):
         full_name = Trim(Concat("first_name", Value(" "), "last_name"))
+        # Effective roles (direct + via work groups), counted once each - what the Roles column lists.
+        effective_roles = (
+            Role.objects.filter(deleted=False).filter(Q(user=OuterRef("pk")) | Q(group__user=OuterRef("pk")))
+            .order_by().values("deleted").annotate(n=Count("pk", distinct=True)).values("n")
+        )
         return User.objects.annotate(
             # Same text the Name column shows: full name, else username.
             display_name=Lower(Coalesce(NullIf(full_name, Value("")), "username")),
             first_group=Min("groups__name"),
-            role_count=Count("role", filter=Q(role__deleted=False), distinct=True),
+            role_count=Coalesce(Subquery(effective_roles, output_field=IntegerField()), 0),
         ).prefetch_related(
-            Prefetch("groups", queryset=Group.objects.order_by("name").only("pk", "name")),
+            Prefetch("groups", queryset=Group.objects.order_by("name").only("pk", "name").prefetch_related(
+                Prefetch("role", queryset=Role.objects.filter(deleted=False).order_by("name").only("pk", "name"))
+            )),
             Prefetch("role", queryset=Role.objects.filter(deleted=False).order_by("name").only("pk", "name")),
         )
 
     def get_order_field(self, request):
         return ordered_by_column(request, self.order_columns, "display_name")
 
+    @staticmethod
+    def effective_roles(user):
+        """Direct roles first, then roles inherited from work groups (same rule as CMSPermission.has_permission)."""
+        roles = {r.pk: {"id": r.pk, "name": r.name, "direct": True, "via": []} for r in user.role.all()}
+        for group in user.groups.all():
+            for r in group.role.all():
+                roles.setdefault(r.pk, {"id": r.pk, "name": r.name, "direct": False, "via": []})["via"].append(group.name)
+        return sorted(roles.values(), key=lambda r: (not r["direct"], r["name"].lower()))
+
     def format_row(self, obj):
         all_groups = [{"id": g.pk, "name": g.name} for g in obj.groups.all()]
-        all_roles = [{"id": r.pk, "name": r.name} for r in obj.role.all()]
+        all_roles = self.effective_roles(obj)
         groups = [g["name"] for g in all_groups[:2]]
-        roles = [r["name"] for r in all_roles[:2]]
+        roles = all_roles[:2]
         full_name = obj.get_full_name() or obj.username
         return {
             "id": obj.id,

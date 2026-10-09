@@ -111,3 +111,44 @@ class CRMViewTests(TestCase):
             self.assertEqual(log.status, "SUCCESS")
 
 
+
+
+from unittest.mock import patch
+from django.test import RequestFactory
+from apps.crm.views import dashboard_views
+
+
+class HospitalSalesChartFilterTests(TestCase):
+    """Sales Growth / Sales Distribution filters are namespaced by the selected business."""
+
+    def section(self, query):
+        totals = {"value_by_year": {2023: 10, 2024: 20}, "value_by_quarter": {}}
+        with patch.object(dashboard_views, "_merged_sales_year_quarter_totals", return_value=totals), \
+                patch.object(dashboard_views, "_window_product_sums", return_value={}), \
+                patch.object(dashboard_views, "_live_product_sums", return_value={}), \
+                patch.object(dashboard_views, "_group_distribution_for_years", return_value=[]):
+            return dashboard_views._hospital_business_growth_pie_section([1], "CIBG", "CIBG", RequestFactory().get("/", query))
+
+    def test_field_names_follow_selected_business(self):
+        section = self.section({})
+        self.assertEqual(section["growth_field"], "growth_years_cibg")
+        self.assertEqual(section["group_pie_field"], "group_pie_year_cibg")
+        self.assertEqual(section["trend_field"], "trend_years_cibg")
+
+    def test_filters_for_another_business_are_ignored(self):
+        section = self.section({"growth_years_all": ["2023", "2024"], "group_pie_year_all": "2023"})
+        self.assertEqual(section["selected_growth_years"], [])
+        self.assertNotEqual(section["group_pie_year"], 2023)
+
+    def test_filters_for_selected_business_apply(self):
+        section = self.section({"growth_years_cibg": ["2023", "2024"], "group_pie_year_cibg": "2023"})
+        self.assertEqual(section["growth_years"], [2023, 2024])
+        self.assertEqual(section["group_pie_year"], 2023)
+
+    def test_ajax_payload_sends_current_field_names(self):
+        growth_pie = {"business": "CIBG", "business_label": "CIBG", "section": self.section({})}
+        with patch.object(dashboard_views, "render_to_string", return_value=""):
+            payload = dashboard_views._hospital_sales_ajax_payload(RequestFactory().get("/"), {}, growth_pie)["growth_pie"]
+        self.assertEqual(payload["growth"]["field"], "growth_years_cibg")
+        self.assertEqual(payload["group_pie"]["field"], "group_pie_year_cibg")
+        self.assertEqual(payload["trend"]["field"], "trend_years_cibg")

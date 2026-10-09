@@ -7,7 +7,7 @@ pipeline {
     }
 
     parameters {
-        string(name: 'TAGS', defaultValue: '11.12-alpha', description: 'Tag Docker image version')
+        string(name: 'TAGS', defaultValue: '11.15-alpha', description: 'Tag Docker image version')
         choice(name: 'DEPLOY_ACTION', choices: ['Build and Deploy', 'Docker Compose'], description: 'Choose the action to perform')
     }
 

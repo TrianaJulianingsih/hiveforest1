@@ -1,5 +1,4 @@
 {% load static translation_tags %}
-{% get_translations 'hcp_analytics' as t %}
 <div class="chart-filter-root relative shrink-0" id="chart-filter-root-{{  key  }}" data-key="{{  key  }}">
   <button type="button" id="chart-filter-btn-{{  key  }}" class="group relative flex items-center gap-2 pl-2 pr-3 h-10 bg-white border border-[#E1E4EA] rounded-xl shadow-sm text-sm font-medium text-[#323743] hover:bg-gray-50" title="Filter {{  label  }}">
     <span class="w-7 h-7 shrink-0 rounded-lg bg-white group-hover:bg-gray-50 flex items-center justify-center text-[#6f7787]">
@@ -14,9 +13,9 @@
   <div id="chart-filter-popover-{{  key  }}" class="hidden absolute right-0 top-full mt-2 w-[240px] bg-white border border-[#E1E4EA] rounded-[10px] dropdown-shadow z-30 overflow-hidden p-4 text-left">
     <div class="flex items-center justify-between mb-3">
       <span class="text-sm font-bold text-[#171a1f]">{{  label  }}</span>
-      <a href="{{  reset_url  }}" id="chart-filter-reset-{{  key  }}" class="text-xs font-medium text-[#636AE8] hover:underline">{{  t.btn_reset|default:'Reset'  }}</a>
+      <a href="{{  reset_url  }}" id="chart-filter-reset-{{  key  }}" class="text-xs font-medium text-[#636AE8] hover:underline">{% trans 'hcp_analytics' 'btn_reset' 'Reset' %}</a>
     </div>
-    <input type="text" class="chart-filter-search w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{{  t.search_placeholder|default:'Search'  }}" data-list="chart-filter-options-{{  key  }}">
+    <input type="text" class="chart-filter-search w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{% trans 'hcp_analytics' 'filter_search_placeholder' 'Search' %}" data-list="chart-filter-options-{{  key  }}">
     <div id="chart-filter-options-{{  key  }}" class="max-h-[220px] overflow-y-auto space-y-1">
       {% for option in options %}
       <label class="chart-filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
@@ -25,7 +24,7 @@
       </label>
       {% endfor %}
     </div>
-    <button type="button" class="chart-filter-select-all mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="chart-filter-options-{{  key  }}">{{  t.btn_select_all|default:'Select All'  }}</button>
-    <button type="submit" class="mt-3 w-full h-9 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{{  t.btn_confirm|default:'Confirm'  }}</button>
+    <button type="button" class="chart-filter-select-all mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="chart-filter-options-{{  key  }}" {% trans 'hcp_analytics' 'btn_select_all' 'Select All' as select_all_text %}data-select-label="{{  select_all_text  }}" data-deselect-label="{% trans 'hcp_analytics' 'btn_deselect_all' 'Deselect All' %}">{{  select_all_text  }}</button>
+    <button type="submit" class="mt-3 w-full h-9 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{% trans 'hcp_analytics' 'btn_confirm' 'Confirm' %}</button>
   </div>
 </div>
