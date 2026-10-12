@@ -1,0 +1,108 @@
+{% extends "main.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest pb-2">
+    <div class="card-header">
+        <h1 class="card-title"><b>{{ card_title }}</b></h1>
+    </div>
+    <div class="card-body hiveforest">
+        <form method="get" id="filter-form" class="mb-3">
+            <div class="row align-items-end">
+                <div class="col-md-3 col-lg-2">
+                    <label for="filter-year" class="mb-1">Year</label>
+                    <input type="number" id="filter-year" name="year" class="form-control form-control-sm" value="{{ current_year }}" min="2000" max="2100">
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <label for="filter-month" class="mb-1">Month</label>
+                    <select id="filter-month" name="month" class="form-control form-control-sm">
+                        <option value="1"  {% if current_month == 1  %}selected{% endif %}>January</option>
+                        <option value="2"  {% if current_month == 2  %}selected{% endif %}>February</option>
+                        <option value="3"  {% if current_month == 3  %}selected{% endif %}>March</option>
+                        <option value="4"  {% if current_month == 4  %}selected{% endif %}>April</option>
+                        <option value="5"  {% if current_month == 5  %}selected{% endif %}>May</option>
+                        <option value="6"  {% if current_month == 6  %}selected{% endif %}>June</option>
+                        <option value="7"  {% if current_month == 7  %}selected{% endif %}>July</option>
+                        <option value="8"  {% if current_month == 8  %}selected{% endif %}>August</option>
+                        <option value="9"  {% if current_month == 9  %}selected{% endif %}>September</option>
+                        <option value="10" {% if current_month == 10 %}selected{% endif %}>October</option>
+                        <option value="11" {% if current_month == 11 %}selected{% endif %}>November</option>
+                        <option value="12" {% if current_month == 12 %}selected{% endif %}>December</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>KAM</th>
+                        <th>Plan Items</th>
+                        <th>Actual Items</th>
+                        <th>Status NKAM</th>
+                        <th>Reviewed At</th>
+                        <th>Reviewed By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for actual in actual_visits %}
+                    <tr>
+                        <td width="1px" class="text-center">{{ forloop.counter }}</td>
+                        <td>{{ actual.plan.cby.get_full_name|default:actual.plan.cby.username }}</td>
+                        <td>{{ actual.plan_item_count }}</td>
+                        <td>{{ actual.actual_item_count }}</td>
+                        <td>
+                            {% if actual.actual_status == 0 %}
+                                <span class="badge badge-secondary">Belum Direview</span>
+                            {% elif actual.actual_status == 1 %}
+                                <span class="badge badge-warning">Proses Review</span>
+                            {% elif actual.actual_status == 2 %}
+                                <span class="badge badge-success">Review NKAM Selesai</span>
+                            {% else %}
+                                <span class="badge badge-light">{{ actual.get_actual_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{% if actual.reviewed_at %}{{ actual.reviewed_at|date:'Y-m-d H:i' }}{% else %}-{% endif %}</td>
+                        <td>{% if actual.reviewed_by %}{{ actual.reviewed_by.get_full_name|default:actual.reviewed_by.username }}{% else %}-{% endif %}</td>
+                        <td>
+                            <a href="{% url 'crm:kamactualvisit-review-detail' actual.pk %}?year={{ current_year }}&month={{ current_month }}" class="btn btn-sm btn-primary py-1 px-2">
+                                <i class="fas fa-list"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No approved actual visit data found for this period.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var form  = document.getElementById('filter-form');
+        var year  = document.getElementById('filter-year');
+        var month = document.getElementById('filter-month');
+        var timer = null;
+        if (!form || !year || !month) return;
+        month.addEventListener('change', function () { form.submit(); });
+        year.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var val = parseInt(year.value, 10);
+                if (val >= 2000 && val <= 2100) form.submit();
+            }, 600);
+        });
+    });
+</script>
+{% endblock %}

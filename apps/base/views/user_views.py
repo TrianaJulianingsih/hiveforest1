@@ -13,10 +13,15 @@ from apps.base.forms import (
     ForcePasswordChangeForm,
     build_password_policy_requirements,
 )
+from apps.base.services.security_notification_service import (
+    get_security_context,
+    send_password_change_notification,
+)
+from apps.base.models.system_log_models import LogAction, LogStatus, SystemLog
 
 
 def get_password_policy_context(user=None):
-    from apps.base.models.password_policy import PasswordPolicy
+    from apps.base.models.password_policy_models import PasswordPolicy
 
     policy = PasswordPolicy.get_active_policy()
     return {
@@ -34,8 +39,8 @@ def save_password_history(user, raw_password, changed_by):
     if not raw_password:
         return
 
-    from apps.base.models.password_history import PasswordHistory
-    from apps.base.models.password_policy import PasswordPolicy
+    from apps.base.models.password_history_models import PasswordHistory
+    from apps.base.models.password_policy_models import PasswordPolicy
 
     PasswordHistory.create_entry(user, raw_password, changed_by=changed_by)
     policy = PasswordPolicy.get_active_policy()
@@ -66,13 +71,13 @@ class CustomPasswordChangeView(LoginRequiredMixin, auth_views.PasswordChangeView
         status.last_reset_at = timezone.now()
         status.save()
         self.request.session["is_standard_password"] = False
-        return response
 
-    def form_invalid(self, form):
-        for field_errors in form.errors.values():
-            for error in field_errors:
-                messages.error(self.request, error)
-        return super().form_invalid(form)
+        send_password_change_notification(
+            self.request,
+            self.request.user,
+            change_method="Pengaturan Akun (User Profile)",
+        )
+        return response
 
 
 # ═══════════════════════════════════════════════════════════
@@ -81,12 +86,53 @@ class CustomPasswordChangeView(LoginRequiredMixin, auth_views.PasswordChangeView
 class CustomPasswordResetView(PasswordResetView):
     template_name = "users/password_reset_form.html"
     email_template_name = "users/password_reset_email.html"
+    html_email_template_name = "users/password_reset_email.html"
+    subject_template_name = "users/password_reset_subject.txt"
     success_url = reverse_lazy("password_reset_done")
 
     def form_valid(self, form):
         email = form.cleaned_data.get("email")
         self.request.session["reset_email"] = email
-        return super().form_valid(form)
+
+        # Log reset request to SystemLog
+        sec_ctx = get_security_context(self.request, None)
+        SystemLog.objects.create(
+            action=LogAction.UPDATE,
+            module="AUTHENTICATION",
+            feature="Forgot Password Notification",
+            object_type="User",
+            description=f"Password reset request initiated for email: {email}",
+            status=LogStatus.SUCCESS,
+            request_method=self.request.method,
+            request_path=self.request.path,
+            ip_address=sec_ctx.get("ip_address"),
+            user_agent=f"{sec_ctx.get('browser')} on {sec_ctx.get('operating_system')}",
+            metadata={
+                "email": email,
+                "location": sec_ctx.get("location"),
+                "event_time": sec_ctx.get("event_time"),
+            },
+        )
+
+        # Inject extra context for the password reset email template
+        opts = {
+            "use_https": self.request.is_secure(),
+            "token_generator": self.token_generator,
+            "from_email": self.from_email,
+            "email_template_name": self.email_template_name,
+            "subject_template_name": self.subject_template_name,
+            "request": self.request,
+            "html_email_template_name": self.html_email_template_name,
+            "extra_email_context": {
+                "ip_address": sec_ctx.get("ip_address"),
+                "browser": sec_ctx.get("browser"),
+                "operating_system": sec_ctx.get("operating_system"),
+                "location": sec_ctx.get("location"),
+                "event_time": sec_ctx.get("event_time"),
+            },
+        }
+        form.save(**opts)
+        return redirect(self.get_success_url())
 
 
 from apps.base.forms import CustomSetPasswordForm, ForcePasswordChangeForm
@@ -122,13 +168,13 @@ class CustomPasswordResetConfirmView(auth_views.PasswordResetConfirmView):
         status.must_change_password = False
         status.last_reset_at = timezone.now()
         status.save()
-        return super().form_valid(form)
 
-    def form_invalid(self, form):
-        for field, errors in form.errors.items():
-            for error in errors:
-                messages.error(self.request, f" {error}")
-        return super().form_invalid(form)
+        send_password_change_notification(
+            self.request,
+            user,
+            change_method="Lupa Password (Password Reset)",
+        )
+        return super().form_valid(form)
 
     def dispatch(self, *args, **kwargs):
         try:
@@ -190,11 +236,12 @@ class ForcePasswordChangeView(LoginRequiredMixin, View):
             user.forcepasswordstatus.last_reset_at = timezone.now()
             user.forcepasswordstatus.save()
             request.session["is_standard_password"] = False
+            send_password_change_notification(
+                request,
+                user,
+                change_method="Pergantian Password Wajib (Force Password Change)",
+            )
             return redirect("login")
-        else:
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, error)
         return render(
             request,
             self.template_name,

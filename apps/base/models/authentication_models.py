@@ -6,7 +6,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 
 
 class AuthenticationMethod(models.TextChoices):

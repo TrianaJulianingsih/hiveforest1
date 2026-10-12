@@ -1,0 +1,104 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% if mode == 'add' %}KPI Level Add{% else %}KPI Level Edit{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest">
+    <form method="post" action="{% if mode == 'add' %}{% url 'performance:kpi_level_create' %}{% else %}{% url 'performance:kpi_level_edit' kpilevel.pk %}{% endif %}">
+        {% csrf_token %}
+        <div class="card-header ui-sortable-handle" style="cursor: move;">
+            <h1 class="card-title"><b>{% if mode == 'add' %}Add KPI Level{% else %}Edit KPI Level | {{ kpilevel.name }}{% endif %}</b></h1>
+        </div>
+        <div class="card-body hiveforest">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.code.label_tag }}
+                        {{ form.code }}<span class="text-danger">*</span>
+                        {{ form.code.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}<span class="text-danger">*</span>
+                        {{ form.name.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.level_no.label_tag }}
+                        {{ form.level_no }}<span class="text-danger">*</span>
+                        {{ form.level_no.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.sort_order.label_tag }}
+                        {{ form.sort_order }}
+                        {{ form.sort_order.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.initial.label_tag }}
+                        {{ form.initial }}
+                        {{ form.initial.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.shortname.label_tag }}
+                        {{ form.shortname }}
+                        {{ form.shortname.errors }}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.status.label_tag }}
+                        {{ form.status }}
+                        {{ form.status.errors }}
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+            <div class="row">
+                <div class="col-md-12">
+                    <h5 class="mb-3"><b>{% trans "Bobot Perspektif per Performance Group" %}</b></h5>
+                    <p class="text-muted small">{% trans "Set weight (%) for each perspective. Leave blank if not applicable for this KPI level." %}</p>
+                    {% if weight_rows %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered table-striped">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>{% trans "Performance Group" %}</th>
+                                    <th style="width:140px">{% trans "Bobot (%)" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in weight_rows %}
+                                <tr>
+                                    <td>{{ row.group_label }}</td>
+                                    <td>
+                                        <input type="number" name="bobot_{{ row.group.pk }}" class="form-control form-control-sm"
+                                            min="0" max="100" step="0.01" value="{{ row.bobot }}">
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">{% trans "No active performance groups found. Create performance groups first." %}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" style="display:flex;flex-direction: row;justify-content: flex-start;">
+            <button type="submit" name="action" value="save" class="btn btn-success">
+                <i class="fas fa-save"></i> Save
+            </button>
+            <a href="{% url 'performance:kpi_level_list' %}" class="btn btn-secondary ml-2">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

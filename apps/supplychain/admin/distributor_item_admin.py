@@ -31,7 +31,7 @@ from apps.supplychain.models.distributions_models import (
     Distributor,
 )
 from apps.sales.models.product_models import Product
-from apps.base.models.items import UoM
+from apps.base.models.item_models import UoM
 
 @admin.register(DistributorItem)
 class DistributorItemAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
@@ -543,7 +543,8 @@ class DistributorItemGroupAdmin(PandasImportMixin, MassActionMixin, BaseModelAdm
         "code",
         "initial",
         "shortname",
-        "distributor",
+        "distributor__name",
+        "distributor__code",
     )
     list_per_page = 1000
     has_pandas_import = True

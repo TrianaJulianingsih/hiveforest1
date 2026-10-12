@@ -1,0 +1,355 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'purchase_order' as t %}
+
+<div class="container-fluid py-3 px-3">
+  <div class="card card-primary card-outline shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+      <h3 class="card-title font-weight-bold text-primary mb-0" style="font-size: 1.25rem;">
+        <i class="fas fa-file-invoice mr-2"></i>
+        {% if form.instance.pk %}
+          {{ t.page_edit|default:'Ubah Pesanan Pembelian' }} #{{ form.instance.po_no }}
+        {% else %}
+          {{ t.page_add|default:'Tambah Pesanan Pembelian' }}
+        {% endif %}
+      </h3>
+    </div>
+
+    <form method="post" class="track-form" data-feature="Purchase Order Form Submit" data-description="User submitted Purchase Order form">
+      {% csrf_token %}
+
+      {% if form.errors or formset.errors %}
+        <div class="alert alert-danger mx-3 mt-3 shadow-sm">
+          <h5 class="alert-heading font-weight-bold"><i class="fas fa-exclamation-triangle mr-2"></i> Mohon periksa kembali form berikut:</h5>
+          <ul class="mb-0">
+            {% for field, errors in form.errors.items %}
+              <li><strong>Header - {{ field|title }}:</strong> {{ errors|striptags }}</li>
+            {% endfor %}
+            {% for f_err in formset.errors %}
+              {% for field, errors in f_err.items %}
+                <li><strong>Item Detail - {{ field|title }}:</strong> {{ errors|striptags }}</li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <div class="card-body p-4">
+        <!-- Section 1: PO Header Information -->
+        <div class="border rounded p-3 mb-4 bg-light shadow-sm">
+          <h5 class="text-primary font-weight-bold mb-3 border-bottom pb-2">
+            <i class="fas fa-info-circle mr-1"></i> Informasi Header PO & Pengiriman
+          </h5>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.po_no.id_for_label }}" class="form-label font-weight-bold">
+                Nomor PO <span class="text-danger">*</span>
+              </label>
+              {{ form.po_no }}
+              {% if form.po_no.help_text %}
+                <small class="form-text text-muted">{{ form.po_no.help_text }}</small>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.po_id.id_for_label }}" class="form-label font-weight-bold">
+                PO ID / Referensi Eksternal
+              </label>
+              {{ form.po_id }}
+              {% if form.po_id.help_text %}
+                <small class="form-text text-muted">{{ form.po_id.help_text }}</small>
+              {% endif %}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.purchase_date.id_for_label }}" class="form-label font-weight-bold">
+                Tanggal Pembelian / PO
+              </label>
+              {{ form.purchase_date }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.country.id_for_label }}" class="form-label font-weight-bold">
+                Negara Asal / Tujuan
+              </label>
+              {{ form.country }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.currency.id_for_label }}" class="form-label font-weight-bold">
+                Mata Uang Transaksi (Currency)
+              </label>
+              {{ form.currency }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.incoterms.id_for_label }}" class="form-label font-weight-bold">
+                Incoterms
+              </label>
+              {{ form.incoterms }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.coo_no.id_for_label }}" class="form-label font-weight-bold">
+                Nomor COO
+              </label>
+              {{ form.coo_no }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.coo_date.id_for_label }}" class="form-label font-weight-bold">
+                Tanggal COO
+              </label>
+              {{ form.coo_date }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.eta_requested.id_for_label }}" class="form-label font-weight-bold">
+                ETA Requested
+              </label>
+              {{ form.eta_requested }}
+            </div>
+
+            <div class="col-md-8 mb-3">
+              <label for="{{ form.remarks.id_for_label }}" class="form-label font-weight-bold">
+                Catatan Header (Remarks)
+              </label>
+              {{ form.remarks }}
+            </div>
+
+            <div class="col-md-4 mb-3">
+              <label for="{{ form.status.id_for_label }}" class="form-label font-weight-bold">
+                Status Record
+              </label>
+              {{ form.status }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Line Items Formset (supplychain_po_export_detail) -->
+        <div class="border rounded p-3 mb-4 bg-white shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="text-success font-weight-bold mb-0">
+              <i class="fas fa-boxes mr-1"></i> Rincian Barang (PO Export Detail)
+            </h5>
+            <button type="button" class="btn btn-sm btn-success font-weight-bold shadow-sm" id="add-item-btn" style="border-radius: 6px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+              <i class="fas fa-plus"></i> <span>Tambah Item</span>
+            </button>
+          </div>
+
+          {{ formset.management_form }}
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="items-table">
+              <thead class="bg-light">
+                <tr>
+                  <th style="min-width: 220px;">Distributor Item <span class="text-danger">*</span></th>
+                  <th style="min-width: 180px;">Deskripsi Item</th>
+                  <th style="width: 130px;" class="text-right">Qty <span class="text-danger">*</span></th>
+                  <th style="width: 150px;" class="text-right">Unit Price <span class="text-danger">*</span></th>
+                  <th style="width: 160px;" class="text-right">Total</th>
+                  <th style="width: 130px;">Currency</th>
+                  <th style="min-width: 150px;">Catatan</th>
+                  <th style="width: 70px;" class="text-center">Hapus</th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody">
+                {% for item_form in formset %}
+                  <tr class="item-row">
+                    <td>
+                      {% for hidden in item_form.hidden_fields %}
+                        {{ hidden }}
+                      {% endfor %}
+                      {{ item_form.distributoritem }}
+                      {% if item_form.distributoritem.errors %}
+                        <small class="text-danger d-block">{{ item_form.distributoritem.errors|striptags }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {{ item_form.item_description }}
+                    </td>
+                    <td>
+                      {{ item_form.qty }}
+                      {% if item_form.qty.errors %}
+                        <small class="text-danger d-block">{{ item_form.qty.errors|striptags }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {{ item_form.unit_price }}
+                      {% if item_form.unit_price.errors %}
+                        <small class="text-danger d-block">{{ item_form.unit_price.errors|striptags }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {{ item_form.total }}
+                    </td>
+                    <td>
+                      {{ item_form.currency }}
+                    </td>
+                    <td>
+                      {{ item_form.remarks }}
+                    </td>
+                    <td class="text-center align-middle" style="vertical-align: middle;">
+                      {% if item_form.instance.pk %}
+                        <div class="custom-control custom-checkbox d-flex justify-content-center align-items-center">
+                          {{ item_form.DELETE }}
+                          <label class="custom-control-label" for="{{ item_form.DELETE.id_for_label }}"></label>
+                        </div>
+                      {% else %}
+                        <button type="button" class="btn btn-sm btn-danger remove-row-btn shadow-sm" title="Hapus baris" style="border-radius: 6px; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr class="bg-light font-weight-bold">
+                  <td colspan="2" class="text-right text-uppercase">Total Keseluruhan:</td>
+                  <td class="text-right" id="grand-total-qty">0</td>
+                  <td></td>
+                  <td class="text-right text-success" id="grand-total-amount" style="font-size: 1.05rem;">0.00</td>
+                  <td colspan="3"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card-footer bg-white d-flex justify-content-between py-3 border-top">
+        <a href="{% url 'supplychain:purchase_order_list' %}"
+           class="btn btn-secondary track-click shadow-sm"
+           style="border-radius: 8px; font-weight: 600; padding: 8px 18px; color: #ffffff !important; background-color: #6c757d !important; border-color: #6c757d !important; display: inline-flex; align-items: center; gap: 6px;">
+          <i class="fas fa-arrow-left"></i> {{ t.btn_back|default:'Kembali ke Daftar' }}
+        </a>
+        <button type="submit"
+                class="btn btn-success font-weight-bold px-4 track-click shadow-sm"
+                style="border-radius: 8px; font-weight: 600; padding: 8px 22px; color: #ffffff !important; background-color: #28a745 !important; border-color: #28a745 !important; display: inline-flex; align-items: center; gap: 6px;">
+          <i class="fas fa-save"></i> {{ t.btn_save|default:'Simpan Data' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+  $(document).ready(function () {
+    // Initialize select2
+    function initSelect2() {
+      if ($.fn.select2) {
+        $('.select2').each(function() {
+          if (!$(this).hasClass('select2-hidden-accessible')) {
+            $(this).select2({
+              theme: 'bootstrap4',
+              width: '100%'
+            });
+          }
+        });
+      }
+    }
+    initSelect2();
+
+    // Auto-calculate row total and grand total
+    function updateCalculations() {
+      let grandQty = 0;
+      let grandTotal = 0;
+
+      $('.item-row').each(function() {
+        const row = $(this);
+        const isDeleted = row.find('input[type="checkbox"][name$="-DELETE"]').is(':checked');
+        if (isDeleted) {
+          row.addClass('table-danger text-muted');
+          return;
+        } else {
+          row.removeClass('table-danger text-muted');
+        }
+
+        const qty = parseFloat(row.find('.detail-qty').val()) || 0;
+        const price = parseFloat(row.find('.detail-unit-price').val()) || 0;
+        const total = qty * price;
+
+        row.find('.detail-total').val(total.toFixed(4));
+
+        grandQty += qty;
+        grandTotal += total;
+      });
+
+      $('#grand-total-qty').text(grandQty.toLocaleString('id-ID', { maximumFractionDigits: 2 }));
+      $('#grand-total-amount').text(grandTotal.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    }
+
+    $(document).on('input change keyup', '.detail-qty, .detail-unit-price, input[name$="-DELETE"]', function () {
+      updateCalculations();
+    });
+
+    // Remove row button (for newly added rows)
+    $(document).on('click', '.remove-row-btn', function() {
+      const row = $(this).closest('.item-row');
+      row.remove();
+      updateCalculations();
+    });
+
+    // Add item button (dynamic formset cloning)
+    $('#add-item-btn').on('click', function() {
+      const totalFormsInput = $('#id_details-TOTAL_FORMS');
+      let currentFormCount = parseInt(totalFormsInput.val()) || 0;
+
+      const firstRow = $('.item-row').last();
+      let newRow;
+
+      if (firstRow.length > 0) {
+        // Destroy select2 on cloned element before cloning
+        if (firstRow.find('.select2').length) {
+          firstRow.find('.select2').select2('destroy');
+        }
+
+        newRow = firstRow.clone();
+
+        // Re-init select2 on original row
+        initSelect2();
+
+        // Update indices in the new row
+        newRow.find(':input').each(function() {
+          const name = $(this).attr('name');
+          if (name) {
+            const newName = name.replace(/details-\d+-/, 'details-' + currentFormCount + '-');
+            const newId = 'id_' + newName;
+            $(this).attr({'name': newName, 'id': newId});
+            if ($(this).attr('type') !== 'hidden' || name.indexOf('-id') === -1) {
+              if ($(this).is(':checkbox')) {
+                $(this).prop('checked', false);
+              } else {
+                $(this).val('');
+              }
+            } else {
+              $(this).val('');
+            }
+          }
+        });
+
+        // Replace delete column with delete button if cloned from an existing instance
+        const deleteCell = newRow.find('td:last-child');
+        deleteCell.html('<button type="button" class="btn btn-sm btn-danger remove-row-btn shadow-sm" title="Hapus baris" style="border-radius: 6px; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-trash-alt"></i></button>');
+
+        newRow.removeClass('table-danger text-muted');
+        $('#items-tbody').append(newRow);
+
+        totalFormsInput.val(currentFormCount + 1);
+        initSelect2();
+        updateCalculations();
+      }
+    });
+
+    // Run initial calculation
+    updateCalculations();
+  });
+</script>
+{% endblock %}
+{% endblock %}

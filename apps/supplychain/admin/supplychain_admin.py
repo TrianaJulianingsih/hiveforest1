@@ -245,11 +245,6 @@ class StMfgOTSAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
             + "-"
             + data["location"]
         )
-        data["slug"] = (
-            data["code"].str.strip().str.lower()
-            + "-"
-            + (data.groupby("code").cumcount()).astype(str)
-        )
         data["status"] = 1
         data["cby"] = user_by
         data["cat"] = now()
@@ -258,8 +253,14 @@ class StMfgOTSAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         mfgitem_obj = ManufacturingItem.objects.values("id", "code")
         mfgitem_df = pd.DataFrame(mfgitem_obj)
         mfgitem_df.rename(columns={"id": "item_id", "code": "item_code"}, inplace=True)
+        mfgitem_df = mfgitem_df.drop_duplicates(subset=["item_code"])
         data = pd.merge(
             data, mfgitem_df, how="left", left_on="item_number", right_on="item_code"
+        )
+        data["slug"] = (
+            data["code"].str.strip().str.lower()
+            + "-"
+            + (data.groupby("code").cumcount()).astype(str)
         )
 
         # Check if any column not exist
@@ -287,4 +288,5 @@ class StMfgOTSAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         created_obj = StMfgOts.objects.bulk_create(
             list_bulk_insert,
             batch_size=batch_size,
+            ignore_conflicts=True,
         )

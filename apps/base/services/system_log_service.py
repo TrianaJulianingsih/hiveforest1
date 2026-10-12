@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from django.conf import settings
 from django.db import connection, connections
 from django.utils import timezone
-from apps.base.models.system_log import SystemLog, LogAction, LogStatus
+from apps.base.models.system_log_models import SystemLog, LogAction, LogStatus
 from apps.base.utils.authentication_utils import get_client_ip, parse_user_agent
 from django_currentuser.middleware import get_current_authenticated_user
 
@@ -126,6 +126,9 @@ class SystemLogService:
             from apps.base.middleware import RequestProviderMiddleware
             if not request:
                 request = RequestProviderMiddleware.get_current_request()
+
+            if request:
+                setattr(request, '_system_logged', True)
 
             # 3. Retrieve user
             if not user:

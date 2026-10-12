@@ -104,10 +104,28 @@
 
   <div class="flex items-center justify-between mb-4">
     <h1 class="text-2xl font-bold text-[#171a1f]">{{  t.page_title|default:'Hospitals'  }}</h1>
-    <a id="back-link" href="{{  back_url  }}" class="flex items-center gap-2 h-10 px-4 bg-[#636AE8] hover:bg-[#5259d6] text-white text-sm font-medium rounded-md">
-      <i class="fas fa-arrow-left" aria-hidden="true"></i>
-      <span>{{  t.btn_back|default:'Back'  }}</span>
-    </a>
+    <div class="flex items-center gap-3">
+      <a href="{% url 'crm:hospital_sales_dashboard' hospital.pk %}" class="h-10 px-4 bg-[#636AE8] rounded-md flex items-center gap-2 text-sm text-white hover:bg-[#5259d6]">
+        <img src="{% static 'custom/crm/hospital_profile/assets/IMG_6.svg' %}" alt="" class="w-5 h-5">
+        <span>{{  t.btn_sales_tab|default:'Sales'  }}</span>
+      </a>
+      <button type="button" class="h-10 px-4 bg-[#636AE8] rounded-md flex items-center gap-2 text-sm text-white hover:bg-[#5259d6]">
+        <i class="fas fa-coins" aria-hidden="true"></i>
+        <span>{{  t.btn_finance|default:'Finance'  }}</span>
+      </button>
+      <button type="button" class="h-10 px-4 bg-[#636AE8] rounded-md flex items-center gap-2 text-sm text-white hover:bg-[#5259d6]">
+        <i class="fas fa-users" aria-hidden="true"></i>
+        <span>{{  t.btn_people|default:'People'  }}</span>
+      </button>
+      <button type="button" class="h-10 px-4 bg-[#636AE8] rounded-md flex items-center gap-2 text-sm text-white hover:bg-[#5259d6]">
+        <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
+        <span>{{  t.btn_misc|default:'Miscellaneous'  }}</span>
+      </button>
+      <a id="back-link" href="{{  back_url  }}" class="flex items-center gap-2 h-10 px-4 bg-[#636AE8] hover:bg-[#5259d6] text-white text-sm font-medium rounded-md">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        <span>{{  t.btn_back|default:'Back'  }}</span>
+      </a>
+    </div>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-8">
@@ -407,6 +425,7 @@
     var filterSearch = root.querySelector('[data-filter-search]');
     var filterOptions = root.querySelector('[data-filter-options]');
     var filterReset = root.querySelector('[data-filter-reset]');
+    var filterSelectAll = root.querySelector('[data-filter-select-all]');
     var filterConfirm = root.querySelector('[data-filter-confirm]');
     var filterCount = root.querySelector('[data-filter-count]');
     var page = 1;
@@ -478,9 +497,35 @@
       }
     }
 
+    if (filterSelectAll) {
+      var selectAllDefaultLabel = filterSelectAll.textContent;
+      filterSelectAll.addEventListener('click', function () {
+        if (!filterOptions) { return; }
+        var visible = Array.prototype.slice.call(filterOptions.querySelectorAll('.filter-option'))
+          .filter(function (opt) { return opt.style.display !== 'none'; });
+        var allChecked = visible.length > 0 && visible.every(function (opt) {
+          return opt.querySelector('input[type="checkbox"]').checked;
+        });
+        visible.forEach(function (opt) {
+          var checkbox = opt.querySelector('input[type="checkbox"]');
+          checkbox.checked = !allChecked;
+          if (checkbox.checked) {
+            checkedValues[checkbox.value] = true;
+          } else {
+            delete checkedValues[checkbox.value];
+          }
+        });
+        filterSelectAll.textContent = allChecked ? selectAllDefaultLabel : 'Deselect All';
+        applyFilter();
+      });
+    }
+
     if (filterReset) {
       filterReset.addEventListener('click', function () {
         checkedValues = {};
+        if (filterSelectAll) {
+          filterSelectAll.textContent = selectAllDefaultLabel;
+        }
         if (filterOptions) {
           filterOptions.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
             cb.checked = false;

@@ -2,11 +2,13 @@ import calendar
 import datetime
 
 from django.db import models
-from apps.base.models.people import Person
+from apps.base.models.people_models import Person
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from django.utils.text import slugify
 from apps.base.mixins import SystemLogModelMixin
+from apps.base.models.utils import EncryptedUploadTo
+
 
 class Doctor(SystemLogModelMixin, GenericAbstract):
     person = models.OneToOneField(Person, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Person')
@@ -19,7 +21,7 @@ class Doctor(SystemLogModelMixin, GenericAbstract):
     private_practice = models.BooleanField(null=True, blank=True, verbose_name="Private Practice")
     source_id = models.CharField(max_length=255, unique=True, blank=True, verbose_name="Source ID")
     profile_picture = models.ImageField(
-        upload_to='profile_pictures/',
+        upload_to=EncryptedUploadTo('profile_pictures'),
         blank=True, null=True, default='profile_pictures/default-user.png')
 
     class Meta:
@@ -168,8 +170,8 @@ class DoctorSpeciality(SystemLogModelMixin, GenericAbstract):
     
 class Specialization(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     title = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Title")
 
     class Meta:

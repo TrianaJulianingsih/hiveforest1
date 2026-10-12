@@ -1,7 +1,7 @@
 {% load i18n static %}
 {% if cl.search_fields %}
 <div id="toolbar"><form id="changelist-search" method="get" role="search">
-<div><!-- DIV needed for valid HTML -->
+<div>{% comment %} DIV needed for valid HTML {% endcomment %}
 <label for="searchbar"><img src="{% static 'admin/img/search.svg' %}" alt="Search"></label>
 <input type="text" size="25" name="{{  search_var  }}" value="{{  cl.query  }}" id="searchbar"{% if cl.search_help_text %} aria-describedby="searchbar_helptext"{% endif %}>
 <input type="submit" value="{% translate 'Search' %}">

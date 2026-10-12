@@ -1,7 +1,7 @@
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 from apps.base.services.system_log_service import SystemLogService, sanitize_payload
-from apps.base.models.system_log import LogAction, LogStatus
+from apps.base.models.system_log_models import LogAction, LogStatus
 
 @receiver(user_logged_in)
 def log_user_logged_in(sender, request, user, **kwargs):

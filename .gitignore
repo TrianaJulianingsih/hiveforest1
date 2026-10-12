@@ -163,11 +163,6 @@ cython_debug/
 .vscode/
 /staticfiles/
 
-# Data dumps / backups - contain real business data, never commit
-/backups/
-
-# User-uploaded media - contain real user data, never commit
-/media/*
-!/media/.gitkeep
-
-.claude/*
+# Data raw
+data-employee-family.json
+data-employee.json

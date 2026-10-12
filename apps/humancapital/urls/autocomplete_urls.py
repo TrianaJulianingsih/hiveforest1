@@ -1,5 +1,5 @@
 from django.urls import path
-from apps.base.views.autocomplete_view import autocomplete_view
+from apps.base.views.autocomplete_views import autocomplete_view
 from apps.humancapital.models.employee_models import Employee, EmployeeTitle
 from apps.humancapital.models.structure_models import Organization, OrganizationType, Position
 from apps.humancapital.views.position_views import VacantPositionAutocomplete as PosVacantAutocomplete

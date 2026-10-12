@@ -26,7 +26,7 @@ from import_export.formats.base_formats import CSV, XLSX
 
 from apps.base.admin_base import BaseModelAdmin, PandasImportMixin
 from apps.base.admin_utils import MassActionMixin
-from apps.base.models.entities import Company
+from apps.base.models.entity_models import Company
 from apps.bom.models import (
     FreightCost,
     FreightCostDetail,
@@ -35,6 +35,11 @@ from apps.bom.models import (
 from apps.bom.models.resources_models import FreightCostDetailReportResource
 from apps.sales.models.product_models import Product, ProductPackage, ProductSubgroup
 from apps.supplychain.models.distributions_models import DistributorItem, DistributorItemGroup
+
+from apps.bom.models.best_estimate_models import (
+    BestEstimate,
+    BestEstimateDetail,
+)
 
 
 MISSING_FREIGHT = object()
@@ -520,7 +525,9 @@ class FreightCostDetailAdmin(
             return HttpResponse(status=404)
 
         response = HttpResponse(csv_content, content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="freight_cost_duplicate_rows.csv"'
+        response["Content-Disposition"] = (
+            'attachment; filename="freight_cost_duplicate_rows.csv"'
+        )
         return response
 
     def changelist_view(self, request, extra_context=None):
@@ -529,7 +536,9 @@ class FreightCostDetailAdmin(
         return super().changelist_view(request, extra_context=extra_context)
 
     def _get_background_import_jobs(self):
-        return FreightCostImportJob.objects.select_related("requested_by")[: self.background_job_list_limit]
+        return FreightCostImportJob.objects.select_related("requested_by")[
+            : self.background_job_list_limit
+        ]
 
     def _spawn_background_import_job(self, job):
         command = [
@@ -548,10 +557,9 @@ class FreightCostDetailAdmin(
         }
 
         if os.name == "nt":
-            popen_kwargs["creationflags"] = (
-                getattr(subprocess, "DETACHED_PROCESS", 0)
-                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-            )
+            popen_kwargs["creationflags"] = getattr(
+                subprocess, "DETACHED_PROCESS", 0
+            ) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         else:
             popen_kwargs["start_new_session"] = True
 
@@ -632,7 +640,8 @@ class FreightCostDetailAdmin(
             "active_job_count": sum(
                 1
                 for job in jobs
-                if job.status in {
+                if job.status
+                in {
                     FreightCostImportJob.STATUS_QUEUED,
                     FreightCostImportJob.STATUS_RUNNING,
                 }
@@ -722,10 +731,16 @@ class FreightCostDetailAdmin(
                     value = value.replace(",", "")
             elif "," in value:
                 parts = value.split(",")
-                value = f"{''.join(parts[:-1])}.{parts[-1]}" if len(parts) > 1 else value
+                value = (
+                    f"{''.join(parts[:-1])}.{parts[-1]}" if len(parts) > 1 else value
+                )
             elif "." in value:
                 parts = value.split(".")
-                if len(parts) == 2 and len(parts[1]) == 3 and all(part.isdigit() for part in parts):
+                if (
+                    len(parts) == 2
+                    and len(parts[1]) == 3
+                    and all(part.isdigit() for part in parts)
+                ):
                     value = "".join(parts)
                 elif len(parts) > 2:
                     decimal_part = parts[-1]
@@ -862,7 +877,9 @@ class FreightCostDetailAdmin(
             "total_weight": self._clean_decimal(row.get("TOTAL_WEIGHT")),
             "total_freight": self._clean_decimal(row.get("TOTAL_FREIGHT")),
             "total_cost": self._clean_decimal(row.get("TOTAL_COST")),
-            "item_group": self._clean_text(row.get("ITEMGROUP") or row.get("ItemGroup")),
+            "item_group": self._clean_text(
+                row.get("ITEMGROUP") or row.get("ItemGroup")
+            ),
         }
 
     def _normalize_burden_type(self, burden_type):
@@ -1252,7 +1269,10 @@ class FreightCostDetailAdmin(
                     packaging.shortname,
                 ]:
                     normalized_candidate = self._normalize_lookup_text(candidate)
-                    if normalized_candidate and normalized_candidate not in packaging_by_value:
+                    if (
+                        normalized_candidate
+                        and normalized_candidate not in packaging_by_value
+                    ):
                         packaging_by_value[normalized_candidate] = packaging
 
         for cache_key in pending_keys:
@@ -1312,7 +1332,10 @@ class FreightCostDetailAdmin(
                     principal.shortname,
                 ]:
                     normalized_candidate = self._normalize_lookup_text(candidate)
-                    if normalized_candidate and normalized_candidate not in principal_by_value:
+                    if (
+                        normalized_candidate
+                        and normalized_candidate not in principal_by_value
+                    ):
                         principal_by_value[normalized_candidate] = principal
 
         for cache_key in pending_keys:
@@ -1328,7 +1351,9 @@ class FreightCostDetailAdmin(
         product_ids = set()
 
         for row_data in prepared_rows:
-            product = product_cache.get((row_data["item_code"], row_data["item_description"]))
+            product = product_cache.get(
+                (row_data["item_code"], row_data["item_description"])
+            )
             if product and product.pk and product.pk not in cache:
                 product_ids.add(product.pk)
 
@@ -1343,7 +1368,9 @@ class FreightCostDetailAdmin(
             .filter(product_id__in=product_ids)
             .order_by("product_id", "id")
         ):
-            distributors_by_product.setdefault(distributor_item.product_id, distributor_item)
+            distributors_by_product.setdefault(
+                distributor_item.product_id, distributor_item
+            )
 
         for product_id in product_ids:
             cache[product_id] = distributors_by_product.get(product_id)
@@ -1362,9 +1389,9 @@ class FreightCostDetailAdmin(
         for pending_name in pending_names:
             cache[pending_name] = MISSING_FREIGHT
 
-        for freight in FreightCost.objects.annotate(
-            name_ci=Lower("name")
-        ).filter(name_ci__in=pending_names):
+        for freight in FreightCost.objects.annotate(name_ci=Lower("name")).filter(
+            name_ci__in=pending_names
+        ):
             cache_key = self._get_freight_cache_key(freight.name)
             cache[cache_key] = freight
 
@@ -1467,7 +1494,9 @@ class FreightCostDetailAdmin(
                         created_at=created_at,
                     )
 
-                    detail_signature = self._build_detail_duplicate_signature(detail_payload)
+                    detail_signature = self._build_detail_duplicate_signature(
+                        detail_payload
+                    )
                     if detail_signature in seen_detail_signatures:
                         skipped_duplicate_rows += 1
                         skipped_duplicate_details.append(row_data)
@@ -1531,13 +1560,10 @@ class FreightCostDetailAdmin(
         user_by,
         created_at,
     ):
-        resolved_product = (
-            product
-            or (
-                distributor_item.product
-                if distributor_item and distributor_item.product
-                else None
-            )
+        resolved_product = product or (
+            distributor_item.product
+            if distributor_item and distributor_item.product
+            else None
         )
 
         return {
@@ -1553,7 +1579,9 @@ class FreightCostDetailAdmin(
             "kode_cab": row_data["kode_cab"],
             "nama_cab": row_data["nama_cab"],
             "packaging_type_id": (
-                packaging_type_id if packaging_type_id is not None else (packaging.pk if packaging else None)
+                packaging_type_id
+                if packaging_type_id is not None
+                else (packaging.pk if packaging else None)
             ),
             "principal": principal,
             "qty_freight": row_data["qty_freight"],
@@ -1674,7 +1702,10 @@ class FreightCostDetailAdmin(
                 ):
                     distributor_fallback_rows += 1
 
-                if not resolved_relations["product"] and not resolved_relations["distributor_item"]:
+                if (
+                    not resolved_relations["product"]
+                    and not resolved_relations["distributor_item"]
+                ):
                     null_product_rows += 1
 
                 detail_payload = self._build_detail_payload(
@@ -1689,7 +1720,9 @@ class FreightCostDetailAdmin(
                     created_at=created_at,
                 )
 
-                detail_signature = self._build_detail_duplicate_signature(detail_payload)
+                detail_signature = self._build_detail_duplicate_signature(
+                    detail_payload
+                )
                 if detail_signature in seen_detail_signatures:
                     skipped_duplicate_rows += 1
                     skipped_duplicate_details.append(row_data)
@@ -1728,3 +1761,39 @@ class FreightCostDetailAdmin(
             prepared_row_chunks=prepared_row_chunks,
             batch_size=batch_size,
         )
+
+
+@admin.register(BestEstimate)
+class BestEstimateAdmin(BaseModelAdmin):
+
+    list_display = (
+        "period",
+        "region",
+        "area",
+        "status",
+    )
+
+    list_display_links = ("period",)
+
+    list_filter = (
+        "status",
+        "region",
+        "period",
+    )
+
+    search_fields = (
+        "region__name",
+        "area__name",
+    )
+
+
+@admin.register(BestEstimateDetail)
+class BestEstimateDetailAdmin(BaseModelAdmin):
+
+    list_display = (
+        "header",
+        "product",
+        "target_unit",
+    )
+
+    list_display_links = ("header",)

@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.base.models.people import Gender
+from apps.base.models.people_models import Gender
 from apps.humancapital.models import Assignment, Employee, Organization, Position
 
 # ╔════════════════════════════════════════════════════════════╗
@@ -23,7 +23,7 @@ from apps.humancapital.models import Assignment, Employee, Organization, Positio
 @login_required
 def landing(request):
     from apps.base.services.system_log_service import SystemLogService
-    from apps.base.models.system_log import LogAction
+    from apps.base.models.system_log_models import LogAction
     SystemLogService.log(
         request=request,
         action=LogAction.READ,
@@ -632,7 +632,7 @@ def _build_orgchart_bundle(position_tree, vacant_label):
 @login_required
 def organogram(request):
     from apps.base.services.system_log_service import SystemLogService
-    from apps.base.models.system_log import LogAction
+    from apps.base.models.system_log_models import LogAction
     SystemLogService.log(
         request=request,
         action=LogAction.READ,

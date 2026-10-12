@@ -3,8 +3,8 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 import datetime
-from apps.base.models.system_log import SystemLog, LogAction, LogStatus
-from apps.base.models.people import Person, Gender
+from apps.base.models.system_log_models import SystemLog, LogAction, LogStatus
+from apps.base.models.people_models import Person, Gender
 from apps.humancapital.models import (
     Business, Employee, EmployeeTitle, Organization, OrganizationType, Position, Assignment
 )
@@ -36,7 +36,7 @@ class HumanCapitalSystemLogTests(TestCase):
         self.org = Organization.objects.create(name="IT Division", code="IT", type=self.org_type)
         self.position = Position.objects.create(name="Developer", code="DEV", title=self.title, organization=self.org)
         self.person = Person.objects.create(first_name="John", last_name="Doe", name="John Doe", gender=self.gender)
-        self.employee = Employee.objects.create(person=self.person, code="EMP001", name="John Doe")
+        self.employee = Employee.objects.create(person=self.person, code="EMP001", name="John Doe", email="john.doe@test.com")
 
     def test_model_crud_logging(self):
         # Clear logs from setup objects creation

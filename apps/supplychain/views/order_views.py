@@ -11,7 +11,7 @@ from django.db.models import Count, Sum
 from django.utils.formats import localize
 from django.utils.translation import activate
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 
 @login_required

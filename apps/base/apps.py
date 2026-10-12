@@ -12,6 +12,23 @@ class BaseConfig(AppConfig):
         import apps.base.authentication_signals  # noqa: F401
         import apps.base.signals  # noqa: F401
         import apps.base.system_log_signals  # noqa: F401
+        # Patch bleach.clean to support styles parameter from django_summernote
+        import bleach
+        from django_summernote.settings import ALLOWED_TAGS, ATTRIBUTES
+        _original_clean = getattr(bleach, "_orig_clean", bleach.clean)
+        bleach._orig_clean = _original_clean
+
+        def _safe_bleach_clean(text, tags=None, attributes=None, styles=None, **kwargs):
+            if text is None:
+                return text
+            kwargs.pop("styles", None)
+            if tags is None:
+                tags = ALLOWED_TAGS
+            if attributes is None:
+                attributes = ATTRIBUTES
+            return _original_clean(text, tags=tags, attributes=attributes, **kwargs)
+
+        bleach.clean = _safe_bleach_clean
 
         Permission._meta.verbose_name = "Permission"
         Permission._meta.verbose_name_plural = "Permissions"
@@ -25,4 +42,8 @@ class BaseConfig(AppConfig):
                 with connection.cursor() as cursor:
                     cursor.execute("CREATE SCHEMA IF NOT EXISTS analytics;")
         connection_created.connect(create_test_schemas)
+
+        # Role > Data Access: limit business/product data to the user's role scopes, app-wide
+        from apps.base.utils.data_scope_filter import install as install_data_scope
+        install_data_scope()
 

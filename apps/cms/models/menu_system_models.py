@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from django.contrib.auth.models import Permission, Group
 from apps.cms.models.module_managers_models import ModuleList
@@ -20,10 +20,10 @@ class MenuItem(SystemLogModelMixin, GenericAbstract):
         max_length=20, null=True, blank=True, default="", verbose_name="Code"
     )
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=25, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     parent = models.ForeignKey(
         "self", on_delete=models.CASCADE, blank=True, null=True, related_name="children"

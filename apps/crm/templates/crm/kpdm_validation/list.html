@@ -1,0 +1,63 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest pb-2">
+    <div class="card-header">
+        <h1 class="card-title"><b>{{ card_title }}</b></h1>
+        <div class="card-tools">
+            <button id="apply-filters" class="btn btn-sm btn-primary py-1 px-2">Filter</button>
+            <button id="reset-filters" class="btn btn-sm btn-secondary py-1 px-2">Reset</button>
+        </div>
+    </div>
+    <div class="card-body hiveforest">
+        {% csrf_token %}
+        <meta name="csrf-token" content="{{ csrf_token }}">
+        <table id="{{ table_id }}" class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Contact</th>
+                    <th>Title Structural</th>
+                    <th>Title Functional</th>
+                    <th>Service Area</th>
+                    <th>Program</th>
+                    <th>Effective</th>
+                    <th>Terminated</th>
+                    <th>Submitted By</th>
+                    <th>Approval</th>
+                    <th>Actions</th>
+                </tr>
+                <tr>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="2" placeholder="Customer"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="3" placeholder="Contact"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="4" placeholder="Title Structural"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="5" placeholder="Title Functional"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="6" placeholder="Service Area"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="7" placeholder="Program"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="8" placeholder="YYYY-MM-DD"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="9" placeholder="YYYY-MM-DD"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="10" placeholder="Submitted by"></th>
+                    <th>
+                        <select class="form-control form-control-sm column-filter" id="approval-filter" data-column="11">
+                            <option value="Pending" selected>Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                            <option value="">All</option>
+                        </select>
+                    </th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="{{ tbody_id }}"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+    {{ block.super }}
+    <script src="{% static custom_js %}"></script>
+{% endblock %}

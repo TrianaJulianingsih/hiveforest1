@@ -1,0 +1,275 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20260629-5">
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'best_estimate' as t %}
+
+<div class="container-fluid">
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">Best Estimate - Regional Manager View</h4>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-sm btn-secondary float-right">Back to Worksheet</a>
+    </div>
+    <div class="card-body">
+      {% if headers_by_am %}
+        {% for am_name, headers in headers_by_am.items %}
+        <div class="card mb-3">
+          <div class="card-header bg-light">
+            <h5 class="card-title mb-0">{{ am_name }}</h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped table-bordered mb-0">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th>Region</th>
+                    <th>Area</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for header in headers %}
+                  <tr>
+                    <td>{{ header.period|date:"F Y" }}</td>
+                    <td>{{ header.region.name|default:"-" }}</td>
+                    <td>{{ header.area.name|default:"-" }}</td>
+                    <td>
+                      <span class="badge {% if header.status == 'draft' %}badge-secondary{% elif header.status == 'review' %}badge-warning{% elif header.status == 'selesai' %}badge-success{% endif %}">
+                        {{ header.status|upper }}
+                      </span>
+                    </td>
+                    <td>
+                      {% if header.status == 'review' %}
+                        <button class="btn btn-sm btn-info" onclick="loadRMDetail({{ header.id }})">Review</button>
+                        {% if can_approve %}
+                          <button class="btn btn-sm btn-success" onclick="approveHeader({{ header.id }})">Approve</button>
+                        {% endif %}
+                        {% if can_reject %}
+                          <button class="btn btn-sm btn-danger" onclick="rejectHeader({{ header.id }})">Reject</button>
+                        {% endif %}
+                      {% elif header.status == 'selesai' %}
+                        <button class="btn btn-sm btn-secondary" onclick="loadRMDetail({{ header.id }})">View</button>
+                      {% else %}
+                        <button class="btn btn-sm btn-secondary" onclick="loadRMDetail({{ header.id }})">View</button>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-info">No Best Estimate data found.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal for RM Detail View -->
+<div class="modal fade" id="rmDetailModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Best Estimate Detail</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="rmDetailContent">
+          <div class="text-center">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const approveUrl = "{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}";
+const rejectUrl = "{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}";
+const rmDetailUrl = "{% url 'bom:best_estimate:best_estimate_rm_detail_ajax' 0 %}";
+
+function approveHeader(headerId) {
+  if (confirm('Are you sure you want to approve this Best Estimate?')) {
+    const url = approveUrl.replace('/0/', `/${headerId}/`);
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert(data.message);
+        location.reload();
+      } else {
+        alert(data.message);
+      }
+    });
+  }
+}
+
+function rejectHeader(headerId) {
+  if (confirm('Are you sure you want to reject this Best Estimate?')) {
+    const url = rejectUrl.replace('/0/', `/${headerId}/`);
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert(data.message);
+        location.reload();
+      } else {
+        alert(data.message);
+      }
+    });
+  }
+}
+
+function loadRMDetail(headerId) {
+  const url = rmDetailUrl.replace('/0/', `/${headerId}/`);
+  document.getElementById('rmDetailContent').innerHTML = '<div class="text-center">Loading...</div>';
+  $('#rmDetailModal').modal('show');
+  
+  fetch(url)
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        renderRMDetail(data);
+      } else {
+        document.getElementById('rmDetailContent').innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+      }
+    })
+    .catch(err => {
+      document.getElementById('rmDetailContent').innerHTML = `<div class="alert alert-danger">Error loading data: ${err}</div>`;
+    });
+}
+
+function renderRMDetail(data) {
+  const header = data.header;
+  const groupedData = data.data;
+  
+  let html = `
+    <div class="card mb-3">
+      <div class="card-header bg-light">
+        <h6 class="mb-0">Header Information</h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3"><strong>Period:</strong> ${header.period}</div>
+          <div class="col-md-3"><strong>AM:</strong> ${header.am_name}</div>
+          <div class="col-md-3"><strong>Area:</strong> ${header.area_name}</div>
+          <div class="col-md-3"><strong>Region:</strong> ${header.region_name}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  for (const [groupName, subgroups] of Object.entries(groupedData)) {
+    html += `
+      <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+          <h6 class="mb-0">${groupName}</h6>
+        </div>
+        <div class="card-body">
+    `;
+    
+    for (const [subgroupName, products] of Object.entries(subgroups)) {
+      html += `
+        <div class="card mb-2">
+          <div class="card-header bg-light">
+            <small class="mb-0">${subgroupName}</small>
+          </div>
+          <div class="card-body p-0">
+            <table class="table table-sm table-bordered mb-0">
+              <thead>
+                <tr>
+                  <th>Product Code</th>
+                  <th>Product Name</th>
+                  <th>Avg HJP</th>
+                  <th>Avg Unit</th>
+                  <th>Avg Value</th>
+                  <th>Target HJP</th>
+                  <th>Target Unit</th>
+                  <th>BE Month 1</th>
+                  <th>BE Month 2</th>
+                  <th>BE Month 3</th>
+                </tr>
+              </thead>
+              <tbody>
+      `;
+      
+      for (const product of products) {
+        html += `
+          <tr>
+            <td>${product.product_code}</td>
+            <td>${product.product_name}</td>
+            <td>${product.avg_hjp.toFixed(2)}</td>
+            <td>${product.avg_unit.toFixed(2)}</td>
+            <td>${product.avg_value.toFixed(2)}</td>
+            <td>${product.target_hjp.toFixed(2)}</td>
+            <td>${product.target_unit.toFixed(2)}</td>
+            <td>${product.be_month1_unit.toFixed(2)}</td>
+            <td>${product.be_month2_unit.toFixed(2)}</td>
+            <td>${product.be_month3_unit.toFixed(2)}</td>
+          </tr>
+        `;
+      }
+      
+      html += `
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    
+    html += `
+        </div>
+      </div>
+    `;
+  }
+  
+  document.getElementById('rmDetailContent').innerHTML = html;
+}
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

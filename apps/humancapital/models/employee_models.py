@@ -3,10 +3,9 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
-from apps.base.models.people import Person, Gender
+from apps.base.models.abstract_models import GenericAbstract
+from apps.base.models.people_models import Person, Gender
 from apps.base.mixins import SystemLogModelMixin
-
 
 class Employee(SystemLogModelMixin, GenericAbstract):
     EMPLOYMENT_REGULAR = 'regular'
@@ -15,7 +14,6 @@ class Employee(SystemLogModelMixin, GenericAbstract):
         (EMPLOYMENT_REGULAR, _('Regular')),
         (EMPLOYMENT_PROBATION, _('Probation')),
     )
-
     person = models.OneToOneField(Person, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Person')
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -30,8 +28,16 @@ class Employee(SystemLogModelMixin, GenericAbstract):
     # Kept nullable for migration safety; application enforces presence on create.
     email = models.EmailField(max_length=254, null=True, blank=True, verbose_name='Email')
     code = models.CharField(max_length=10, null=False, default="", verbose_name='Code')
-    hired = models.DateField(null=True, blank=True, verbose_name= 'Hired')
-    terminated = models.DateField(null=True, blank=True, verbose_name= 'Terminated')
+    employee_level = models.ForeignKey(
+        'EmployeeLevel',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='employees',
+        verbose_name='Employee Level',
+    )
+    hired = models.DateField(null=True, blank=True, verbose_name='Hired')
+    terminated = models.DateField(null=True, blank=True, verbose_name='Terminated')
     employment_status = models.CharField(
         max_length=12,
         choices=EMPLOYMENT_STATUS_CHOICES,
@@ -85,7 +91,7 @@ class Employee(SystemLogModelMixin, GenericAbstract):
         if not email:
             email = getattr(self, 'email', None)
         if not email and self.person:
-            from apps.base.models.contacts import EmailContact
+            from apps.base.models.contact_models import EmailContact
             emails = EmailContact.objects.filter(person=self.person)
             email = emails.first().email if emails.exists() else None
 
@@ -109,7 +115,7 @@ class Employee(SystemLogModelMixin, GenericAbstract):
                 self.user = user
 
             # ensure UserProfile.person is set (post_save signal creates profile)
-            from apps.base.models.userprofiles import UserProfile
+            from apps.base.models.userprofile_models import UserProfile
             profile, created = UserProfile.objects.get_or_create(user=user, defaults={"person": self.person or None})
             if not created and self.person:
                 profile.person = self.person
@@ -118,20 +124,9 @@ class Employee(SystemLogModelMixin, GenericAbstract):
             # send email notification after successful commit
             if send_email:
                 def _send():
-                    # Build absolute login URL using configured site/domain settings
-                    site_domain = getattr(settings, 'SITE_DOMAIN', None)
-                    if not site_domain:
-                        try:
-                            site_domain = settings.ALLOWED_HOSTS[0]
-                        except Exception:
-                            site_domain = 'localhost:8000'
-                    scheme = 'https' if getattr(settings, 'SECURE_SSL_REDIRECT', False) else 'http'
-                    login_path = getattr(settings, 'LOGIN_URL', '/login/')
-                    login_url = f"{scheme}://{site_domain}{login_path}"
-                    subject = 'Account Created'
-                    message = f"Hello {self.name or ''}\n\nUsername : {email}\nPassword : {password}\nLogin : {login_url}\n"
+                    from apps.base.services.security_notification_service import send_user_created_notification
                     try:
-                        send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=False)
+                        send_user_created_notification(None, user, raw_password=password)
                     except Exception:
                         import logging
                         logging.exception('Failed to send account creation email to %s', email)
@@ -152,8 +147,8 @@ class Employee(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝                
 class EmployeeTitle(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default='', verbose_name='Code')
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name='Initial')
-    shortname = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name='Shortname')
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name='Initial')
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name='Shortname')
 
     class Meta:
         verbose_name = 'Employee Title'
@@ -163,5 +158,28 @@ class EmployeeTitle(SystemLogModelMixin, GenericAbstract):
             ("soft_restore", "Can restore deleted items"),
         ]
     # May/23-2025
+    def __str__(self):
+        return self.name
+
+
+class EmployeeLevel(GenericAbstract):
+    code = models.CharField(max_length=10, null=False, default='', verbose_name='Code')
+    initial = models.CharField(max_length=50, null=True, blank=True, default='', verbose_name='Initial')
+    shortname = models.CharField(max_length=50, null=True, blank=True, default='', verbose_name='Shortname')
+    sort_rank = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name='Rank',
+        help_text='Higher = more senior (used for ordering and cascade rules).',
+    )
+
+    class Meta:
+        verbose_name = 'Employee Level'
+        verbose_name_plural = 'Employee Levels'
+        ordering = ('sort_rank', 'name')
+        permissions = [
+            ('soft_delete', 'Can delete items'),
+            ('soft_restore', 'Can restore deleted items'),
+        ]
+
     def __str__(self):
         return self.name

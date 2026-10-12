@@ -1,0 +1,378 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <form method="POST" action="{% if mode == 'add' %}{% url 'crm:kpdmassignment-add' %}{% else %}{% url 'crm:kpdmassignment-edit' kpdmassignment.id %}{% endif %}" novalidate>
+            {% csrf_token %}
+            {{ form.media }}
+            <div class="card-header">
+                <h2 class="h4 mb-0">{{ card_title }}</h2>
+            </div>
+            <div class="card-body hiveforest">
+                {% if is_rejected and approval_note %}
+                <div class="alert alert-danger d-flex align-items-start" role="alert">
+                    <i class="fas fa-exclamation-circle mr-2 mt-1"></i>
+                    <div>
+                        <strong>Rejection Note:</strong><br>
+                        {{ approval_note }}
+                    </div>
+                </div>
+                {% elif is_rejected %}
+                <div class="alert alert-warning d-flex align-items-start" role="alert">
+                    <i class="fas fa-exclamation-triangle mr-2 mt-1"></i>
+                    <div><strong>This assignment was rejected.</strong> Please review and correct the data, then save to resubmit.</div>
+                </div>
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-4">
+                            {% if mode == 'add' %}
+                            <label for="id_code">Code</label>
+                            <input type="text" id="id_code" class="form-control" value="Auto-generated when saved" readonly>
+                            {% else %}
+                            {{ form.code.label_tag }}
+                            {{ form.code }}
+                            {% for error in form.code.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.customer.label_tag }}
+                            {{ form.customer }}
+                            {% for error in form.customer.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.contact.label_tag }}
+                            <div class="input-group align-items-start kpdm-contact-group">
+                                <div class="flex-grow-1 contact-field-wrap">
+                                    {{ form.contact }}
+                                </div>
+                                {% if mode != 'view' %}
+                                <div class="input-group-append ml-2">
+                                    <button type="button" class="btn btn-success px-3 kpdm-add-contact-btn" onclick="openContactPopup()" title="Add new contact">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% for error in form.contact.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.title_structural.label_tag }}
+                            {{ form.title_structural }}
+                            {% for error in form.title_structural.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.title_functional.label_tag }}
+                            {{ form.title_functional }}
+                            {% for error in form.title_functional.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.department.label_tag }}
+                            {{ form.department }}
+                            {% for error in form.department.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.program.label_tag }}
+                            {{ form.program }}
+                            {% for error in form.program.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-4">
+                            <label class="d-flex justify-content-between align-items-center">
+                                <span>Subgroup Product</span>
+                                <small id="product_count_badge" class="badge badge-pill badge-secondary d-none"></small>
+                            </label>
+                            <div id="id_product_display_box" class="p-3 border rounded shadow-sm bg-white" style="min-height: 48px; border-color: #e3e6f0;">
+                                {% if selected_product_name %}
+                                <span class="badge badge-pill badge-info px-3 py-2 shadow-sm mr-2 mb-2" style="font-size: 85%;">
+                                    {{ selected_product_name }}
+                                </span>
+                                {% elif kpdmassignment and kpdmassignment.program and kpdmassignment.program.sub_group %}
+                                <span class="badge badge-pill badge-info px-3 py-2 shadow-sm mr-2 mb-2" style="font-size: 85%;">
+                                    {{ kpdmassignment.program.sub_group.name }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <input type="hidden" id="id_program_product" value="{% if selected_product_name %}{{ selected_product_name }}{% elif kpdmassignment and kpdmassignment.program and kpdmassignment.program.sub_group %}{{ kpdmassignment.program.sub_group.name }}{% else %}-{% endif %}">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="d-flex justify-content-between align-items-center">
+                                <span>Product</span>
+                                <small id="actual_product_count_badge" class="badge badge-pill badge-secondary d-none"></small>
+                            </label>
+                            <div id="id_actual_product_display_box" class="p-3 border rounded shadow-sm bg-white" style="min-height: 48px; border-color: #e3e6f0;">
+                                {% if kpdmassignment and kpdmassignment.program and kpdmassignment.program.products.exists %}
+                                    {% for prod in kpdmassignment.program.products.all %}
+                                        <span class="badge badge-pill badge-secondary px-3 py-2 shadow-sm mr-2 mb-2" style="font-size: 85%;">
+                                            {{ prod.name }}
+                                        </span>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.effective_at.label_tag }}
+                            {{ form.effective_at }}
+                            {% for error in form.effective_at.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.remark.label_tag }}
+                            {{ form.remark }}
+                            {% for error in form.remark.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex" style="gap:8px;">
+                {% if mode != 'view' %}
+                <button type="submit" name="action" value="save" class="btn btn-success px-2 py-1">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                {% endif %}
+                <a href="{% url 'crm:kpdmassignment-list' %}" class="btn btn-secondary px-2 py-1">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .kpdm-contact-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .kpdm-contact-group .contact-field-wrap {
+        min-width: 0;
+    }
+
+    .kpdm-contact-group .form-control,
+    .kpdm-contact-group .select2-container {
+        width: 100% !important;
+    }
+
+    .kpdm-add-contact-btn {
+        align-items: center;
+        display: inline-flex;
+        height: calc(2.25rem + 2px);
+        justify-content: center;
+        min-width: 46px;
+    }
+
+    .card-body .form-group>label {
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+    }
+
+    .card-footer {
+        align-items: center;
+        justify-content: flex-end;
+    }
+</style>
+<script>
+    function openContactPopup() {
+        window.open(
+            "{% url 'crm:contact-popup-create' %}",
+            "CreateContact",
+            "width=900,height=700"
+        );
+    }
+
+    function setContact(id, name) {
+        const select = document.getElementById("id_contact");
+
+        if (!select) {
+            return;
+        }
+
+        const existingOption = Array.from(select.options).find(function (option) {
+            return option.value === String(id);
+        });
+
+        if (existingOption) {
+            existingOption.text = name;
+            existingOption.selected = true;
+        } else {
+            const option = new Option(name, id, true, true);
+            select.add(option);
+        }
+
+        select.value = id;
+        if (window.jQuery && window.jQuery(select).hasClass("select2-hidden-accessible")) {
+            window.jQuery(select).trigger("change");
+            return;
+        }
+
+        select.dispatchEvent(new Event("change"));
+    }
+</script>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const departmentSelect = document.getElementById('id_department');
+        const programSelect = document.getElementById('id_program');
+        const productInput = document.getElementById('id_program_product');
+        const initSelect2 = function ($element) {
+            $element.select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                allowClear: true,
+                placeholder: 'Search and select'
+            });
+        };
+
+        initSelect2($('#id_customer'));
+        initSelect2($('#id_contact'));
+        initSelect2($('#id_title_structural'));
+        initSelect2($('#id_title_functional'));
+        initSelect2($('#id_department'));
+        initSelect2($('#id_program'));
+
+        if (!departmentSelect || !programSelect || !productInput) {
+            return;
+        }
+
+        const allProgramOptions = Array.from(programSelect.options).map(function (option) {
+            return option.cloneNode(true);
+        });
+
+        const productDisplayBox = document.getElementById('id_product_display_box');
+        const actualProductDisplayBox = document.getElementById('id_actual_product_display_box');
+
+        const syncProgramOptions = function () {
+            const selectedDepartmentId = departmentSelect.value;
+            const currentSelectedValue = programSelect.value;
+
+            const matchingOptions = allProgramOptions.filter(function (option) {
+                const optionDepartmentId = option.dataset.departmentId || '';
+                return option.value && selectedDepartmentId && optionDepartmentId === selectedDepartmentId;
+            });
+
+            // Dynamically rebuild the options in the select element
+            programSelect.innerHTML = '';
+
+            const defaultOpt = new Option('Select Program', '', true, true);
+            programSelect.add(defaultOpt);
+
+            if (matchingOptions.length > 0) {
+                matchingOptions.forEach(function (opt) {
+                    programSelect.add(opt.cloneNode(true));
+                });
+
+                // Preserve existing selection if valid for the new department, otherwise select empty
+                const hasCurrentVal = matchingOptions.some(function(opt) {
+                    return opt.value === currentSelectedValue;
+                });
+
+                const targetValue = hasCurrentVal ? currentSelectedValue : '';
+                programSelect.value = targetValue;
+                if (window.jQuery) {
+                    $(programSelect).val(targetValue).trigger('change');
+                }
+            } else {
+                programSelect.value = '';
+                if (window.jQuery) {
+                    $(programSelect).val('').trigger('change');
+                }
+            }
+        };
+
+        const updateProductDisplay = function () {
+            const selectedOption = programSelect.options[programSelect.selectedIndex];
+            if (selectedOption && selectedOption.value) {
+                const subgroup = selectedOption.dataset.subgroupName || '';
+                const productsStr = selectedOption.dataset.productName || '';
+
+                const subBadges = subgroup
+                    ? `<span class="badge badge-pill badge-info px-3 py-2 shadow-sm mr-2 mb-2" style="font-size: 85%;">${subgroup}</span>`
+                    : '';
+
+                let products = [];
+                if (productsStr && productsStr !== '-') {
+                    productsStr.split('|').forEach(function(p) {
+                        const trimmed = p.trim();
+                        if (trimmed) products.push(trimmed);
+                    });
+                }
+
+                const prodBadges = products.length > 0
+                    ? products.map(function(prod) {
+                        return `<span class="badge badge-pill badge-secondary px-3 py-2 shadow-sm mr-2 mb-2" style="font-size: 85%;">${prod}</span>`;
+                    }).join('')
+                    : '';
+
+                if (productDisplayBox) {
+                    productDisplayBox.innerHTML = subBadges;
+                }
+                if (actualProductDisplayBox) {
+                    actualProductDisplayBox.innerHTML = prodBadges;
+                }
+                if (productInput) {
+                    productInput.value = subgroup || '';
+                }
+            } else {
+                if (productDisplayBox) {
+                    productDisplayBox.innerHTML = '';
+                }
+                if (actualProductDisplayBox) {
+                    actualProductDisplayBox.innerHTML = '';
+                }
+                if (productInput) {
+                    productInput.value = '';
+                }
+            }
+        };
+
+        $('#id_department').on('change', syncProgramOptions);
+        $('#id_program').on('change', updateProductDisplay);
+
+        if (departmentSelect.value) {
+            syncProgramOptions();
+        }
+    });
+</script>
+{% endblock %}

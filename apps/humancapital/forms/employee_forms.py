@@ -1,6 +1,6 @@
 from django import forms
-from apps.base.models.people import Person, Gender
-from apps.humancapital.models.employee_models import Employee
+from apps.base.models.people_models import Person, Gender
+from apps.humancapital.models.employee_models import Employee, EmployeeLevel
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: EmployeePersonForm                                  ║
@@ -73,6 +73,16 @@ class EmployeePersonForm(forms.ModelForm):
             'class': 'form-control form-control-sm w-auto',
             'style': 'width:15%;'
     }))
+    employee_level = forms.ModelChoiceField(
+        label='Employee Level',
+        queryset=EmployeeLevel.objects.filter(status=1, deleted=False),
+        required=False,
+        empty_label='--- Select ---',
+        widget=forms.Select(attrs={
+            'class': 'form-control form-control-sm',
+            'style': 'width:50%;',
+        }),
+    )
     employment_status = forms.ChoiceField(
         label='Employment status',
         choices=Employee.EMPLOYMENT_STATUS_CHOICES,
@@ -82,12 +92,10 @@ class EmployeePersonForm(forms.ModelForm):
             'style': 'width:25%;'
         })
     )
-    
     # Person fields
     first_name = forms.CharField(
         required=True,
         widget=forms.TextInput(attrs={
-            'required': True,
             'class': 'form-control form-control-sm w-25'
         })
     )
@@ -100,7 +108,6 @@ class EmployeePersonForm(forms.ModelForm):
     last_name = forms.CharField(
         required=True,
         widget=forms.TextInput(attrs={
-            'required': True,
             'class': 'form-control form-control-sm w-25'
         })
     )
@@ -158,21 +165,41 @@ class EmployeePersonForm(forms.ModelForm):
 
     class Meta:
         model = Employee
-        fields = ['code', 'hired', 'terminated', 'employment_status', 'description', 'remark', 'status']
+        fields = ['code', 'employee_level', 'hired', 'terminated', 'employment_status', 'description', 'remark', 'status']
 
     def __init__(self, *args, **kwargs):
         mode = kwargs.pop("mode", "edit")
 
         gender_qs = kwargs.pop('gender_qs', Gender.objects.all())
+        employee_level_qs = kwargs.pop(
+            'employee_level_qs',
+            EmployeeLevel.objects.filter(status=1, deleted=False).order_by('sort_rank', 'name'),
+        )
         super().__init__(*args, **kwargs)
         self.fields['gender'].queryset = gender_qs
+        level_qs = employee_level_qs
+        if self.instance and self.instance.pk and self.instance.employee_level_id:
+            level_qs = (
+                employee_level_qs
+                | EmployeeLevel.objects.filter(pk=self.instance.employee_level_id)
+            ).distinct()
+        self.fields['employee_level'].queryset = level_qs.order_by('sort_rank', 'name')
 
-        # Populate initial values from person if instance exists
+        # Populate person fields (many legacy rows only have combined `name`)
         if self.instance and self.instance.person:
             person = self.instance.person
-            self.fields['first_name'].initial = person.first_name
+            first_name, last_name = self._resolve_person_names(person, self.instance)
+            self.fields['first_name'].initial = first_name
             self.fields['middle_name'].initial = person.middle_name
-            self.fields['last_name'].initial = person.last_name
+            self.fields['last_name'].initial = last_name
+
+            if self.data is not None:
+                data = self.data.copy()
+                if not (data.get('first_name') or '').strip():
+                    data['first_name'] = first_name
+                if not (data.get('last_name') or '').strip():
+                    data['last_name'] = last_name
+                self.data = data
             self.fields['nickname'].initial = person.nickname
             self.fields['initial'].initial = person.initial
             self.fields['gender'].initial = person.gender
@@ -193,8 +220,21 @@ class EmployeePersonForm(forms.ModelForm):
                     else:
                         widget.attrs['readonly'] = True
 
+    @staticmethod
+    def _resolve_person_names(person, employee=None):
+        first_name = (person.first_name or '').strip()
+        last_name = (person.last_name or '').strip()
+        if not first_name and not last_name:
+            full_name = (person.name or getattr(employee, 'name', None) or '').strip()
+            if full_name:
+                parts = full_name.split(None, 1)
+                first_name = parts[0]
+                last_name = parts[1] if len(parts) > 1 else ''
+        return first_name, last_name
+
     def save(self, commit=True):
         employee = super().save(commit=False)
+        employee.employee_level = self.cleaned_data.get('employee_level')
         person = employee.person or Person()
 
         person.first_name = self.cleaned_data['first_name']

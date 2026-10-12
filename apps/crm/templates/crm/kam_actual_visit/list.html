@@ -1,0 +1,101 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest pb-2">
+    <div class="card-header">
+        <h1 class="card-title"><b>{{ card_title }}</b></h1>
+        <div class="card-tools">
+            {% if is_reviewer and review_summary_url and selected_kam %}
+            <a href="{{ review_summary_url }}?year={{ current_year }}&month={{ current_month }}" class="btn btn-sm btn-primary py-1 px-2">
+                <i class="fas fa-users"></i> Back to KAM Summary
+            </a>
+            {% endif %}
+            {% if can_submit and add_url %}
+            <a href="{{ add_url }}" class="btn btn-sm btn-success py-1 px-2">
+                <i class="fas fa-plus"></i> Add
+            </a>
+            {% endif %}
+            <button id="apply-filters" class="btn btn-sm btn-primary py-1 px-2">Filter</button>
+            <button id="reset-filters" class="btn btn-sm btn-secondary py-1 px-2">Reset</button>
+        </div>
+    </div>
+    <div class="card-body hiveforest">
+        {% csrf_token %}
+        <meta name="csrf-token" content="{{ csrf_token }}">
+        <meta name="is-reviewer" content="{{ is_reviewer|yesno:'true,false' }}">
+        <meta name="review-kam-user-id" content="{% if selected_kam %}{{ selected_kam.id }}{% endif %}">
+        {% if is_reviewer and selected_kam %}
+        <div class="alert alert-info py-2">
+            Showing actual visit items for <b>{{ selected_kam_display }}</b> in the selected period.
+        </div>
+        {% endif %}
+        <div class="row mb-3 align-items-end">
+            <div class="col-md-3 col-lg-2">
+                <label for="filter-year" class="mb-1">Year</label>
+                <input type="number" id="filter-year" class="form-control form-control-sm" value="{{ current_year }}" min="2000" max="2100">
+            </div>
+            <div class="col-md-4 col-lg-3">
+                <label for="filter-month" class="mb-1">Month</label>
+                <select id="filter-month" class="form-control form-control-sm">
+                    <option value="1" {% if current_month == 1 %}selected{% endif %}>January</option>
+                    <option value="2" {% if current_month == 2 %}selected{% endif %}>February</option>
+                    <option value="3" {% if current_month == 3 %}selected{% endif %}>March</option>
+                    <option value="4" {% if current_month == 4 %}selected{% endif %}>April</option>
+                    <option value="5" {% if current_month == 5 %}selected{% endif %}>May</option>
+                    <option value="6" {% if current_month == 6 %}selected{% endif %}>June</option>
+                    <option value="7" {% if current_month == 7 %}selected{% endif %}>July</option>
+                    <option value="8" {% if current_month == 8 %}selected{% endif %}>August</option>
+                    <option value="9" {% if current_month == 9 %}selected{% endif %}>September</option>
+                    <option value="10" {% if current_month == 10 %}selected{% endif %}>October</option>
+                    <option value="11" {% if current_month == 11 %}selected{% endif %}>November</option>
+                    <option value="12" {% if current_month == 12 %}selected{% endif %}>December</option>
+                </select>
+            </div>
+        </div>
+        <table id="{{ table_id }}" class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Instansi</th>
+                    <th>Department</th>
+                    <th>KPDM Contact</th>
+                    <th>Week</th>
+                    <th>Status Visit</th>
+                    <th>Realisasi Status</th>
+                    <th>Actions</th>
+                </tr>
+                <tr>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="0" placeholder="Instansi"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="1" placeholder="Department"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="2" placeholder="KPDM Contact"></th>
+                    <th><input type="text" class="form-control form-control-sm column-filter" data-column="3" placeholder="Week"></th>
+                    <th>
+                        <select class="form-control form-control-sm column-filter" data-column="4">
+                            <option value="">All</option>
+                            <option value="Planned">Planned</option>
+                            <option value="Unplanned">Unplanned</option>
+                        </select>
+                    </th>
+                    <th>
+                        <select class="form-control form-control-sm column-filter" data-column="5">
+                            <option value="">All</option>
+                            <option value="Draft">Draft</option>
+                            <option value="Submitted">Submitted</option>
+                        </select>
+                    </th>
+                    
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="{{ tbody_id }}"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+    {{ block.super }}
+    <script src="{% static custom_js %}"></script>
+{% endblock %}

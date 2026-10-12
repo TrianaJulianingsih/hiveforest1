@@ -1,6 +1,6 @@
 from django import template
 from django.utils.translation import get_language
-from apps.base.utils.translation import get_translation, get_module_translations, SafeTranslationDict
+from apps.base.utils.translation_utils import get_translation, get_module_translations, SafeTranslationDict
 
 # ═══════════════════════════════════════════════════════════
 # FaisalS | Translation Admin - Custom Translation System

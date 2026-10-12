@@ -1,0 +1,353 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{  block.super  }}
+<style>
+  .qad-sync-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f0fbfa;
+    border: 1px solid #c7ece8;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .qad-sync-banner-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1aa39a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .qad-sync-banner-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #1aa39a;
+    margin: 0;
+  }
+  .qad-sync-banner-text {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #334155;
+  }
+  .qad-sync-banner-text mark {
+    background: #fff3b0;
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+  .qad-monitor-card {
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .qad-monitor-card.new {
+    background: #e8f8ef;
+    color: #1e7e4a;
+  }
+  .qad-monitor-card.updated {
+    background: #e8f1fb;
+    color: #1d4ed8;
+  }
+  .qad-monitor-card .label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .qad-monitor-card .value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .qad-status-new {
+    background: #d1fae5;
+    color: #047857;
+  }
+  .qad-status-updated {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  .qad-recent-wrap {
+    max-height: 480px;
+    overflow: auto;
+  }
+</style>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a> &rsaquo; <span>{{  breadcrumbs  }}</span> &gt; <span>{{  title  }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card hiveforest">
+  <div class="card-header">
+    <h3 class="card-title mb-2"><i class="fas fa-sync-alt mr-1"></i> {{  title  }}</h3>
+    <form method="get" action="{% url 'supplychain:qad_sync' %}" class="form-row align-items-end w-100" id="qadSyncForm">
+      <div class="col-md-3 mb-2">
+        <label for="{{  form.dataset.id_for_label  }}" class="mb-1">Dataset</label>
+        {{  form.dataset  }}
+      </div>
+      <div class="col-md-2 mb-2">
+        <label for="{{  form.sync_date.id_for_label  }}" class="mb-1">Sync Date</label>
+        {{  form.sync_date  }}
+      </div>
+      <div class="col-md-3 mb-2">
+        <label for="{{  form.source_file.id_for_label  }}" class="mb-1">Source QAD</label>
+        {{  form.source_file  }}
+      </div>
+      <div class="col-md-4 mb-2">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        <button type="button" class="btn btn-success btn-sm" id="qadSyncRefresh" data-url="{% url 'supplychain:qad_sync_data' %}">
+          <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+        <a href="{% url 'supplychain:qad_sync' %}" class="btn btn-secondary btn-sm">Reset</a>
+      </div>
+      <div class="col-12">
+        <small class="text-muted">{{  form.sync_date.help_text  }}</small>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-body">
+    {% if form.errors %}
+    <div class="alert alert-danger">{{  form.non_field_errors  }}{% for field in form %}{{  field.errors  }}{% endfor %}</div>
+    {% endif %}
+
+    {% if summaries %}
+    <div class="qad-sync-banner">
+      <div class="qad-sync-banner-icon"><i class="fas fa-sync-alt"></i></div>
+      <div>
+        <p class="qad-sync-banner-title">QAD SCM SYNC</p>
+        <p class="qad-sync-banner-text" id="qadBannerText">
+          {% if overall_last_display %}
+            Last sync: <strong>{{  overall_last_display  }}</strong> &mdash;
+            <mark>+{{  total_new  }} New & {{  total_updated  }} Updated rows</mark>
+          {% else %}
+            No QAD sync data yet.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-6 mb-2">
+        <div class="qad-monitor-card new">
+          <div class="label">NEW ROWS</div>
+          <div class="value" id="qadTotalNew">+{{  total_new  }}</div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-2">
+        <div class="qad-monitor-card updated">
+          <div class="label">UPDATED ROWS</div>
+          <div class="value" id="qadTotalUpdated">{{  total_updated  }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered table-striped mb-0">
+        <thead class="thead-light">
+          <tr>
+            <th>Dataset</th>
+            <th class="text-right">Total Rows</th>
+            <th>Last Sync</th>
+            <th>Sync Date</th>
+            <th class="text-right">New</th>
+            <th class="text-right">Updated</th>
+            <th>Source QAD</th>
+          </tr>
+        </thead>
+        <tbody id="qadSummaryBody">
+          {% for row in summaries %}
+          <tr>
+            <td>
+              <a href="?dataset={{  row.key  }}&sync_date={{  form.sync_date.value|default_if_none:''  }}&source_file={{  form.source_file.value|default_if_none:''|urlencode  }}">{{  row.label  }}</a>
+            </td>
+            {% if row.error %}
+            <td colspan="6" class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>{{  row.error  }}</td>
+            {% else %}
+            <td class="text-right">{{  row.total  }}</td>
+            <td>{{  row.last_date_display|default:"-"  }}</td>
+            <td>{{  row.sync_date|date:"d M Y"|default:"-"  }}</td>
+            <td class="text-right">{% if row.new_count %}<span class="badge qad-status-new">+{{  row.new_count  }}</span>{% else %}0{% endif %}</td>
+            <td class="text-right">{% if row.updated_count %}<span class="badge qad-status-updated">{{  row.updated_count  }}</span>{% else %}0{% endif %}</td>
+            <td>{{  row.last_source_file|default:"-"  }}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if detail %}
+    <h5 class="mt-4">
+      {{  detail.label  }} &mdash; Change Details
+      <small class="text-muted" id="qadDetailDate">{% if detail.sync_date %}({{  detail.sync_date|date:"d M Y"  }}, max {{  detail.limit  }} rows){% endif %}</small>
+    </h5>
+    <div id="qadDetailWrap">
+      {% if detail.error %}
+      <div class="alert alert-danger mb-0">{{  detail.error  }}</div>
+      {% elif detail.items %}
+      <div class="table-responsive qad-recent-wrap">
+        <table class="table table-sm table-striped mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>ID</th>
+              <th>Reference</th>
+              {% if detail.show_part %}<th>Part / Item</th>{% endif %}
+              <th>Destination</th>
+              {% if detail.show_source_file %}<th>Source QAD</th>{% endif %}
+              <th>QAD Created</th>
+              <th>QAD Updated</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in detail.items %}
+            <tr>
+              <td>{{  row.pk  }}</td>
+              <td>{{  row.reference|default:"-"  }}</td>
+              {% if detail.show_part %}<td>{{  row.part|default:"-"  }}</td>{% endif %}
+              <td>{{  row.destination|default:"-"  }}</td>
+              {% if detail.show_source_file %}<td>{{  row.source_file|default:"-"  }}</td>{% endif %}
+              <td>{{  row.qad_cat|date:"d M Y H:i"|default:"-"  }}</td>
+              <td>{{  row.qad_uat|date:"d M Y H:i"|default:"-"  }}</td>
+              <td>
+                {% if row.status == "New" %}
+                <span class="badge qad-status-new">{{  row.status  }}</span>
+                {% else %}
+                <span class="badge qad-status-updated">{{  row.status  }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="alert alert-info mb-0">No QAD changes for {{  detail.label  }}.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  (function () {
+    const $ = window.jQuery
+    const button = document.getElementById('qadSyncRefresh')
+    if (!$ || !button) {
+      return
+    }
+
+    const escapeHtml = (value) => $('<div>').text(value == null ? '' : String(value)).html()
+    const formatDate = (iso) => {
+      if (!iso) return '-'
+      const d = new Date(iso + 'T00:00:00')
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    }
+    const badge = (count, cls, prefix) =>
+      count ? `<span class="badge ${cls}">${prefix}${count}</span>` : '0'
+
+    const renderSummaries = (data, params) => {
+      const rows = data.summaries.map((row) => {
+        const query = new URLSearchParams({
+          dataset: row.key,
+          sync_date: params.get('sync_date') || '',
+          source_file: params.get('source_file') || '',
+        })
+        const label = `<td><a href="?${query.toString()}">${escapeHtml(row.label)}</a></td>`
+        if (row.error) {
+          return `<tr>${label}<td colspan="6" class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(row.error)}</td></tr>`
+        }
+        return `<tr>${label}
+          <td class="text-right">${row.total}</td>
+          <td>${escapeHtml(row.last_date_display || '-')}</td>
+          <td>${formatDate(row.sync_date)}</td>
+          <td class="text-right">${badge(row.new_count, 'qad-status-new', '+')}</td>
+          <td class="text-right">${badge(row.updated_count, 'qad-status-updated', '')}</td>
+          <td>${escapeHtml(row.last_source_file || '-')}</td>
+        </tr>`
+      })
+      $('#qadSummaryBody').html(rows.join(''))
+      $('#qadTotalNew').text('+' + data.total_new)
+      $('#qadTotalUpdated').text(data.total_updated)
+      $('#qadBannerText').html(
+        data.overall_last_display
+          ? `Last sync: <strong>${escapeHtml(data.overall_last_display)}</strong> &mdash; <mark>+${data.total_new} New &amp; ${data.total_updated} Updated rows</mark>`
+          : 'No QAD sync data yet.'
+      )
+    }
+
+    const renderDetail = (detail) => {
+      if (!detail) return
+      $('#qadDetailDate').text(detail.sync_date ? `(${formatDate(detail.sync_date)}, max ${detail.limit} rows)` : '')
+      if (detail.error) {
+        $('#qadDetailWrap').html(`<div class="alert alert-danger mb-0">${escapeHtml(detail.error)}</div>`)
+        return
+      }
+      if (!detail.items.length) {
+        $('#qadDetailWrap').html(`<div class="alert alert-info mb-0">No QAD changes for ${escapeHtml(detail.label)}.</div>`)
+        return
+      }
+      const head = ['ID', 'Reference']
+        .concat(detail.show_part ? ['Part / Item'] : [])
+        .concat(['Destination'])
+        .concat(detail.show_source_file ? ['Source QAD'] : [])
+        .concat(['QAD Created', 'QAD Updated', 'Status'])
+        .map((h) => `<th>${h}</th>`).join('')
+      const body = detail.items.map((row) => {
+        const cells = [row.pk, row.reference || '-']
+          .concat(detail.show_part ? [row.part || '-'] : [])
+          .concat([row.destination || '-'])
+          .concat(detail.show_source_file ? [row.source_file || '-'] : [])
+          .concat([row.qad_cat || '-', row.qad_uat || '-'])
+          .map((v) => `<td>${escapeHtml(v)}</td>`).join('')
+        const cls = row.status === 'New' ? 'qad-status-new' : 'qad-status-updated'
+        return `<tr>${cells}<td><span class="badge ${cls}">${row.status}</span></td></tr>`
+      }).join('')
+      $('#qadDetailWrap').html(
+        `<div class="table-responsive qad-recent-wrap"><table class="table table-sm table-striped mb-0"><thead class="thead-light"><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+      )
+    }
+
+    button.addEventListener('click', () => {
+      const params = new URLSearchParams(new FormData(document.getElementById('qadSyncForm')))
+      const icon = button.querySelector('i')
+      icon.classList.add('fa-spin')
+      button.disabled = true
+      fetch(`${button.dataset.url}?${params.toString()}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok || data.status !== 'success') {
+            throw new Error(data.errors ? JSON.stringify(data.errors) : 'Refresh failed')
+          }
+          renderSummaries(data, params)
+          renderDetail(data.detail)
+        })
+        .catch((error) => {
+          if (window.Swal) {
+            Swal.fire({ icon: 'error', title: 'Refresh failed', text: error.message })
+          } else {
+            alert(error.message)
+          }
+        })
+        .finally(() => {
+          icon.classList.remove('fa-spin')
+          button.disabled = false
+        })
+    })
+  })()
+</script>
+{% endblock %}

@@ -1,0 +1,229 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags custom_filters_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'purchase_order' as t %}
+
+<div class="container-fluid py-3 px-3">
+  <!-- UNIFIED MASTER CONTAINER -->
+  <div class="card card-outline card-primary shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+    <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 border-bottom">
+      <div class="d-flex align-items-center">
+        <span class="badge badge-primary px-2 py-1 mr-2 font-weight-bold" style="font-size: 0.85em; background-color: #0d47a1;">PO EXPORT</span>
+        <h3 class="card-title font-weight-bold text-dark d-inline mb-0" style="font-size: 1.25rem;">
+          #{{ po.po_no }}
+        </h3>
+      </div>
+      <div class="card-tools d-flex align-items-center gap-2">
+        {% if perms.supplychain.change_poexportheader or perms.supplychain.change_purchaseorder %}
+          <a href="{% url 'supplychain:purchase_order_edit' po.pk %}" class="btn btn-sm btn-warning text-dark font-weight-bold shadow-sm" style="border-radius: 8px;">
+            <i class="fas fa-edit mr-1"></i> {{ t.btn_edit|default:'Edit PO' }}
+          </a>
+        {% endif %}
+        <a href="{% url 'supplychain:purchase_order_list' %}" class="btn btn-sm btn-secondary shadow-sm" style="border-radius: 8px;">
+          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Kembali' }}
+        </a>
+      </div>
+    </div>
+
+    <div class="card-body p-4">
+      <!-- Top KPIs / High-level summary -->
+      <div class="row mb-4">
+        <div class="col-md-3 mb-2">
+          <div class="p-3 border rounded bg-light h-100">
+            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Status</small>
+            {% if po.status == 1 %}
+              <span class="badge badge-success px-2 py-1 font-weight-bold">Aktif</span>
+            {% else %}
+              <span class="badge badge-secondary px-2 py-1 font-weight-bold">Non-Aktif</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-md-3 mb-2">
+          <div class="p-3 border rounded bg-light h-100">
+            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Negara Asal / Tujuan</small>
+            <strong class="text-dark">{{ po.country.name|default:"-" }}</strong>
+          </div>
+        </div>
+
+        <div class="col-md-3 mb-2">
+          <div class="p-3 border rounded bg-light h-100">
+            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Incoterms</small>
+            <span class="badge badge-warning px-2 py-1" style="background-color: #fff3e0; color: #e65100; font-weight: bold;">
+              {{ po.incoterms|default:"-" }}
+            </span>
+          </div>
+        </div>
+
+        <div class="col-md-3 mb-2">
+          <div class="p-3 border rounded bg-light h-100">
+            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Total Nilai PO (Header)</small>
+            <h4 class="mb-0 font-weight-bold text-success">
+              {{ po.currency.symbol|default:"" }} {{ po.total_amount|format_num:2 }}
+              {% if po.currency %}<small class="text-muted" style="font-size: 0.75rem;">({{ po.currency.code }})</small>{% endif %}
+            </h4>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Information Grid -->
+      <div class="row mb-4">
+        <!-- Left Column: PO Header Details -->
+        <div class="col-md-6 mb-3">
+          <div class="card border shadow-none h-100">
+            <div class="card-header bg-light py-2">
+              <strong class="text-primary"><i class="fas fa-file-invoice mr-1"></i> Informasi Header PO</strong>
+            </div>
+            <div class="card-body">
+              <table class="table table-sm table-borderless mb-0">
+                <tbody>
+                  <tr>
+                    <td class="text-muted" style="width: 40%;">Nomor PO</td>
+                    <td><strong>{{ po.po_no }}</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">PO ID / External Ref</td>
+                    <td>{{ po.po_id|default:"-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Tanggal Pembelian</td>
+                    <td>{{ po.purchase_date|date:"d F Y"|default:"-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Mata Uang (Currency)</td>
+                    <td>
+                      {% if po.currency %}
+                        {{ po.currency.name }} ({{ po.currency.code }}) - {{ po.currency.symbol }}
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Incoterms</td>
+                    <td>{{ po.get_incoterms_display|default:po.incoterms }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Shipping & COO Details -->
+        <div class="col-md-6 mb-3">
+          <div class="card border shadow-none h-100">
+            <div class="card-header bg-light py-2">
+              <strong class="text-info"><i class="fas fa-shipping-fast mr-1"></i> Pengiriman & COO</strong>
+            </div>
+            <div class="card-body">
+              <table class="table table-sm table-borderless mb-0">
+                <tbody>
+                  <tr>
+                    <td class="text-muted" style="width: 40%;">Nomor COO</td>
+                    <td>{{ po.coo_no|default:"-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Tanggal COO</td>
+                    <td>{{ po.coo_date|date:"d F Y"|default:"-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">ETA Requested</td>
+                    <td>{{ po.eta_requested|date:"d F Y"|default:"-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="text-muted">Catatan (Remarks)</td>
+                    <td>{{ po.remarks|linebreaksbr|default:"-" }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Items Detail Table (supplychain_po_export_detail) -->
+      <div class="card border shadow-none mb-4">
+        <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+          <strong class="text-dark"><i class="fas fa-boxes mr-1"></i> Rincian Barang (PO Export Detail)</strong>
+          <span class="badge badge-primary px-2 py-1">{{ po.details.count }} Item(s)</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover mb-0">
+              <thead class="bg-light">
+                <tr>
+                  <th style="width: 45px;" class="text-center">#</th>
+                  <th>Distributor Item</th>
+                  <th>Deskripsi Item</th>
+                  <th class="text-right" style="width: 120px;">Quantity</th>
+                  <th class="text-right" style="width: 140px;">Harga Satuan</th>
+                  <th class="text-right" style="width: 160px;">Total Amount</th>
+                  <th class="text-center" style="width: 90px;">Currency</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for detail in po.details.all %}
+                  {% if not detail.deleted %}
+                    <tr>
+                      <td class="text-center font-weight-bold text-muted">{{ forloop.counter }}</td>
+                      <td>
+                        <strong>{{ detail.distributoritem.name }}</strong>
+                        {% if detail.distributoritem.code %}
+                          <br><span class="badge badge-secondary py-0 px-1" style="font-size: 0.75em;">{{ detail.distributoritem.code }}</span>
+                        {% endif %}
+                      </td>
+                      <td>{{ detail.item_description|default:"-" }}</td>
+                      <td class="text-right font-weight-bold text-dark">{{ detail.qty|format_qty }}</td>
+                      <td class="text-right">{{ detail.currency.symbol|default:"" }} {{ detail.unit_price|format_num:4 }}</td>
+                      <td class="text-right font-weight-bold text-success">{{ detail.currency.symbol|default:"" }} {{ detail.total|format_num:2 }}</td>
+                      <td class="text-center">
+                        <span class="badge badge-light border">{{ detail.currency.code|default:po.currency.code|default:"USD" }}</span>
+                      </td>
+                      <td>{{ detail.remarks|default:"-" }}</td>
+                    </tr>
+                  {% endif %}
+                {% empty %}
+                  <tr>
+                    <td colspan="8" class="text-center py-3 text-muted">
+                      Belum ada rincian item untuk Purchase Order ini.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr class="bg-light font-weight-bold">
+                  <td colspan="3" class="text-right text-uppercase">Total Keseluruhan:</td>
+                  <td class="text-right text-dark">{{ po.total_qty|format_qty }}</td>
+                  <td></td>
+                  <td class="text-right text-success" style="font-size: 1.05rem;">
+                    {{ po.currency.symbol|default:"" }} {{ po.total_amount|format_num:2 }}
+                  </td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Information Footer -->
+      <div class="card bg-light border-0 mt-3">
+        <div class="card-body py-2 px-3">
+          <div class="row small text-muted">
+            <div class="col-md-6">
+              <span><i class="far fa-clock mr-1"></i> Dibuat pada: <strong>{{ po.cat|date:"d M Y H:i"|default:"-" }}</strong> oleh <strong>{{ po.cby.username|default:"System" }}</strong></span>
+            </div>
+            <div class="col-md-6 text-md-right">
+              <span><i class="fas fa-history mr-1"></i> Terakhir diubah: <strong>{{ po.uat|date:"d M Y H:i"|default:"-" }}</strong> oleh <strong>{{ po.uby.username|default:"System" }}</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+    <div id="matrixPager">
+    {% if customer_page.has_other_pages %}
+    <nav class="d-flex align-items-center justify-content-end mt-2" aria-label="Customer pages">
+      {% if customer_page.has_previous %}<a class="btn btn-sm btn-secondary matrix-nav-link" href="?{% if active_regency != 'all' %}regency_tab={{ active_regency }}&amp;{% endif %}page={{ customer_page.previous_page_number }}" aria-label="Previous page"><i class="fas fa-chevron-left"></i></a>{% endif %}
+      <span class="mx-2">{{ customer_page.number }} / {{ customer_page.paginator.num_pages }}</span>
+      {% if customer_page.has_next %}<a class="btn btn-sm btn-secondary matrix-nav-link" href="?{% if active_regency != 'all' %}regency_tab={{ active_regency }}&amp;{% endif %}page={{ customer_page.next_page_number }}" aria-label="Next page"><i class="fas fa-chevron-right"></i></a>{% endif %}
+    </nav>
+    {% endif %}
+    </div>

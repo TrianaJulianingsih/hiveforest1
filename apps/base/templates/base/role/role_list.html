@@ -1,0 +1,83 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+{% block title %}{{  page_title  }}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="role" %}
+<div class="hf-console">
+    <nav class="hf-breadcrumb">{% trans "Access Console" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Role Management" %}</span></nav>
+
+    <div class="hf-page-head">
+        <div>
+            <h2>{% trans "User Roles" %}</h2>
+            <p>{% trans "Manage roles and the application/module/menu access each one grants." %}</p>
+        </div>
+        {% trans "Create Role" as add_label %}
+        {% include "base/console/_transfer_actions.html" with entity="role" table="#role_table" %}
+    </div>
+
+    <div class="hf-stats-grid">
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Total Roles" %}</p><h3 class="value">{{  total_roles  }}</h3></div>
+            <div class="icon"><i class="fas fa-user-shield"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Active Roles" %}</p><h3 class="value">{{  active_roles  }}</h3></div>
+            <div class="icon" style="background:rgba(16,185,129,0.1);color:#059669;"><i class="fas fa-check"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Users Covered" %}</p><h3 class="value">{{  users_covered  }}</h3></div>
+            <div class="icon"><i class="fas fa-users"></i></div>
+        </div>
+        <div class="hf-stat-card">
+            <div><p class="label">{% trans "Groups Linked" %}</p><h3 class="value">{{  groups_linked  }}</h3></div>
+            <div class="icon" style="background:rgba(245,158,11,0.1);color:#D97706;"><i class="fas fa-sitemap"></i></div>
+        </div>
+    </div>
+
+    <div class="hf-list-panel">
+        <div class="hf-filter-bar">
+            <div class="hf-search-input">
+                <i class="fas fa-search"></i>
+                <input type="text" id="role-search" placeholder="{% trans 'Search role name, code, shortname...' %}">
+            </div>
+            <div class="hf-status-toggle" id="role-status-toggle">
+                <button type="button" class="active" data-value="">{% trans "All Status" %}</button>
+                <button type="button" data-value="Active">{% trans "Active" %}</button>
+                <button type="button" data-value="Inactive">{% trans "Inactive" %}</button>
+            </div>
+        </div>
+
+        <div class="hf-table-wrap">
+        <table id="role_table" class="display" style="width:100%">
+            <thead>
+                <tr>
+                    <th>{% trans "Role Name & Code" %}</th>
+                    <th>{% trans "Initial" %}</th>
+                    <th>{% trans "Shortname" %}</th>
+                    <th>{% trans "Functional Group" %}</th>
+                    <th>{% trans "Linked Users" %}</th>
+                    <th>{% trans "Status" %}</th>
+                    <th>{% trans "Actions" %}</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/role_list.js' %}"></script>
+<script src="{% static_v 'custom/js/console_transfer.js' %}"></script>
+{% endblock %}

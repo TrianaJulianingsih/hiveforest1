@@ -9,8 +9,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.timezone import now
 
-from apps.finance.models.products import ItemPrice
-from apps.sales.models.sales import RawAPPSO
+from apps.finance.models.products_models import ItemPrice
+from apps.sales.models.sales_models import RawAPPSO
 
 
 NORMALIZE_PATTERN = re.compile(r"[^a-z0-9]+")

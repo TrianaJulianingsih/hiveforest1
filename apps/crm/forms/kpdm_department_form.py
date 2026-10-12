@@ -1,0 +1,35 @@
+from django import forms
+from apps.crm.models.kpdm_models import KPDMDepartment
+
+class KPDMDepartmentForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['code'].disabled = True
+        self.fields['code'].required = False
+        self.fields['status'].required = False
+        self.fields['status'].initial = KPDMDepartment._meta.get_field('status').default
+        self.fields['code'].widget.attrs.update({
+            'readonly': True,
+            'placeholder': 'Auto-generated when saved, e.g. KDP0000001',
+        })
+
+    class Meta:
+        model = KPDMDepartment
+        fields = [
+            'code',
+            'short_name',
+            'initial',
+            'name',
+            'description',
+            'status',
+            'remark',
+        ]
+        widgets = {
+            'code': forms.TextInput(attrs={'class': 'form-control'}),
+            'short_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'initial': forms.TextInput(attrs={'class': 'form-control'}),
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'remark': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+        }

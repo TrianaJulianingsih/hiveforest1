@@ -1,6 +1,5 @@
 from django import forms
-from apps.base.models.warehouse import WarehousePalette
-from django.contrib import messages
+from apps.base.models.warehouse_models import WarehousePalette
 
 
 class WarehousePaletteForm(forms.ModelForm):

@@ -1,4 +1,8 @@
-from django.test import TestCase, override_settings
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from apps.sales.models.customer_models import Customer, CustomerType, CustomerGroup, Outlet, OutletGroup, Satker
@@ -6,9 +10,51 @@ from apps.sales.models.product_models import Product, ProductCategory, ProductGr
 from apps.sales.models.sales_models import RepOffice, SalesType, SellingOut, AnnualTarget, CycleTarget, ECatalog
 from apps.sales.models.territory_models import SalesTeam, SalesRegion, RegionProvince, SalesArea, AreaRegency, KAMArea
 from apps.sales.forms.products_forms import ProductsForm
-from apps.base.models.system_log import SystemLog, LogAction
+from apps.base.models.system_log_models import SystemLog, LogAction
 
 User = get_user_model()
+
+
+class TerritoryAssignmentMutationTests(SimpleTestCase):
+    @patch("apps.sales.views.territory_views._create_territory_assignment_history")
+    @patch("apps.sales.views.territory_views.TerritoryAssignment.objects")
+    def test_assignment_change_assigns_once_and_terminates(self, objects, create_history):
+        from apps.sales.views.territory_views import _apply_territory_assignment_change
+
+        records = objects.select_for_update.return_value.filter.return_value
+        customer = SimpleNamespace(id=7, code="C007", name="Customer")
+        assignment = SimpleNamespace(
+            id=9, position_id=3, name="MedRep", shortname="", code=""
+        )
+        request = SimpleNamespace(user=SimpleNamespace())
+        effective_date = date(2026, 9, 22)
+
+        records.filter.return_value.exists.return_value = True
+        self.assertFalse(
+            _apply_territory_assignment_change(
+                request, customer, assignment, "assign", effective_date, effective_date
+            )
+        )
+
+        records.filter.return_value.exists.return_value = False
+        self.assertTrue(
+            _apply_territory_assignment_change(
+                request, customer, assignment, "assign", effective_date, effective_date
+            )
+        )
+        objects.create.assert_called_once()
+
+        current = MagicMock()
+        records.filter.return_value.select_related.return_value.order_by.return_value = [current]
+        self.assertTrue(
+            _apply_territory_assignment_change(
+                request, customer, assignment, "unassign", effective_date, effective_date
+            )
+        )
+        self.assertEqual(current.status, 0)
+        self.assertEqual(current.terminated, effective_date)
+        current.save.assert_called_once()
+        self.assertEqual(create_history.call_count, 2)
 
 
 @override_settings(SYSTEM_LOG_SYNC=True)

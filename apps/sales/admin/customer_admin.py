@@ -29,7 +29,7 @@ from apps.sales.models.customer_models import (
     Satker,
 )
 from apps.sales.models.sales_models import RepOffice
-from apps.base.models.locations import Village, District, Regency, Province
+from apps.base.models.location_models import Village, District, Regency, Province
 
 # ║  SALES APPLICATION                                         ║
 # ║  CUSTOMER MODULE                                           ║

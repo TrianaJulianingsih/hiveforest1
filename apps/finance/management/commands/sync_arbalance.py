@@ -5,7 +5,7 @@ from django.utils import timezone
 from pytz import timezone as pytz_timezone
 import mysql.connector
 from psycopg2.extras import execute_values
-from apps.base.utils.chronos import hive_dateparser
+from apps.base.utils.chronos_utils import hive_dateparser
 from dateutil.relativedelta import relativedelta
 import os
 import zlib
@@ -68,11 +68,11 @@ class Command(BaseCommand):
 
         # STEP 2 Fetch and validate
         MYSQL_CONFIG = {
-            "host": os.environ.get("DB_AR_BALANCE_HOST"),
-            "user": os.environ.get("DB_AR_USER"),
-            "password": os.environ.get("DB_AR_PASSWORD"),
-            "database": os.environ.get("DB_AR_DATABASE"),
-            "port": int(os.environ.get("DB_AR_BALANCE_PORT", "3306")),
+            "host": "172.26.2.158",
+            "user": "hiveforest",
+            "password": "_69F6k*mejBquJ;",
+            "database": "db_ar",
+            "port": 3306
         }
         mysql_conn = None
         mysql_cursor = None

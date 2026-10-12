@@ -1,6 +1,6 @@
 {% load i18n static %}
 
-<!-- FaisalS | Fixed Redirect & Cache -->
+{% comment %} FaisalS | Fixed Redirect & Cache {% endcomment %}
 {% if user.is_authenticated %}
   <script>
     window.location.href = "{% url 'admin:index' %}"
@@ -14,10 +14,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="shortcut icon" href="{% static 'favicon.ico' %}" />
     <title>HIVEFOREST | Login</title>
+    <script src="{% static 'custom/js/security_guard.min.js' %}"></script>
 
     {% load static %}
 
-    <!-- AdminLTE CSS -->
+    {% comment %} AdminLTE CSS {% endcomment %}
     <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}" />
     <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}" />
     <link rel="stylesheet" href="{% static 'custom/css/custom.css' %}" />
@@ -54,7 +55,7 @@
           <form action="{% url 'login' %}" method="post" id="loginForm">
             {% csrf_token %}
             
-            <!-- Username Field -->
+            {% comment %} Username Field {% endcomment %}
             <div class="input-group mb-3">
               <input type="text" 
                      name="username" 
@@ -70,7 +71,7 @@
               </div>
             </div>
             
-            <!-- Password Field with Toggle Button -->
+            {% comment %} Password Field with Toggle Button {% endcomment %}
             <div class="input-group mb-3">
               <div class="password-wrapper">
                 <input type="password" 
@@ -110,7 +111,7 @@
       </div>
     </div>
 
-    <!-- AdminLTE Scripts -->
+    {% comment %} AdminLTE Scripts {% endcomment %}
     <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
     <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <script src="{% static 'adminlte/js/adminlte.min.js' %}"></script>

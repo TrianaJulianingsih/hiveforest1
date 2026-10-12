@@ -1,0 +1,111 @@
+{% extends "emails/base_security_email.html" %}
+
+{% block email_title %}
+  {% if is_indonesian %}
+    {{ host }} sign-in from new location (Masuk ke {{ host }} dari lokasi baru)
+  {% else %}
+    {{ host }} sign-in from new location
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Top Alert Banner -->
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 18px;">
+  <tr>
+    <td align="center" style="background-color: #fdf6e2; border: 1px solid #f6e2b3; border-radius: 4px; padding: 12px 14px; font-size: 13.5px; color: #333333; line-height: 1.5; text-align: center;">
+      {% if is_indonesian %}
+        Seseorang masuk ke akun <strong>{{ host }}</strong> Anda dari lokasi baru.
+      {% else %}
+        Someone signed in to your <strong>{{ host }}</strong> account from a new location.
+      {% endif %}
+    </td>
+  </tr>
+</table>
+
+<!-- Key-Value Details Table (Exact GitLab Layout & Uniform Borders) -->
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; margin-bottom: 20px;">
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Nama host{% else %}Host name{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      <a href="{{ base_url }}" style="color: #1068bf; text-decoration: none; font-weight: 500;">{{ host }}</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Pengguna{% else %}User{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ user_display_name }} ({{ username }})
+    </td>
+  </tr>
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Alamat IP{% else %}IP address{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ ip_address }}
+    </td>
+  </tr>
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Lokasi{% else %}Location{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ location }}
+    </td>
+  </tr>
+  {% if network %}
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Jaringan{% else %}Network{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ network }}
+    </td>
+  </tr>
+  {% endif %}
+  {% if device %}
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: 1px solid #eeeeee; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Perangkat{% else %}Device{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: 1px solid #eeeeee; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ device }}
+    </td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td width="130" valign="top" style="width: 130px; padding: 10px 8px 10px 0; border-bottom: none; color: #555555; font-size: 13px; line-height: 1.5;">
+      {% if is_indonesian %}Waktu{% else %}Time{% endif %}
+    </td>
+    <td valign="top" style="padding: 10px 0; border-bottom: none; color: #222222; font-size: 13px; line-height: 1.5;">
+      {{ event_time }}
+    </td>
+  </tr>
+</table>
+
+<!-- Advisory & Security Guidance (Clean GitLab Layout) -->
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 8px;">
+  <tr>
+    <td align="center" style="font-size: 12.5px; line-height: 1.6; color: #555555; text-align: center;">
+      {% if is_indonesian %}
+        <p style="margin: 0 0 12px 0; font-size: 12.5px; line-height: 1.6; color: #555555; text-align: center;">
+          Jika Anda baru saja masuk dan mengenali alamat IP tersebut, Anda dapat mengabaikan email ini.
+        </p>
+        <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: #555555; text-align: center;">
+          Jika Anda belum masuk baru-baru ini, Anda harus segera <a href="{{ password_change_url }}" style="color: #1068bf; text-decoration: none; font-weight: 500;">mengubah kata sandi Anda</a>. Kata sandi harus unik dan tidak digunakan untuk situs atau layanan lain apa pun.
+        </p>
+      {% else %}
+        <p style="margin: 0 0 12px 0; font-size: 12.5px; line-height: 1.6; color: #555555; text-align: center;">
+          If you recently signed in and recognize this IP address, you can ignore this email.
+        </p>
+        <p style="margin: 0; font-size: 12.5px; line-height: 1.6; color: #555555; text-align: center;">
+          If you did not sign in recently, you should immediately <a href="{{ password_change_url }}" style="color: #1068bf; text-decoration: none; font-weight: 500;">change your password</a>. Passwords should be unique and not used for any other sites or services.
+        </p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+{% endblock %}

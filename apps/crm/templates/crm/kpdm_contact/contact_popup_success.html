@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contact Created</title>
+</head>
+<body>
+    <script>
+        if (window.opener && !window.opener.closed) {
+            window.opener.setContact("{{ contact.pk|escapejs }}", "{{ contact.name|escapejs }}");
+        }
+        window.close();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1160 @@
+{% extends "main.html" %}
+{% load static custom_filters_tags translation_tags %}
+
+{% block extra_head %}
+{{  block.super  }}
+<!-- Tailwind CSS v4 - layered so AdminLTE/Bootstrap's unlayered CSS doesn't beat it. -->
+<script src="{% static 'vendor/tailwindcss/tailwindcss.js' %}"></script>
+<style type="text/tailwindcss">
+  @import "tailwindcss" important;
+</style>
+
+<!-- The page already shows its own heading below the breadcrumb bar, so hide
+     main.html's low-contrast duplicate subtitle there for this page only. -->
+<style>
+  .content-header small.d-block {
+    display: none !important;
+  }
+</style>
+
+<!-- Fonts -->
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+
+<script src="{% static 'adminlte/plugins/chart.js/Chart.min.js' %}"></script>
+
+<style>
+  .hospital-sales-page {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #1e293b;
+  }
+
+  .hospital-sales-page .glass-panel {
+    background: #ffffff;
+    border: 1px solid #f3f4f6;
+    box-shadow: 0px 2px 6px 0px rgba(0, 0, 0, 0.08), 0px 8px 20px 0px rgba(0, 0, 0, 0.08);
+  }
+
+  .hospital-sales-page .chart-card {
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0px 2px 6px 0px rgba(0, 0, 0, 0.08), 0px 8px 20px 0px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+  }
+
+  .hospital-sales-page .table-row-hover:hover {
+    background-color: #f1f5f9;
+  }
+
+  .hospital-sales-page .text-card-value {
+    font-family: "Archivo", sans-serif;
+    font-weight: 700;
+  }
+
+  /* Match the ANNUAL/QUARTERLY toggle's height to the "Years" filter button
+     next to it (h-10/40px) - not its width, the toggle should stay compact
+     side-to-side. Scoped to this page only. */
+  .hospital-sales-page .chart-period-toggle {
+    height: 40px;
+    align-items: center;
+  }
+
+</style>
+{% endblock %}
+
+{% block content %}
+{{  block.super  }}
+{% get_translations 'hospital_sales_dashboard' as t %}
+
+<div class="hospital-sales-page pt-6 pb-6">
+
+  <div class="relative bg-white rounded-xl border border-[#eceef1] shadow-sm p-6 pb-10">
+
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <h1 class="text-2xl font-bold text-[#171a1f]">{{  t.page_title|default:'Hospital Sales Dashboard'  }} | {{  hospital.display_name  }}</h1>
+      <div class="flex items-center gap-3">
+        <div class="relative" id="export-root">
+          <button type="button" id="export-toggle-btn" class="flex items-center gap-2 h-10 px-4 bg-[#f2f2fd] hover:bg-[#e5e5fb] text-[#636AE8] text-sm font-medium rounded-md">
+            <i class="fas fa-download" aria-hidden="true"></i>
+            <span>{{  t.btn_export|default:'Export'  }}</span>
+          </button>
+          {% url 'crm:hospital_sales_export_csv' hospital.pk as hs_export_csv_url %}
+          {% url 'crm:hospital_sales_export_excel' hospital.pk as hs_export_excel_url %}
+          {% include "html_dashboard/export_menu.html" with csv_url=hs_export_csv_url excel_url=hs_export_excel_url %}
+        </div>
+        <a href="{{  back_url  }}" class="flex items-center gap-2 h-10 px-4 bg-[#636AE8] hover:bg-[#5259d6] text-white text-sm font-medium rounded-md">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i>
+          <span>{{  t.btn_back|default:'Back'  }}</span>
+        </a>
+      </div>
+    </div>
+
+    <form method="get" id="hospital-sales-form">
+
+    {% include "html_dashboard/hospital_sales_filters.html" %}
+
+    {% include "html_dashboard/hospital_sales_kpis.html" %}
+
+    {% if growth_pie %}
+    <!-- Charts Row 1: driven by the shared Business filter at the top of the page. -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="chart-card p-6 flex flex-col">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
+          <h3 class="text-lg font-bold text-[#171a1f] leading-tight" id="growth-title-main" data-base-label="{{  t.chart_growth_title|default:'Sales Growth'  }}">{{  t.chart_growth_title|default:'Sales Growth'  }} - {{  growth_pie.business_label  }}</h3>
+          <div class="flex items-center gap-2">
+            <div class="chart-period-toggle flex bg-[#F1F5F9] p-1 rounded-lg border border-[#E2E8F0]/70" data-chart-target="growth-chart-main">
+              <button type="button" data-period="annual" class="px-4 py-1 bg-white text-[#2563EB] text-[11px] font-bold rounded-md shadow-sm">{{  t.toggle_annual|default:'ANNUAL'  }}</button>
+              <button type="button" data-period="quarterly" class="px-4 py-1 text-[#64748B] text-[11px] font-bold rounded-md">{{  t.toggle_quarterly|default:'QUARTERLY'  }}</button>
+            </div>
+            {% include "html_dashboard/chart_filter.html" with key="growth_main" label=t.filter_label_years|default:"Years" field=growth_pie.section.growth_field options=growth_pie.section.available_years selected=growth_pie.section.selected_growth_years checked=growth_pie.section.growth_years reset_url=growth_pie.section.growth_reset_url %}
+          </div>
+        </div>
+        <div class="relative h-[220px] mt-2">
+          <canvas id="growth-chart-main"></canvas>
+        </div>
+        <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 mt-4" id="growth-legend-main"></div>
+      </div>
+
+      <div class="chart-card p-6 flex flex-col">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+          <h3 class="text-lg font-bold text-[#171a1f] leading-tight" id="group-pie-title-main" data-base-label="{{  t.chart_group_pie_title|default:'Sales Distribution'  }}">{{  t.chart_group_pie_title|default:'Sales Distribution'  }} - {{  growth_pie.business_label  }}</h3>
+          {% include "html_dashboard/period_filter_popover.html" with key="grouppie_main" label=t.filter_label_years|default:"Years" field=growth_pie.section.group_pie_field options=growth_pie.section.group_pie_year_options current=growth_pie.section.group_pie_year current_label=growth_pie.section.group_pie_year reset_url=growth_pie.section.group_pie_reset_url searchable=True btn_class="group relative flex items-center gap-2 pl-2 pr-3 h-10 bg-white border border-[#E1E4EA] rounded-xl shadow-sm text-sm hover:bg-gray-50 max-w-[220px]" icon_static="custom/crm/analytics_dashboard/assets/IMG_4.svg" chevron_class="w-4 h-4 text-[#9095a1] shrink-0" hide_btn_label=True %}
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-12 flex-1">
+          <div class="relative h-[200px] w-[200px] shrink-0">
+            <canvas id="group-pie-chart-main"></canvas>
+          </div>
+          <div class="flex flex-col gap-2 min-w-0" id="group-pie-legend-main"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts Row 2: Sales Trends, full width, for the same selected business as above. -->
+    <div class="chart-card p-6 mb-8 flex flex-col">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
+        <h3 class="text-lg font-bold text-[#171a1f]" id="trend-title-main" data-base-label="{{  t.chart_trend_title|default:'Sales Trends'  }}">{{  t.chart_trend_title|default:'Sales Trends'  }} - {{  growth_pie.business_label  }}</h3>
+        <div class="flex items-center gap-2">
+          <div class="chart-period-toggle flex bg-[#F1F5F9] p-1 rounded-lg border border-[#E2E8F0]/70" data-chart-target="trend-chart-main">
+            <button type="button" data-period="annual" class="px-4 py-1 bg-white text-[#2563EB] text-[11px] font-bold rounded-md shadow-sm">{{  t.toggle_annual|default:'ANNUAL'  }}</button>
+            <button type="button" data-period="quarterly" class="px-4 py-1 text-[#64748B] text-[11px] font-bold rounded-md">{{  t.toggle_quarterly|default:'QUARTERLY'  }}</button>
+          </div>
+          {% include "html_dashboard/chart_filter.html" with key="trend_main" label=t.filter_label_years|default:"Years" field=growth_pie.section.trend_field options=growth_pie.section.available_years selected=growth_pie.section.selected_trend_years checked=growth_pie.section.trend_years reset_url=growth_pie.section.trend_reset_url %}
+          <!-- Client-side only, no server round-trip. Only applies in ANNUAL view. -->
+          <div class="relative shrink-0" id="trend-forecast-root">
+            <button type="button" id="trend-forecast-btn" class="group relative flex items-center gap-2 pl-2 pr-3 h-10 bg-white border border-[#E1E4EA] rounded-xl shadow-sm text-sm font-medium text-[#323743] hover:bg-gray-50">
+              <span class="w-7 h-7 shrink-0 rounded-lg bg-white group-hover:bg-gray-50 flex items-center justify-center text-[#6f7787]">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 15L7.5 10L10.5 12.5L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M12.5 5H17V9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="whitespace-nowrap">Forecast</span>
+              <svg class="w-4 h-4 text-[#9095a1] shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div id="trend-forecast-popover" class="hidden absolute right-0 top-full mt-2 w-[230px] bg-white border border-[#E1E4EA] rounded-[10px] dropdown-shadow z-30 overflow-hidden p-4 text-left">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-bold text-[#171a1f]">10-Year Forecast</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="trend-forecast-toggle" class="sr-only peer">
+                  <div class="w-9 h-5 bg-gray-200 peer-checked:bg-[#636AE8] rounded-full transition-colors"></div>
+                  <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                </label>
+              </div>
+              <div id="trend-forecast-formulas" class="space-y-1 opacity-40 pointer-events-none transition-opacity">
+                <label class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+                  <span class="text-sm text-[#323743]">Linear Regression</span>
+                  <input type="radio" name="trend_forecast_formula" value="linear" checked class="w-4 h-4 accent-[#636AE8]">
+                </label>
+                <label class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+                  <span class="text-sm text-[#323743]">CAGR (Compound Growth)</span>
+                  <input type="radio" name="trend_forecast_formula" value="cagr" class="w-4 h-4 accent-[#636AE8]">
+                </label>
+                <label class="flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+                  <span class="text-sm text-[#323743]">Exponential Smoothing</span>
+                  <input type="radio" name="trend_forecast_formula" value="smoothing" class="w-4 h-4 accent-[#636AE8]">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="relative h-[280px] mt-2">
+        <canvas id="trend-chart-main"></canvas>
+      </div>
+      <div class="flex justify-center items-center gap-2 mt-4">
+        <div class="w-3 h-3 bg-[#0284C7] rounded-[3px]"></div>
+        <span class="text-[12px] font-semibold text-[#334155]">{{  t.legend_sales|default:'Sales'  }}</span>
+        <div id="trend-forecast-legend-item" class="hidden items-center gap-2 ml-4">
+          <div class="w-3 h-3 rounded-[3px]" style="background-color:#F59E0B;"></div>
+          <span class="text-[12px] font-semibold text-[#334155]">Forecast</span>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="chart-card p-10 text-center text-sm text-[#6f7787] mb-8">
+      {{  t.no_business_access|default:"You don't have access to any business unit's sales data."  }}
+    </div>
+    {% endif %}
+
+    <!-- Data Table -->
+    <div class="chart-card p-6 mb-8">
+      <div class="relative mb-4">
+        <svg class="w-4 h-4 text-[#9095a1] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M17 17L13.5 13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input type="text" name="q" id="hospital-sales-search" value="{{  overview.query  }}" placeholder="{{  t.search_placeholder|default:'Search products in this table' }}" autocomplete="off" class="w-full h-11 pl-10 pr-4 bg-white border border-[#dee1e6] rounded-md text-sm focus:ring-2 focus:ring-[#636AE8]/20 outline-none">
+        <div id="hospital-sales-search-suggestions" data-suggest-url="{% url 'crm:hospital_sales_product_suggest' hospital.pk %}" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-[#E1E4EA] rounded-md dropdown-shadow z-30 max-h-64 overflow-y-auto"></div>
+      </div>
+      {% include "html_dashboard/hospital_sales_table.html" %}
+    </div>
+
+    </form>
+
+  </div>
+</div>
+
+<script>
+  window.addEventListener('load', function () {
+    var linePalette = { border: '#0284C7', fill: 'rgba(2, 132, 199, 0.15)' };
+    var isIndonesian = '{{  request.LANGUAGE_CODE|default:"en"  }}'.toLowerCase().indexOf('id') === 0;
+    // "M" means million in English but miliar/billion in Indonesian, so the suffix sets differ.
+    var compactSuffixes = isIndonesian
+      ? { thousand: 'rb', million: 'jt', billion: 'M', trillion: 'T' }
+      : { thousand: 'K', million: 'Mio', billion: 'Bio', trillion: 'T' };
+
+    // 1 decimal (dropped when whole) so close ticks in the same tier - e.g. 1.8 Bio vs 2.0 Bio - don't round to the same label.
+    function formatCompactUnit(value, divisor, suffix) {
+      var rounded = Math.round((value / divisor) * 10) / 10;
+      var text = (rounded % 1 === 0) ? rounded.toFixed(0) : rounded.toFixed(1);
+      return text + ' ' + suffix;
+    }
+
+    function formatCompactIDR(value) {
+      var abs = Math.abs(value);
+      if (abs >= 1e12) {
+        return formatCompactUnit(value, 1e12, compactSuffixes.trillion);
+      }
+      if (abs >= 1e9) {
+        return formatCompactUnit(value, 1e9, compactSuffixes.billion);
+      }
+      if (abs >= 1e6) {
+        return formatCompactUnit(value, 1e6, compactSuffixes.million);
+      }
+      if (abs >= 1e3) {
+        return formatCompactUnit(value, 1e3, compactSuffixes.thousand);
+      }
+      return String(Math.round(value));
+    }
+
+    function formatFullIDR(value) {
+      return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Pins the axis to a fixed range when all data is 0, avoiding Chart.js's degenerate autoscale ticks.
+    // Also leaves headroom above the tallest bar on growth charts so the %-delta label plugin below doesn't get clipped.
+    function fixZeroAxis(chart) {
+      var allZero = chart.data.datasets.every(function (ds) {
+        return (ds.data || []).every(function (v) { return !v; });
+      });
+      chart.options.scales.yAxes[0].ticks.max = allZero ? 10e6 : undefined;
+      if (chart.options.showGrowthDeltas) {
+        var max = Math.max.apply(null, [0].concat(chart.data.datasets.reduce(function (acc, ds) {
+          return acc.concat(ds.data || []);
+        }, [])));
+        chart.options.scales.yAxes[0].ticks.suggestedMax = allZero ? undefined : max * 1.2;
+      }
+    }
+
+    // Draws the %-change vs. the previous bar (single-dataset Annual mode: previous point in the same
+    // dataset; multi-dataset Quarterly mode: same quarter in the previous year's dataset) above each bar.
+    Chart.pluginService.register({
+      afterDatasetsDraw: function (chart) {
+        if (!chart.options.showGrowthDeltas) { return; }
+        var ctx = chart.ctx;
+        var datasets = chart.data.datasets;
+
+        function drawDelta(meta, index, prevValue, value) {
+          var bar = meta.data[index];
+          if (!bar || !prevValue) { return; }
+          var pct = ((value - prevValue) / Math.abs(prevValue)) * 100;
+          var pos = bar.tooltipPosition();
+          ctx.fillStyle = pct >= 0 ? '#10B981' : '#F43F5E';
+          ctx.fillText((pct >= 0 ? '+' : '') + pct.toFixed(1) + '%', pos.x, pos.y - 6);
+        }
+
+        ctx.save();
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        if (datasets.length <= 1) {
+          var meta = chart.getDatasetMeta(0);
+          var data = (datasets[0] || {}).data || [];
+          data.forEach(function (value, index) {
+            if (index > 0) { drawDelta(meta, index, data[index - 1], value); }
+          });
+        } else {
+          datasets.forEach(function (ds, dsIndex) {
+            if (dsIndex === 0) { return; }
+            var dsMeta = chart.getDatasetMeta(dsIndex);
+            var prevData = datasets[dsIndex - 1].data || [];
+            (ds.data || []).forEach(function (value, index) {
+              drawDelta(dsMeta, index, prevData[index], value);
+            });
+          });
+        }
+        ctx.restore();
+      },
+    });
+
+    var growthPalette = ['#636AE8', '#0284C7', '#F59E0B', '#10B981', '#F43F5E', '#8B5CF6'];
+    function barColorsFor(count) {
+      var colors = [];
+      for (var i = 0; i < count; i++) { colors.push(growthPalette[i % growthPalette.length]); }
+      return colors;
+    }
+
+    function renderGrowthLegend(containerId, labels, colors) {
+      var container = document.getElementById(containerId);
+      if (!container) { return; }
+      container.innerHTML = '';
+      labels.forEach(function (label, i) {
+        var item = document.createElement('div');
+        item.className = 'flex items-center gap-2';
+        var swatch = document.createElement('div');
+        swatch.className = 'w-3 h-3 rounded-[4px]';
+        swatch.style.backgroundColor = colors[i] || colors[colors.length - 1];
+        var text = document.createElement('span');
+        text.className = 'text-[12px] font-medium text-[#374151]';
+        text.textContent = label;
+        item.appendChild(swatch);
+        item.appendChild(text);
+        container.appendChild(item);
+      });
+    }
+
+    // Normalizes Annual (one bar/year) and Quarterly (one dataset/year, grouped by quarter) into the same {labels, datasets, legend} shape.
+    function buildAnnualGrowthPeriod(labels, values) {
+      var colors = barColorsFor(labels.length);
+      return {
+        labels: labels,
+        datasets: [{ data: values, backgroundColor: colors }],
+        legend: { labels: labels.map(String), colors: colors },
+      };
+    }
+
+    function buildQuarterlyGrowthPeriod(labels, rawDatasets) {
+      var colors = barColorsFor(rawDatasets.length);
+      var datasets = rawDatasets.map(function (ds, i) {
+        return { label: ds.label, data: ds.data, backgroundColor: colors[i] };
+      });
+      return {
+        labels: labels,
+        datasets: datasets,
+        legend: { labels: datasets.map(function (d) { return d.label; }), colors: colors },
+      };
+    }
+
+    // 10-year Sales Trends forecast - all client-side, computed from the same
+    // annual {labels, data} already loaded for the chart. No backend query.
+    var TREND_FORECAST_HORIZON = 10;
+    var forecastPalette = { border: '#F59E0B', fill: 'rgba(245, 158, 11, 0.15)' };
+    var trendForecastEnabled = false;
+    var trendForecastFormula = 'linear';
+
+    function forecastFutureYearLabels(labels, horizon) {
+      var lastYear = parseInt(labels[labels.length - 1], 10);
+      var out = [];
+      for (var k = 1; k <= horizon; k++) { out.push(String(lastYear + k)); }
+      return out;
+    }
+
+    // Ordinary least-squares trendline extrapolated forward.
+    function forecastLinear(labels, values, horizon) {
+      var n = values.length;
+      var sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+      for (var i = 0; i < n; i++) {
+        sumX += i; sumY += values[i]; sumXY += i * values[i]; sumXX += i * i;
+      }
+      var denom = (n * sumXX - sumX * sumX) || 1;
+      var slope = (n * sumXY - sumX * sumY) / denom;
+      var intercept = (sumY - slope * sumX) / n;
+      var out = [];
+      for (var k = 1; k <= horizon; k++) {
+        out.push(Math.max(0, intercept + slope * (n - 1 + k)));
+      }
+      return out;
+    }
+
+    // Compound annual growth rate between the first and last data points, applied forward.
+    function forecastCagr(labels, values, horizon) {
+      var n = values.length;
+      var last = values[n - 1];
+      var out = [];
+      // CAGR is undefined starting from 0 (e.g. years before the business had
+      // any sales) - anchor to the first non-zero year instead of year 0.
+      var firstIdx = 0;
+      while (firstIdx < n - 1 && values[firstIdx] <= 0) { firstIdx++; }
+      var first = values[firstIdx];
+      var periods = n - 1 - firstIdx;
+      if (first <= 0 || last <= 0 || periods < 1) {
+        for (var k = 1; k <= horizon; k++) { out.push(last); }
+        return out;
+      }
+      var cagr = Math.pow(last / first, 1 / periods) - 1;
+      for (var k = 1; k <= horizon; k++) { out.push(last * Math.pow(1 + cagr, k)); }
+      return out;
+    }
+
+    // Holt's linear trend (double exponential smoothing) - weights recent years more heavily.
+    function forecastSmoothing(labels, values, horizon) {
+      var n = values.length;
+      var alpha = 0.5, beta = 0.3;
+      var level = values[0];
+      var trend = values[1] - values[0];
+      for (var i = 1; i < n; i++) {
+        var lastLevel = level;
+        level = alpha * values[i] + (1 - alpha) * (level + trend);
+        trend = beta * (level - lastLevel) + (1 - beta) * trend;
+      }
+      var out = [];
+      for (var k = 1; k <= horizon; k++) { out.push(Math.max(0, level + k * trend)); }
+      return out;
+    }
+
+    var FORECAST_FORMULAS = { linear: forecastLinear, cagr: forecastCagr, smoothing: forecastSmoothing };
+
+    // Only meaningful in ANNUAL view - quarter-by-quarter 10 years out isn't a sensible forecast unit.
+    function renderTrendChart(entry, period) {
+      var periodData = entry.periods[period];
+      if (!periodData) { return; }
+      var labels = periodData.labels.slice();
+      var values = periodData.data.slice();
+      var showForecast = trendForecastEnabled && period === 'annual' && values.length >= 2;
+
+      if (showForecast) {
+        var fn = FORECAST_FORMULAS[trendForecastFormula] || forecastLinear;
+        var futureValues = fn(labels, values, TREND_FORECAST_HORIZON);
+        var futureLabels = forecastFutureYearLabels(labels, TREND_FORECAST_HORIZON);
+
+        entry.chart.data.labels = labels.concat(futureLabels);
+        entry.chart.data.datasets[0].data = values.concat(futureLabels.map(function () { return null; }));
+        entry.chart.data.datasets[1] = {
+          label: 'Forecast',
+          data: labels.map(function (_, i) { return i === values.length - 1 ? values[values.length - 1] : null; }).concat(futureValues),
+          borderColor: forecastPalette.border,
+          backgroundColor: forecastPalette.fill,
+          borderDash: [6, 4],
+          fill: true,
+          tension: 0.35,
+          pointRadius: 3,
+          pointBackgroundColor: forecastPalette.border,
+        };
+        // The connector point at the last actual year duplicates the Sales value so the
+        // line joins cleanly - suppress its tooltip entry so hovering there shows Sales only.
+        entry.chart.$forecastConnectorIndex = values.length - 1;
+      } else {
+        entry.chart.data.labels = labels;
+        entry.chart.data.datasets[0].data = values;
+        entry.chart.data.datasets = [entry.chart.data.datasets[0]];
+        entry.chart.$forecastConnectorIndex = -1;
+      }
+
+      var legendItem = document.getElementById('trend-forecast-legend-item');
+      if (legendItem) {
+        legendItem.classList.toggle('hidden', !showForecast);
+        legendItem.classList.toggle('flex', showForecast);
+      }
+
+      fixZeroAxis(entry.chart);
+      entry.chart.update();
+    }
+
+    // canvas id -> { chart: Chart instance, periods: { annual, quarterly } }
+    // Trend periods are {labels, data} (always one fixed-style dataset).
+    // Growth periods are {labels, datasets, legend} (dataset count varies).
+    var chartRegistry = {};
+
+    {% if growth_pie %}
+    (function () {
+      var trendId = 'trend-chart-main';
+      var trendEl = document.getElementById(trendId);
+      if (trendEl) {
+        var trendChart = new Chart(trendEl.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: {{  growth_pie.section.trend_years|safe  }},
+            datasets: [{
+              label: 'Sales',
+              data: {{  growth_pie.section.trend_values|safe  }},
+              borderColor: linePalette.border,
+              backgroundColor: linePalette.fill,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3,
+              pointBackgroundColor: linePalette.border,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            tooltips: {
+              filter: function (item) {
+                return !(item.datasetIndex === 1 && item.index === trendChart.$forecastConnectorIndex);
+              },
+              callbacks: {
+                label: function (item, data) {
+                  var ds = data.datasets[item.datasetIndex];
+                  var label = (ds && ds.label) || 'Sales';
+                  return label + ': ' + formatFullIDR(item.yLabel);
+                },
+              },
+            },
+            scales: {
+              yAxes: [{ ticks: { beginAtZero: true, callback: formatCompactIDR } }],
+            },
+          },
+        });
+        fixZeroAxis(trendChart);
+        trendChart.update();
+        chartRegistry[trendId] = {
+          chart: trendChart,
+          periods: {
+            annual: { labels: {{  growth_pie.section.trend_years|safe  }}, data: {{  growth_pie.section.trend_values|safe  }} },
+            quarterly: { labels: {{  growth_pie.section.quarter_labels|safe  }}, data: {{  growth_pie.section.quarter_values|safe  }} },
+          },
+        };
+      }
+    })();
+
+    (function () {
+      var growthId = 'growth-chart-main';
+      var growthEl = document.getElementById(growthId);
+      if (growthEl) {
+        var growthAnnualPeriod = buildAnnualGrowthPeriod(
+          {{  growth_pie.section.growth_labels|safe  }}, {{  growth_pie.section.growth_values|safe  }}
+        );
+        var growthQuarterlyPeriod = buildQuarterlyGrowthPeriod(
+          {{  growth_pie.section.growth_quarterly_labels|safe  }}, {{  growth_pie.section.growth_quarterly_datasets|safe  }}
+        );
+        var growthChart = new Chart(growthEl.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: growthAnnualPeriod.labels,
+            datasets: growthAnnualPeriod.datasets,
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            showGrowthDeltas: true,
+            tooltips: {
+              callbacks: {
+                label: function (item, data) {
+                  var ds = data.datasets[item.datasetIndex];
+                  return (ds.label ? ds.label + ': ' : '') + formatFullIDR(item.yLabel);
+                },
+              },
+            },
+            scales: {
+              yAxes: [{ ticks: { beginAtZero: true, callback: formatCompactIDR } }],
+            },
+          },
+        });
+        fixZeroAxis(growthChart);
+        growthChart.update();
+        chartRegistry[growthId] = {
+          chart: growthChart,
+          legendId: 'growth-legend-main',
+          periods: {
+            annual: growthAnnualPeriod,
+            quarterly: growthQuarterlyPeriod,
+          },
+        };
+        renderGrowthLegend(chartRegistry[growthId].legendId, growthAnnualPeriod.legend.labels, growthAnnualPeriod.legend.colors);
+      }
+    })();
+    {% endif %}
+
+    var groupPieCharts = {};
+    function renderGroupPieLegend(code, data) {
+      var legend = document.getElementById('group-pie-legend-' + code);
+      if (!legend) { return; }
+      legend.innerHTML = '';
+      data.forEach(function (item, i) {
+        var row = document.createElement('div');
+        row.className = 'flex items-center gap-3 text-sm w-fit';
+        var left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+        var dot = document.createElement('div');
+        dot.className = 'w-3 h-3 rounded-[3px] shrink-0';
+        dot.style.backgroundColor = growthPalette[i % growthPalette.length];
+        var name = document.createElement('span');
+        name.className = 'text-[#334155] font-medium truncate';
+        name.textContent = item.name;
+        left.appendChild(dot);
+        left.appendChild(name);
+        var pct = document.createElement('span');
+        pct.className = 'text-[#171a1f] font-bold shrink-0';
+        pct.textContent = item.pct.toFixed(1) + '%';
+        row.appendChild(left);
+        row.appendChild(pct);
+        legend.appendChild(row);
+      });
+    }
+
+    // Real HTML tooltip instead of Chart.js's canvas-drawn one, which hard-clips near the doughnut's edge.
+    function getOrCreatePieTooltipEl(container) {
+      var tooltipEl = container.querySelector('.pie-tooltip');
+      if (!tooltipEl) {
+        tooltipEl = document.createElement('div');
+        tooltipEl.className = 'pie-tooltip';
+        tooltipEl.style.setProperty('position', 'absolute', 'important');
+        tooltipEl.style.setProperty('pointer-events', 'none', 'important');
+        tooltipEl.style.setProperty('z-index', '50', 'important');
+        tooltipEl.style.background = 'rgba(17, 24, 39, 0.92)';
+        tooltipEl.style.color = '#fff';
+        tooltipEl.style.borderRadius = '6px';
+        tooltipEl.style.padding = '6px 10px';
+        tooltipEl.style.fontSize = '12px';
+        tooltipEl.style.fontWeight = '600';
+        tooltipEl.style.whiteSpace = 'nowrap';
+        tooltipEl.style.opacity = '0';
+        tooltipEl.style.transition = 'opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1)';
+        container.appendChild(tooltipEl);
+      }
+      return tooltipEl;
+    }
+
+    function pieTooltipHandler(chart, tooltipModel) {
+      var container = chart.canvas.parentNode;
+      var tooltipEl = getOrCreatePieTooltipEl(container);
+      if (!tooltipModel.dataPoints || !tooltipModel.dataPoints.length) {
+        // Debounced - hiding instantly on every slice-boundary/hole crossing made the tooltip flicker.
+        if (tooltipEl._hideTimer) { clearTimeout(tooltipEl._hideTimer); }
+        tooltipEl._hideTimer = setTimeout(function () {
+          tooltipEl.style.opacity = '0';
+        }, 120);
+        return;
+      }
+      if (tooltipEl._hideTimer) {
+        clearTimeout(tooltipEl._hideTimer);
+        tooltipEl._hideTimer = null;
+      }
+      var d = chart.groupData[tooltipModel.dataPoints[0].index];
+      tooltipEl.textContent = d.name + ': ' + formatFullIDR(d.value) + ' (' + d.pct.toFixed(1) + '%)';
+      tooltipEl.style.opacity = '1';
+
+      var canvasRect = chart.canvas.getBoundingClientRect();
+      var containerRect = container.getBoundingClientRect();
+      var tw = tooltipEl.offsetWidth;
+      var th = tooltipEl.offsetHeight;
+      var absLeft = canvasRect.left + tooltipModel.caretX - tw / 2;
+      absLeft = Math.max(8, Math.min(absLeft, window.innerWidth - tw - 8));
+      var top = tooltipModel.caretY - th - 10;
+      tooltipEl.style.left = (absLeft - containerRect.left) + 'px';
+      tooltipEl.style.top = top + 'px';
+    }
+
+    function renderGroupPie(code, data) {
+      var el = document.getElementById('group-pie-chart-' + code);
+      if (!el) { return; }
+      var labels = data.map(function (d) { return d.name; });
+      var values = data.map(function (d) { return d.value; });
+      var colors = data.map(function (_, i) { return growthPalette[i % growthPalette.length]; });
+      var pieChart = groupPieCharts[code];
+      if (!pieChart) {
+        pieChart = new Chart(el.getContext('2d'), {
+          type: 'doughnut',
+          data: { labels: labels, datasets: [{ data: values, backgroundColor: colors }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: { display: false },
+            tooltips: {
+              enabled: false,
+              custom: function (tooltipModel) {
+                pieTooltipHandler(pieChart, tooltipModel);
+              },
+            },
+          },
+        });
+        groupPieCharts[code] = pieChart;
+      } else {
+        pieChart.data.labels = labels;
+        pieChart.data.datasets[0].data = values;
+        pieChart.data.datasets[0].backgroundColor = colors;
+        pieChart.update();
+      }
+      pieChart.groupData = data;
+      renderGroupPieLegend(code, data);
+    }
+
+    // The pie's Year popover lives outside the AJAX-swapped regions, so it needs manual updating here.
+    function syncGroupPieYearFilter(code, year, resetUrl, field) {
+      var key = 'grouppie_' + code;
+      var toggleBtn = document.querySelector('[data-filter-popover-btn="filter-popover-' + key + '"]');
+      if (toggleBtn) {
+        var labelSpan = toggleBtn.querySelector('span.font-medium');
+        if (labelSpan) {
+          labelSpan.textContent = String(year);
+          labelSpan.setAttribute('title', String(year));
+        }
+      }
+      var optionsList = document.getElementById('filter-options-' + key);
+      if (optionsList) {
+        optionsList.querySelectorAll('input[type=radio]').forEach(function (radio) {
+          if (field) { radio.name = field; }
+          radio.checked = (radio.value === String(year));
+        });
+      }
+      if (resetUrl) {
+        var popover = document.getElementById('filter-popover-' + key);
+        var resetLink = popover && popover.querySelector('a[href]');
+        if (resetLink) { resetLink.setAttribute('href', resetUrl); }
+      }
+    }
+
+    // Refreshes the 3 chart titles to match whatever business the global filter bar resolved to.
+    function syncGrowthPieTitles(label) {
+      ['growth-title-main', 'group-pie-title-main', 'trend-title-main'].forEach(function (titleId) {
+        var titleEl = document.getElementById(titleId);
+        if (titleEl) { titleEl.textContent = titleEl.dataset.baseLabel + ' - ' + label; }
+      });
+    }
+
+    {% if growth_pie %}
+    renderGroupPie('main', {{  growth_pie.section.group_distribution|safe  }});
+    {% endif %}
+
+    (function () {
+      var btn = document.getElementById('trend-forecast-btn');
+      var popover = document.getElementById('trend-forecast-popover');
+      var checkbox = document.getElementById('trend-forecast-toggle');
+      var formulasWrap = document.getElementById('trend-forecast-formulas');
+      if (!btn || !popover || !checkbox || !formulasWrap) { return; }
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        popover.classList.toggle('hidden');
+      });
+      document.addEventListener('click', function (e) {
+        if (!popover.classList.contains('hidden') && !popover.contains(e.target) && e.target !== btn) {
+          popover.classList.add('hidden');
+        }
+      });
+
+      function applyForecastState() {
+        trendForecastEnabled = checkbox.checked;
+        formulasWrap.classList.toggle('opacity-40', !checkbox.checked);
+        formulasWrap.classList.toggle('pointer-events-none', !checkbox.checked);
+        btn.classList.toggle('border-[#636AE8]', checkbox.checked);
+        btn.classList.toggle('text-[#636AE8]', checkbox.checked);
+        var entry = chartRegistry['trend-chart-main'];
+        if (entry) { renderTrendChart(entry, activePeriodFor('trend-chart-main')); }
+      }
+
+      checkbox.addEventListener('change', applyForecastState);
+      formulasWrap.querySelectorAll('input[name="trend_forecast_formula"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+          trendForecastFormula = radio.value;
+          applyForecastState();
+        });
+      });
+    })();
+
+    document.querySelectorAll('.chart-period-toggle').forEach(function (toggle) {
+      var canvasId = toggle.dataset.chartTarget;
+      var entry = chartRegistry[canvasId];
+      if (!entry) { return; }
+
+      toggle.querySelectorAll('button[data-period]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var period = btn.dataset.period;
+          var periodData = entry.periods[period];
+          if (!periodData) { return; }
+
+          if (canvasId === 'trend-chart-main') {
+            renderTrendChart(entry, period);
+          } else {
+            entry.chart.data.labels = periodData.labels;
+            if (entry.legendId) {
+              entry.chart.data.datasets = periodData.datasets;
+              renderGrowthLegend(entry.legendId, periodData.legend.labels, periodData.legend.colors);
+            } else {
+              entry.chart.data.datasets[0].data = periodData.data;
+            }
+            fixZeroAxis(entry.chart);
+            entry.chart.update();
+          }
+
+          toggle.querySelectorAll('button[data-period]').forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('text-[#2563EB]', active);
+            b.classList.toggle('text-[#64748B]', !active);
+          });
+        });
+      });
+    });
+
+    // Intercepts form submits/nav that would otherwise reload the whole page, applying just the JSON/HTML that changed.
+    var form = document.getElementById('hospital-sales-form');
+    var tableRegion = document.getElementById('hospital-sales-table-region');
+    var filtersRegion = document.getElementById('hospital-sales-filters-region');
+    var kpisRegion = document.getElementById('hospital-sales-kpis-region');
+
+    function closeAllFilterPopovers() {
+      document.querySelectorAll('[id^="chart-filter-popover-"], [data-filter-popover]').forEach(function (p) {
+        p.classList.add('hidden');
+        p.style.removeProperty('position');
+        p.style.removeProperty('margin');
+        p.style.removeProperty('top');
+        p.style.removeProperty('left');
+      });
+      openScrollingPopover = null;
+      openScrollingToggleBtn = null;
+    }
+
+    // Anchors the popover to the toggle button via position:fixed so it escapes the scrolling filter row; setProperty(..., 'important') is required since Tailwind v4's `important` mode would otherwise beat a plain inline style.
+    function positionPopoverForScrollingRow(popover, toggleBtn) {
+      var rect = toggleBtn.getBoundingClientRect();
+      popover.style.setProperty('position', 'fixed', 'important');
+      popover.style.setProperty('margin', '0', 'important');
+      popover.style.setProperty('top', (rect.bottom + 8) + 'px', 'important');
+      var left = rect.left;
+      // clientWidth (not innerWidth) excludes the vertical scrollbar's own
+      // width, so the popover's right edge lands before the scrollbar track
+      // instead of appearing clipped underneath it.
+      var viewportWidth = document.documentElement.clientWidth;
+      var maxLeft = viewportWidth - popover.offsetWidth - 16;
+      popover.style.setProperty('left', Math.max(16, Math.min(left, maxLeft)) + 'px', 'important');
+    }
+
+    // Re-positions on scroll since position:fixed doesn't track the toggle button on its own.
+    var openScrollingPopover = null;
+    var openScrollingToggleBtn = null;
+    window.addEventListener('scroll', function () {
+      if (!openScrollingPopover) { return; }
+      positionPopoverForScrollingRow(openScrollingPopover, openScrollingToggleBtn);
+      fitPopoverToViewport(openScrollingPopover);
+    }, true);
+
+    // Caps the options list height to available viewport room so a low popover scrolls internally instead of spilling off-screen.
+    function fitPopoverToViewport(popover) {
+      var optionsList = popover.querySelector('[id^="filter-options-"]');
+      if (!optionsList) { return; }
+      var chrome = popover.offsetHeight - optionsList.offsetHeight;
+      var available = window.innerHeight - popover.getBoundingClientRect().top - chrome - 16;
+      optionsList.style.maxHeight = Math.max(80, Math.min(120, available)) + 'px';
+    }
+
+    function activePeriodFor(canvasId) {
+      var toggle = document.querySelector('.chart-period-toggle[data-chart-target="' + canvasId + '"]');
+      var active = toggle && toggle.querySelector('button[data-period].bg-white');
+      return active ? active.dataset.period : 'annual';
+    }
+
+    // Field names are namespaced by business (growth_years_cibg, ...), so they change when the Business filter does.
+    function syncFilterCheckboxes(key, selectedYears, field) {
+      var optionsList = document.getElementById('chart-filter-options-' + key);
+      if (!optionsList || !selectedYears) { return; }
+      var selected = {};
+      selectedYears.forEach(function (year) { selected[String(year)] = true; });
+      optionsList.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+        if (field) { cb.name = field; }
+        cb.checked = !!selected[cb.value];
+      });
+    }
+
+    function applyChartUpdate(kind, code, data) {
+      var canvasId = kind + '-chart-' + code;
+      var entry = chartRegistry[canvasId];
+      if (!entry) { return; }
+
+      if (kind === 'growth') {
+        entry.periods.annual = buildAnnualGrowthPeriod(data.annual.labels, data.annual.data);
+        entry.periods.quarterly = buildQuarterlyGrowthPeriod(data.quarterly.labels, data.quarterly.datasets);
+      } else {
+        entry.periods.annual = data.annual;
+        entry.periods.quarterly = data.quarterly;
+      }
+
+      var period = activePeriodFor(canvasId);
+      if (kind === 'trend') {
+        renderTrendChart(entry, period);
+      } else {
+        var periodData = entry.periods[period];
+        entry.chart.data.labels = periodData.labels;
+        if (entry.legendId) {
+          entry.chart.data.datasets = periodData.datasets;
+          renderGrowthLegend(entry.legendId, periodData.legend.labels, periodData.legend.colors);
+        } else {
+          entry.chart.data.datasets[0].data = periodData.data;
+        }
+        fixZeroAxis(entry.chart);
+        entry.chart.update();
+      }
+
+      var key = kind + '_' + code;
+      var badge = document.getElementById('chart-filter-badge-' + key);
+      if (badge) {
+        var count = (data.selected_years || []).length;
+        badge.textContent = count;
+        // "hidden" and "inline-flex" can't coexist under Tailwind's important mode.
+        badge.classList.toggle('hidden', count === 0);
+        badge.classList.toggle('inline-flex', count > 0);
+      }
+      var resetLink = document.getElementById('chart-filter-reset-' + key);
+      if (resetLink && data.reset_url) { resetLink.setAttribute('href', data.reset_url); }
+      syncFilterCheckboxes(key, data.selected_years, data.field);
+    }
+
+    function applyPayload(payload) {
+      if (filtersRegion && payload.filters_html) {
+        filtersRegion.outerHTML = payload.filters_html;
+        filtersRegion = document.getElementById('hospital-sales-filters-region');
+      }
+      if (kpisRegion && payload.kpis_html) {
+        kpisRegion.outerHTML = payload.kpis_html;
+        kpisRegion = document.getElementById('hospital-sales-kpis-region');
+      }
+      if (tableRegion && payload.table_html) {
+        tableRegion.outerHTML = payload.table_html;
+        tableRegion = document.getElementById('hospital-sales-table-region');
+      }
+      if (payload.growth_pie) {
+        var gp = payload.growth_pie;
+        applyChartUpdate('trend', 'main', gp.trend);
+        applyChartUpdate('growth', 'main', gp.growth);
+        renderGroupPie('main', gp.group_pie.distribution);
+        syncGroupPieYearFilter('main', gp.group_pie.year, gp.group_pie.reset_url, gp.group_pie.field);
+        syncGrowthPieTitles(gp.business_label);
+      }
+    }
+
+    function loadUrl(url, pushState) {
+      form.classList.add('opacity-60', 'pointer-events-none');
+      fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (res) {
+          if (res.redirected || !res.ok) {
+            window.location.href = res.url || url;
+            return null;
+          }
+          return res.json();
+        })
+        .then(function (payload) {
+          if (!payload) { return; }
+          applyPayload(payload);
+          if (pushState) { window.history.pushState({ hospitalSales: true }, '', url); }
+        })
+        .catch(function () {
+          window.location.href = url;
+        })
+        .finally(function () {
+          form.classList.remove('opacity-60', 'pointer-events-none');
+        });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        closeAllFilterPopovers();
+        var query = new URLSearchParams(new FormData(form)).toString();
+        loadUrl(query ? window.location.pathname + '?' + query : window.location.pathname, true);
+      });
+
+      form.addEventListener('click', function (e) {
+        var link = e.target.closest('a[href]');
+        if (!link || !form.contains(link)) { return; }
+        e.preventDefault();
+        closeAllFilterPopovers();
+        loadUrl(link.getAttribute('href'), true);
+      });
+
+      // Delegated on the form since these selects are re-created on every table swap.
+      form.addEventListener('change', function (e) {
+        if (e.target.matches('[data-page-size-select]') || e.target.matches('[data-period-filter]')) {
+          form.requestSubmit();
+        }
+      });
+
+      // Popover filters, delegated for the same reason as above.
+      form.addEventListener('click', function (e) {
+        var toggleBtn = e.target.closest('[data-filter-popover-btn]');
+        if (toggleBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          var popover = document.getElementById(toggleBtn.dataset.filterPopoverBtn);
+          var wasHidden = popover.classList.contains('hidden');
+          closeAllFilterPopovers();
+          if (wasHidden) {
+            popover.classList.remove('hidden');
+            positionPopoverForScrollingRow(popover, toggleBtn);
+            fitPopoverToViewport(popover);
+            openScrollingPopover = popover;
+            openScrollingToggleBtn = toggleBtn;
+          }
+        }
+      }, true);
+
+      document.addEventListener('click', function (e) {
+        // Also excludes .chart-filter-root - chart_filter.html predates data-filter-popover-root and uses its own class.
+        if (!e.target.closest('[data-filter-popover-root]') && !e.target.closest('.chart-filter-root')) {
+          closeAllFilterPopovers();
+        }
+      });
+
+      // Select All only toggles checkboxes still visible under the current search term.
+      form.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-filter-select-all]');
+        if (!btn) { return; }
+        var visible = Array.prototype.slice.call(document.getElementById(btn.dataset.filterSelectAll).querySelectorAll('[data-filter-option]'))
+          .filter(function (label) { return label.style.display !== 'none'; });
+        var allChecked = visible.length > 0 && visible.every(function (label) {
+          return label.querySelector('input[type=checkbox]').checked;
+        });
+        visible.forEach(function (label) {
+          label.querySelector('input[type=checkbox]').checked = !allChecked;
+        });
+      });
+
+      form.addEventListener('input', function (e) {
+        if (!e.target.matches('[data-filter-search]')) { return; }
+        var term = e.target.value.toLowerCase();
+        document.getElementById(e.target.dataset.list).querySelectorAll('[data-filter-option]').forEach(function (label) {
+          var match = label.textContent.toLowerCase().indexOf(term) !== -1;
+          label.style.setProperty('display', match ? 'flex' : 'none', 'important');
+        });
+      });
+
+      // Typing only shows suggestions; the table re-filters on pick or Enter.
+      var searchInput = document.getElementById('hospital-sales-search');
+      var searchBox = document.getElementById('hospital-sales-search-suggestions');
+      if (searchInput && searchBox) {
+        var suggestUrl = searchBox.dataset.suggestUrl;
+        var suggestDebounce = null;
+        var suggestController = null;
+
+        function hideSuggestions() {
+          searchBox.classList.add('hidden');
+          searchBox.innerHTML = '';
+        }
+
+        function renderSuggestions(names) {
+          if (!names.length) {
+            hideSuggestions();
+            return;
+          }
+          searchBox.innerHTML = '';
+          names.forEach(function (name) {
+            var item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'block w-full text-left px-4 py-2 text-sm text-[#323743] hover:bg-[#f2f2fd] hover:text-[#636AE8]';
+            item.textContent = name;
+            item.addEventListener('click', function () {
+              searchInput.value = name;
+              hideSuggestions();
+              form.requestSubmit();
+            });
+            searchBox.appendChild(item);
+          });
+          searchBox.classList.remove('hidden');
+        }
+
+        function fetchSuggestions(term) {
+          if (suggestController) { suggestController.abort(); }
+          suggestController = new AbortController();
+          fetch(suggestUrl + '?q=' + encodeURIComponent(term), { signal: suggestController.signal })
+            .then(function (res) { return res.json(); })
+            .then(function (data) { renderSuggestions(data.suggestions || []); })
+            .catch(function (err) {
+              if (err.name !== 'AbortError') { hideSuggestions(); }
+            });
+        }
+
+        searchInput.addEventListener('input', function () {
+          if (suggestDebounce) { clearTimeout(suggestDebounce); }
+          var term = searchInput.value.trim();
+          if (!term) { hideSuggestions(); return; }
+          suggestDebounce = setTimeout(function () { fetchSuggestions(term); }, 300);
+        });
+
+        searchInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { hideSuggestions(); }
+        });
+
+        searchInput.addEventListener('blur', function () {
+          setTimeout(hideSuggestions, 150);
+        });
+
+        document.addEventListener('click', function (e) {
+          if (!searchBox.contains(e.target) && e.target !== searchInput) { hideSuggestions(); }
+        });
+      }
+    }
+
+    window.addEventListener('popstate', function () {
+      loadUrl(window.location.href, false);
+    });
+  });
+</script>
+
+<script>
+  (function () {
+    // chart_filter.html only renders markup; wiring mirrors the same block in analytics_dashboard.html.
+    var popovers = document.querySelectorAll('[id^="chart-filter-popover-"]');
+
+    document.querySelectorAll('.chart-filter-root').forEach(function (root) {
+      var key = root.dataset.key;
+      var btn = document.getElementById('chart-filter-btn-' + key);
+      var popover = document.getElementById('chart-filter-popover-' + key);
+
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var wasHidden = popover.classList.contains('hidden');
+        popovers.forEach(function (p) { p.classList.add('hidden'); });
+        if (wasHidden) { popover.classList.remove('hidden'); }
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      document.querySelectorAll('.chart-filter-root').forEach(function (root) {
+        if (!root.contains(e.target)) {
+          document.getElementById('chart-filter-popover-' + root.dataset.key).classList.add('hidden');
+        }
+      });
+    });
+
+    document.querySelectorAll('.chart-filter-search').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var term = input.value.toLowerCase();
+        document.getElementById(input.dataset.list).querySelectorAll('.chart-filter-option').forEach(function (label) {
+          var match = label.textContent.toLowerCase().indexOf(term) !== -1;
+          label.style.setProperty('display', match ? 'flex' : 'none', 'important');
+        });
+      });
+    });
+
+    document.querySelectorAll('.chart-filter-select-all').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var visible = Array.prototype.slice.call(document.getElementById(btn.dataset.target).querySelectorAll('.chart-filter-option'))
+          .filter(function (label) { return label.style.display !== 'none'; });
+        var allChecked = visible.length > 0 && visible.every(function (label) {
+          return label.querySelector('input[type=checkbox]').checked;
+        });
+        visible.forEach(function (label) {
+          label.querySelector('input[type=checkbox]').checked = !allChecked;
+        });
+        btn.textContent = allChecked ? btn.dataset.selectLabel : btn.dataset.deselectLabel;
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -318,7 +318,7 @@ class OutletAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
                         description=handle_blank(row.get("description")),
                         remark=handle_blank(row.get("remark")),
                         address=handle_blank(row.get("address")),
-                        customer=customer,
+                        **({"customer": customer} if customer is not None else {}),
                         edam_id=handle_blank(row.get("edam_id"), default=None),
                         status=row.get("status"),
                         uby=user_by,  # Set Updated By
@@ -401,8 +401,8 @@ class OutletGroupAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         "distcode",
         "initial",
         "shortname",
-        "type",
         "distributor__code",
+        "distributor__name",
     )
     list_per_page = 1000
     has_pandas_import = True

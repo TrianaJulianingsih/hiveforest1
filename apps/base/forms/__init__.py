@@ -1,13 +1,33 @@
 from django import forms
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.password_policy import get_translated_message
+from apps.base.models.password_policy_models import get_translated_message
 from django.utils.html import format_html, format_html_join
 
 
 def build_password_policy_requirements(policy):
     requirements = []
     if not policy:
+        # Default baseline security rules
+        requirements.append(
+            get_translated_message(
+                "min_length_error",
+                _("Minimum %(min)d characters."),
+                {"min": 8},
+            )
+        )
+        requirements.append(
+            get_translated_message(
+                "standard_password_not_allowed_info",
+                _("Cannot use common, standard, or default passwords."),
+            )
+        )
+        requirements.append(
+            get_translated_message(
+                "not_entirely_numeric_info",
+                _("Cannot be entirely numeric."),
+            )
+        )
         return requirements
 
     if policy.min_length:
@@ -54,6 +74,24 @@ def build_password_policy_requirements(policy):
                 "require_space_error", _("Space character required.")
             )
         )
+    requirements.append(
+        get_translated_message(
+            "standard_password_not_allowed_info",
+            _("Cannot use common, standard, or default passwords."),
+        )
+    )
+    requirements.append(
+        get_translated_message(
+            "not_entirely_numeric_info",
+            _("Cannot be entirely numeric."),
+        )
+    )
+    requirements.append(
+        get_translated_message(
+            "not_similar_info",
+            _("Cannot be too similar to your username or email."),
+        )
+    )
     if policy.check_password_history and policy.password_history_limit > 0:
         requirements.append(
             get_translated_message(
@@ -74,11 +112,22 @@ def build_password_policy_requirements(policy):
 
 
 def build_password_policy_help_text(policy):
-    return ""
+    reqs = build_password_policy_requirements(policy)
+    if not reqs:
+        return ""
+    list_items = "".join(f"<li style='margin-bottom: 2px;'>{r}</li>" for r in reqs)
+    return format_html(
+        "<div class='password-policy-help' style='margin-top: 6px; font-size: 0.85rem; color: #64748b;'>"
+        "<strong style='color: #334155;'>{}</strong>"
+        "<ul style='margin: 4px 0 0 18px; padding: 0;'>{}</ul>"
+        "</div>",
+        _("Password requirements:"),
+        format_html(list_items),
+    )
 
 
 def validate_password_with_policy(password, user):
-    from apps.base.models.password_policy import PasswordPolicy
+    from apps.base.models.password_policy_models import PasswordPolicy
 
     errors = PasswordPolicy.validate_password(password, user=user)
     errors.extend(PasswordPolicy.validate_password_history(password, user))
@@ -110,7 +159,7 @@ class CustomPasswordChangeForm(PasswordChangeForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from apps.base.models.password_policy import PasswordPolicy
+        from apps.base.models.password_policy_models import PasswordPolicy
 
         policy = PasswordPolicy.get_active_policy()
         self.fields["old_password"].label = get_translated_message(
@@ -145,7 +194,7 @@ class ForcePasswordChangeForm(SetPasswordForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from apps.base.models.password_policy import PasswordPolicy
+        from apps.base.models.password_policy_models import PasswordPolicy
 
         self.fields["new_password1"].label = get_translated_message(
             "new_password1_label", _("New password")

@@ -43,8 +43,8 @@ from apps.sales.models.territory_models import (
 )
 from apps.supplychain.models.distributions_models import Distributor, Branch, DistributorItem
 from apps.supplychain.models.manufacturing_models import ManufacturingItem
-from apps.base.models.entities import Company
-from apps.base.models.locations import Village, District, Regency, Province
+from apps.base.models.entity_models import Company
+from apps.base.models.location_models import Village, District, Regency, Province
 from apps.humancapital.models.business_models import Business
 from apps.base.admin_base import BaseModelAdmin, PandasImportMixin
 from apps.base.admin_utils import MassActionMixin, register_if_not_registered
@@ -84,8 +84,8 @@ from apps.sales.models.product_models import Product
 from apps.sales.models.customer_models import Outlet, Customer
 from apps.supplychain.models.distributions_models import Distributor, Branch, DistributorItem
 from apps.supplychain.models.manufacturing_models import ManufacturingItem
-from apps.base.models.entities import Company
-from apps.base.models.items import UoM
+from apps.base.models.entity_models import Company
+from apps.base.models.item_models import UoM
 
 
 class TerritoryAssignmentAdminForm(forms.ModelForm):
@@ -1593,8 +1593,8 @@ class OutletGroupAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         "distcode",
         "initial",
         "shortname",
-        "type",
         "distributor__code",
+        "distributor__name",
     )
     list_per_page = 1000
     has_pandas_import = True
@@ -1673,6 +1673,29 @@ class OutletGroupAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
 # ╚════════════════════════════════════════════════════════════╝
 @register_if_not_registered(SellingOut)
 class SellingOutAdmin(MassActionMixin, BaseModelAdmin):
+    readonly_fields = BaseModelAdmin.readonly_fields + ("customer",)
+
+    def get_urls(self):
+        sync_url = path(
+            "sync-customers/",
+            self.admin_site.admin_view(self.sync_customers_view),
+            name="sales_sellingout_sync_customers",
+        )
+        return [sync_url] + super().get_urls()
+
+    def sync_customers_view(self, request):
+        from django.core.exceptions import PermissionDenied
+        from django.http import HttpResponseNotAllowed
+        from django.utils.translation import gettext as _
+        from apps.sales.outlet_customer_sync_worker import start_all_customer_sync
+
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        start_all_customer_sync()
+        self.message_user(request, _("Selling Out customer sync started in the background."))
+        return HttpResponseRedirect(reverse("admin:index"))
     list_display = (
         BaseModelAdmin.list_display_id
         + BaseModelAdmin.list_display_name
@@ -1684,6 +1707,7 @@ class SellingOutAdmin(MassActionMixin, BaseModelAdmin):
             "branch_id",
             "distributor_id",
             "outlet_id",
+            "customer_id",
             "item_id",
             "invoice_number",
             "qty",
@@ -1715,28 +1739,20 @@ class SellingOutAdmin(MassActionMixin, BaseModelAdmin):
     search_fields = BaseModelAdmin.search_fields + (
         "code",
         "raw_id",
-        "invoice_date",
-        "company_id",
-        "branch_id",
-        "distributor_id",
-        "outlet_id",
-        "item_id",
         "invoice_number",
-        "qty",
-        "bonusqty",
-        "bonusvalue",
-        "grossvalue",
-        "discvalue",
-        "netvalue",
-        "prsnbp",
-        "prsnbmp",
-        "isbonus",
         "pricecode",
-        "hjpprice",
-        "hjpvalue",
         "so",
         "soo",
-        "closed",
+        "company_id__name",
+        "company_id__code",
+        "branch_id__name",
+        "branch_id__code",
+        "distributor_id__name",
+        "distributor_id__code",
+        "outlet_id__name",
+        "outlet_id__code",
+        "item_id__name",
+        "item_id__code",
     )
 
     fields = None
@@ -8913,7 +8929,8 @@ class SalesTypeAdmin(MassActionMixin, BaseModelAdmin):
         "code",
         "initial",
         "shortname",
-        "parent",
+        "parent__name",
+        "parent__code",
     )
 
 
@@ -9613,17 +9630,19 @@ class CycleTargetAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
 
     search_fields = BaseModelAdmin.search_fields + (
         "code",
-        "group_id",
-        "subgroup_id",
-        "item_id",
-        "mr_id",
-        "am_id",
-        "rm_id",
-        "month",
-        "year",
+        "group_id__name",
+        "group_id__code",
+        "subgroup_id__name",
+        "subgroup_id__code",
+        "item_id__name",
+        "item_id__code",
+        "mr_id__name",
+        "mr_id__code",
+        "am_id__name",
+        "am_id__code",
+        "rm_id__name",
+        "rm_id__code",
         "type",
-        "qty",
-        "value",
         "version",
     )
 

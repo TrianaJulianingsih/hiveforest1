@@ -12,7 +12,7 @@
 {% block content %}
 
 <div class="card card-primary card-outline hiveforest">
-    <form method="POST" action="{% if mode == 'add' %}{% url 'humancapital:employee-add' %}{% else %}{% url 'humancapital:employee-edit' employee.id %}{% endif %}">
+    <form method="POST" id="employee-form" novalidate action="{% if mode == 'add' %}{% url 'humancapital:employee-add' %}{% else %}{% url 'humancapital:employee-edit' employee.id %}{% endif %}">
     {% csrf_token %}
     <button type="submit" id="hidden-default-submit" name="action" value="save" style="display:none;"></button>
         <div class="card-header ui-sortable-handle" style="cursor: move;">
@@ -23,28 +23,34 @@
             </div>
         </div> <!-- Card Header end -->        
         <div class="card-body hiveforest">
+            {% if form.errors %}
+            <div class="alert alert-danger">
+                <strong>{% trans "Please fix the following:" %}</strong>
+                {{ form.errors }}
+            </div>
+            {% endif %}
             <!-- Tabs Navigation -->
-            <ul class="nav nav-tabs" id="formTabs" role="tablist">
+            <ul class="nav nav-tabs employee-form-tabs" id="formTabs" role="tablist">
                 <li class="nav-item">
-                    <a class="nav-link active" data-toggle="tab" href="#primary" role="tab">Primary</a>
+                    <a class="nav-link active" href="#" role="tab" data-tab-target="#tab-primary" aria-controls="tab-primary" aria-selected="true">Primary</a>
                 </li>
                 {% if mode != 'add' %}
                     <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#address" role="tab">Addresses</a>
+                        <a class="nav-link" href="#" role="tab" data-tab-target="#tab-address" aria-controls="tab-address" aria-selected="false">Addresses</a>
                     </li>
                 {% endif %}
                 <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#employement" role="tab">Employements</a>
+                    <a class="nav-link" href="#" role="tab" data-tab-target="#tab-employement" aria-controls="tab-employement" aria-selected="false">Employements</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#reference" role="tab">References</a>
+                    <a class="nav-link" href="#" role="tab" data-tab-target="#tab-reference" aria-controls="tab-reference" aria-selected="false">References</a>
                 </li>
                 {% if mode != 'add' %}
                     <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#assignment" role="tab">Assignments</a>
+                        <a class="nav-link" href="#" role="tab" data-tab-target="#tab-assignment" aria-controls="tab-assignment" aria-selected="false">Assignments</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#system" role="tab">Systems</a>
+                        <a class="nav-link" href="#" role="tab" data-tab-target="#tab-system" aria-controls="tab-system" aria-selected="false">Systems</a>
                     </li>
                 {% endif %}
             </ul>
@@ -52,7 +58,7 @@
             <!-- Tabs Content -->
             <div class="tab-content hiveforest">
                 <!-- Tab 1: Primary -->
-                <div class="tab-pane fade show active" id="primary" role="tabpanel">
+                <div class="tab-pane fade show active" id="tab-primary" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">                       
                             <div class="hv-form-group">
@@ -103,7 +109,7 @@
                 </div>
 
                 <!-- Tab 2: Address -->
-                <div class="tab-pane fade" id="address" role="tabpanel">
+                <div class="tab-pane fade" id="tab-address" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="hv-form-group">
@@ -138,7 +144,7 @@
                 </div>
 
                 <!-- Tab 3: Employement -->
-                <div class="tab-pane fade" id="employement" role="tabpanel">
+                <div class="tab-pane fade" id="tab-employement" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="hv-form-group">
@@ -147,9 +153,14 @@
                                 {{  form.code.errors  }}
                             </div>
                             <div class="hv-form-group">
-                                {{  form.hired.label_tag  }}
-                                {{  form.hired  }}
-                                {{  form.hired.errors  }}
+                                {{ form.employee_level.label_tag }}
+                                {{ form.employee_level }}
+                                {{ form.employee_level.errors }}
+                            </div>
+                            <div class="hv-form-group">
+                                {{ form.hired.label_tag }}
+                                {{ form.hired }}
+                                {{ form.hired.errors }}
                             </div>
                             <div class="hv-form-group">
                                 {{  form.terminated.label_tag  }}
@@ -166,7 +177,7 @@
                 </div> 
 
                 <!-- Tab 4: References -->
-                <div class="tab-pane fade" id="reference" role="tabpanel">
+                <div class="tab-pane fade" id="tab-reference" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="hv-form-group">
@@ -184,7 +195,7 @@
                 </div> 
 
                 <!-- Tab 5: Assignments -->
-                <div class="tab-pane fade" id="assignment" role="tabpanel">
+                <div class="tab-pane fade" id="tab-assignment" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="hv-form-group">
@@ -201,7 +212,7 @@
                 </div>
 
                 <!-- Tab 6: Systems -->
-                <div class="tab-pane fade" id="system" role="tabpanel">
+                <div class="tab-pane fade" id="tab-system" role="tabpanel">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="hv-form-group">
@@ -286,6 +297,28 @@
     {{  block.super  }}
     <script src="{% static 'custom/js/select2.min.js' %}"></script>
     <script>
+        $(function () {
+            var $tabLinks = $('#formTabs a[data-tab-target]');
+            $tabLinks.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var $link = $(this);
+                var target = $link.data('tab-target');
+                if (!target || !$(target).length) {
+                    return;
+                }
+                $tabLinks.removeClass('active').attr('aria-selected', 'false');
+                $link.addClass('active').attr('aria-selected', 'true');
+                $('.tab-content.hiveforest > .tab-pane').removeClass('show active');
+                $(target).addClass('show active');
+            });
+
+            // Server-side validation still applies; avoid HTML5 blocking save on hidden tabs
+            $('#employee-form').on('submit', function () {
+                $(this).find('[required]').prop('required', false);
+            });
+        });
+
         function confirmToggleStatus(button) {
             const action = button.getAttribute('data-action');
             const form = document.getElementById('toggle-status-form');

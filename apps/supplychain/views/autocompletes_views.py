@@ -2,7 +2,7 @@ from dal import autocomplete
 from django.db.models import Q
 from apps.supplychain.models.distributions_models import Branch
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 
 class BranchAutocomplete(autocomplete.Select2QuerySetView):

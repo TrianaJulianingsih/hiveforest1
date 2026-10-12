@@ -1,8 +1,8 @@
 from django.contrib import admin
 from django.urls import reverse
 import pandas as pd
-from apps.humancapital.models.employee_models import Employee, EmployeeTitle
-from apps.base.models.people import Gender
+from apps.humancapital.models.employee_models import Employee, EmployeeTitle, EmployeeLevel
+from apps.base.models.people_models import Gender
 from apps.base.admin_base import BaseModelAdmin, PandasImportMixin
 from apps.base.admin_utils import MassActionMixin
 
@@ -131,3 +131,50 @@ class EmployeeTitleAdmin(MassActionMixin, BaseModelAdmin):
         ("initial", "shortname",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
     search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname",)
+
+
+# ╔════════════════════════════════════════════════════════════╗
+# ║  Name: EmployeeLevelAdmin                                  ║
+# ║  Type: Model Admin                                         ║
+# ║  Purpose: Registering Employee Level in Admin Site         ║
+# ╚════════════════════════════════════════════════════════════╝
+@admin.register(EmployeeLevel)
+class EmployeeLevelAdmin(MassActionMixin, BaseModelAdmin):
+    list_display = (
+        BaseModelAdmin.list_display_id
+        + ("code",)
+        + BaseModelAdmin.list_display_name
+        + ("initial", "shortname", "sort_rank")
+        + BaseModelAdmin.list_display_info
+        + BaseModelAdmin.list_display_last
+    )
+    list_display_links = ("name",)
+    list_per_page = 1000
+    ordering = ("sort_rank", "name")
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "name")
+    fields = None
+    fieldsets = (
+        (
+            "Primary Info",
+            {
+                "fields": (
+                    "code",
+                    "name",
+                    "initial",
+                    "shortname",
+                    "sort_rank",
+                    "description",
+                    "remark",
+                )
+            },
+        ),
+        (
+            "System Info",
+            {
+                "classes": ("collapsed",),
+                "fields": ("status", "slug"),
+                "description": "System related information.",
+            },
+        ),
+    )
+

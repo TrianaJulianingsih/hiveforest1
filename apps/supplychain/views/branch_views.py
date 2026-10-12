@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.supplychain.models.distributions_models import Branch
 from apps.supplychain.forms.branch_forms import BranchForm
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 from django.http import HttpResponseRedirect
 
 

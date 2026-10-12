@@ -9,7 +9,7 @@ from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 from apps.sales.forms.stock_daily_distributor_forms import StockDailyDistributorForm
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 from django.http import HttpResponseRedirect, JsonResponse
 from django.views import View

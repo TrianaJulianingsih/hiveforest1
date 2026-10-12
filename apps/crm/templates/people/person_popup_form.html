@@ -1,0 +1,459 @@
+{% load widget_tweaks static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if form.instance.pk %}Edit Person{% else %}Create Person{% endif %}</title>
+    <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}">
+    <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2-bootstrap4.css' %}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 24px;
+            background: #f4f6f9;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #d7dde4;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin: 0 auto;
+            width: 100%;
+            padding: 24px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .help-text {
+            color: #6c757d;
+            display: block;
+            font-size: 0.875rem;
+            margin-top: 6px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        input,
+        select,
+        textarea {
+            border: 1px solid #c8d0d9;
+            border-radius: 4px;
+            box-sizing: border-box;
+            padding: 8px 10px;
+            width: 100%;
+        }
+
+        .errorlist,
+        .error {
+            color: #c82333;
+            font-size: 0.875rem;
+            margin-top: 6px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 10px 16px;
+        }
+
+        .btn-primary {
+            background: #28a745;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* kam-picker styles matched from kpdm_program */
+        .kam-picker {
+            border: 1px solid rgba(26, 71, 42, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .kam-picker-search {
+            width: 100%;
+            border: 0;
+            border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+            padding: 0.65rem 0.8rem;
+            color: #173323;
+            background: #fcfdfc;
+        }
+        .kam-picker-search:focus {
+            outline: none;
+            background: #ffffff;
+        }
+        .kam-picker-list {
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 0.35rem;
+            background: #ffffff;
+        }
+        .kam-picker-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0;
+            padding: 0.5rem 0.6rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .kam-picker-option:hover {
+            background: #f5f8f5;
+        }
+        .kam-picker-option input {
+            flex: 0 0 auto;
+            width: auto;
+        }
+        .kam-picker-option-text {
+            color: #173323;
+            line-height: 1.35;
+            font-weight: normal;
+        }
+        .kam-picker-empty {
+            padding: 1rem;
+            text-align: center;
+            color: #7b897f;
+            font-size: 0.9rem;
+        }
+        .kam-picker-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.5rem 0.8rem;
+            border-top: 1px solid rgba(26, 71, 42, 0.08);
+            background: #fcfdfc;
+        }
+        .kam-picker-count {
+            font-size: 0.8rem;
+            color: #5f6f65;
+            font-weight: 600;
+        }
+        .kam-picker-clear {
+            border: 0;
+            background: transparent;
+            color: #1a472a;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-2">
+        <div class="card">
+        <h2>{% if form.instance.pk %}Edit Person{% else %}Create Person{% endif %}</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.media }}
+
+            {% if form.non_field_errors %}
+                <div class="error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            {% for hidden_field in form.hidden_fields %}
+                {{ hidden_field }}
+            {% endfor %}
+
+            <div class="form-grid">
+                <!-- Row 1: Salutation & Gender -->
+                <div class="form-group">
+                    <label for="{{ form.salutation.id_for_label }}">{{ form.salutation.label }}</label>
+                    {{ form.salutation|add_class:"form-control" }}
+                    {% if form.salutation.help_text %}
+                        <small class="help-text">{{ form.salutation.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.salutation.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.gender.id_for_label }}">{{ form.gender.label }}</label>
+                    {{ form.gender|add_class:"form-control" }}
+                    {% if form.gender.help_text %}
+                        <small class="help-text">{{ form.gender.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.gender.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Row 2: Prefixes & Suffixes -->
+                <div class="form-group">
+                    <label for="{{ form.prefixes.id_for_label }}">{{ form.prefixes.label }}</label>
+                    <div class="d-none">
+                        {{ form.prefixes }}
+                    </div>
+                    <div class="kam-picker mt-1">
+                        <input type="search" id="prefixes-search" class="kam-picker-search" placeholder="Cari prefix..." aria-label="Cari prefix">
+                        <div id="prefixes-select" class="kam-picker-list" role="group"></div>
+                        <div class="kam-picker-meta">
+                            <span class="kam-picker-count" id="prefixes-count">0 terpilih</span>
+                            <button type="button" class="kam-picker-clear" id="prefixes-clear">Bersihkan</button>
+                        </div>
+                    </div>
+                    {% for error in form.prefixes.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.suffixes.id_for_label }}">{{ form.suffixes.label }}</label>
+                    <div class="d-none">
+                        {{ form.suffixes }}
+                    </div>
+                    <div class="kam-picker mt-1">
+                        <input type="search" id="suffixes-search" class="kam-picker-search" placeholder="Cari suffix..." aria-label="Cari suffix">
+                        <div id="suffixes-select" class="kam-picker-list" role="group"></div>
+                        <div class="kam-picker-meta">
+                            <span class="kam-picker-count" id="suffixes-count">0 terpilih</span>
+                            <button type="button" class="kam-picker-clear" id="suffixes-clear">Bersihkan</button>
+                        </div>
+                    </div>
+                    {% for error in form.suffixes.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Row 3: Names -->
+                <div class="form-group">
+                    <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+                    {{ form.first_name|add_class:"form-control" }}
+                    {% if form.first_name.help_text %}
+                        <small class="help-text">{{ form.first_name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.first_name.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.middle_name.id_for_label }}">{{ form.middle_name.label }}</label>
+                    {{ form.middle_name|add_class:"form-control" }}
+                    {% if form.middle_name.help_text %}
+                        <small class="help-text">{{ form.middle_name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.middle_name.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+                    {{ form.last_name|add_class:"form-control" }}
+                    {% if form.last_name.help_text %}
+                        <small class="help-text">{{ form.last_name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.last_name.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.nickname.id_for_label }}">{{ form.nickname.label }}</label>
+                    {{ form.nickname|add_class:"form-control" }}
+                    {% if form.nickname.help_text %}
+                        <small class="help-text">{{ form.nickname.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.nickname.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Row 4: Full Name (Full Width) -->
+                <div class="form-group full-width">
+                    <label for="{{ form.name.id_for_label }}">Full Name</label>
+                    {{ form.name|add_class:"form-control" }}
+                    {% if form.name.help_text %}
+                        <small class="help-text">{{ form.name.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.name.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Row 5: National ID & Tax ID -->
+                <div class="form-group">
+                    <label for="{{ form.national_id.id_for_label }}">{{ form.national_id.label }}</label>
+                    {{ form.national_id|add_class:"form-control" }}
+                    {% if form.national_id.help_text %}
+                        <small class="help-text">{{ form.national_id.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.national_id.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.tax_id.id_for_label }}">{{ form.tax_id.label }}</label>
+                    {{ form.tax_id|add_class:"form-control" }}
+                    {% if form.tax_id.help_text %}
+                        <small class="help-text">{{ form.tax_id.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.tax_id.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Row 6: Description (Full Width) -->
+                <div class="form-group full-width">
+                    <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                    {{ form.description|add_class:"form-control" }}
+                    {% if form.description.help_text %}
+                        <small class="help-text">{{ form.description.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.description.errors %}
+                        <div class="error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn-secondary" onclick="window.close()">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <!-- Load local JS assets -->
+    <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
+    <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'vendor/select2/select2.full.js' %}"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Initialize select2 on salutation & gender
+            $('#id_salutation, #id_gender').select2({
+                theme: 'bootstrap4',
+                placeholder: 'Select option',
+                allowClear: true
+            });
+
+            // Initialize KAMPicker for prefixes and suffixes
+            initKAMPicker('prefixes');
+            initKAMPicker('suffixes');
+        });
+
+        function initKAMPicker(fieldName) {
+            const realSelect = $('#id_' + fieldName);
+            const pickerList = $('#' + fieldName + '-select');
+            const searchInput = $('#' + fieldName + '-search');
+            const countLabel = $('#' + fieldName + '-count');
+            const clearBtn = $('#' + fieldName + '-clear');
+
+            // Render existing options based on real select
+            function renderOptions() {
+                pickerList.empty();
+                const selectedValues = realSelect.val() || [];
+                
+                realSelect.find('option').each(function() {
+                    const val = $(this).val();
+                    const text = $(this).text();
+                    if (!val) return; // skip empty option
+                    
+                    const isChecked = selectedValues.indexOf(val) !== -1 ? 'checked' : '';
+                    const optionHtml = `
+                        <label class="kam-picker-option">
+                            <input type="checkbox" class="${fieldName}-checkbox mr-2" value="${val}" ${isChecked}>
+                            <span class="kam-picker-option-text">${text}</span>
+                        </label>
+                    `;
+                    pickerList.append(optionHtml);
+                });
+                
+                updateCount();
+            }
+
+            function updateCount() {
+                const checkedCount = pickerList.find('input[type="checkbox"]:checked').length;
+                countLabel.text(checkedCount + ' terpilih');
+            }
+
+            function syncToRealSelect() {
+                realSelect.find('option').prop('selected', false);
+                pickerList.find('input[type="checkbox"]:checked').each(function() {
+                    const val = $(this).val();
+                    realSelect.find(`option[value="${val}"]`).prop('selected', true);
+                });
+                realSelect.trigger('change');
+            }
+
+            // Bind checkbox changes
+            pickerList.on('change', `.${fieldName}-checkbox`, function() {
+                syncToRealSelect();
+                updateCount();
+            });
+
+            // Search/Filter
+            searchInput.on('input', function() {
+                const query = $(this).val().trim().toLowerCase();
+                let visibleCount = 0;
+
+                pickerList.find('.kam-picker-option').each(function() {
+                    const text = $(this).find('.kam-picker-option-text').text().toLowerCase();
+                    const matches = text.indexOf(query) !== -1;
+                    $(this).toggle(matches);
+                    if (matches) visibleCount++;
+                });
+            });
+
+            // Clear button click
+            clearBtn.on('click', function() {
+                pickerList.find('input[type="checkbox"]:checked').prop('checked', false);
+                syncToRealSelect();
+                updateCount();
+            });
+
+            // Initial load
+            renderOptions();
+        }
+    </script>
+</body>
+</html>

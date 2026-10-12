@@ -4,7 +4,8 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils.text import slugify
 
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
+from apps.base.models.utils import EncryptedUploadTo
 from apps.base.mixins import SystemLogModelMixin
 
 
@@ -394,7 +395,7 @@ class FreightCostImportJob(SystemLogModelMixin, models.Model):
         (STATUS_FAILED, "Failed"),
     )
 
-    upload_file = models.FileField(upload_to="freight_imports/")
+    upload_file = models.FileField(upload_to=EncryptedUploadTo("freight_imports"))
     original_filename = models.CharField(max_length=255)
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
