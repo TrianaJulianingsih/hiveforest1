@@ -1,0 +1,145 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'cycle_targets' as t %}
+
+<div class="card card-primary card-outline hiveforest pb-2">
+  <div class="card-header ui-sortable-handle">
+    <h1 class="card-title"><b>{{ t.page_title|default:'Cycle Targets' }}</b></h1>
+    <div class="card-tools">
+      <ul class="nav nav-pills ml-auto">
+        <li class="nav-item mr-2">
+          <a href="{% url 'bom:cycle_targets:cycle_target_download_template' %}" class="btn btn-sm btn-primary">
+            <i class="fas fa-download"></i> {{ t.btn_download_template|default:'Download Template' }}
+          </a>
+        </li>
+        <li class="nav-item mr-2">
+          <button type="button" class="btn btn-sm btn-info" data-toggle="collapse" data-target="#cycle-target-import-panel" aria-expanded="false" aria-controls="cycle-target-import-panel">
+            <i class="fas fa-file-import"></i> {{ t.btn_import|default:'Import' }}
+          </button>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'bom:cycle_targets:cycle_target_add' %}" class="btn btn-sm btn-success">
+            <i class="fas fa-plus"></i> {{ t.btn_add|default:'Add' }}
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="collapse mb-3" id="cycle-target-import-panel">
+      <div class="card card-body bg-light">
+        <h5 class="mb-2">{{ t.import_title|default:'Import Cycle Targets' }}</h5>
+        <p class="text-muted mb-3">{{ t.import_help|default:'Upload CSV/XLSX with columns: product_code, month, year, type, qty, value, am, mr, rm, version, remark. Use code or name from the humancapital_position sheet in the downloaded template.' }}</p>
+        <form method="post" action="{% url 'bom:cycle_targets:cycle_target_import' %}" enctype="multipart/form-data" class="form-inline">
+          {% csrf_token %}
+          <div class="form-group mr-2 mb-2">
+            {{ import_form.file }}
+          </div>
+          <button type="submit" class="btn btn-sm btn-info mb-2">
+            <i class="fas fa-upload"></i> {{ t.btn_import_submit|default:'Upload Import File' }}
+          </button>
+        </form>
+      </div>
+    </div>
+    <table id="cycle_target_table" class="table table-striped table-bordered">
+      <thead>
+        <tr>
+          <th>{{ t.col_code|default:'Code' }}</th>
+          <th>{{ t.col_group|default:'Group' }}</th>
+          <th>{{ t.col_subgroup|default:'Subgroup' }}</th>
+          <th>{{ t.col_item|default:'Item' }}</th>
+          <th>{{ t.col_mr|default:'MR' }}</th>
+          <th>{{ t.col_am|default:'AM' }}</th>
+          <th>{{ t.col_rm|default:'RM' }}</th>
+          <th>{{ t.col_period|default:'Period' }}</th>
+          <th>{{ t.col_type|default:'Type' }}</th>
+          <th>{{ t.col_qty|default:'Qty' }}</th>
+          <th>{{ t.col_value|default:'Value' }}</th>
+          <th>{{ t.col_version|default:'Version' }}</th>
+          <th>{{ t.col_action|default:'Action' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for target in cycle_targets %}
+        <tr>
+          <td>{{ target.code }}</td>
+          <td>{{ target.group.name|default:'-' }}</td>
+          <td>{{ target.subgroup.name|default:'-' }}</td>
+          <td>{{ target.item.name|default:'-' }}</td>
+          <td>{{ target.mr.name|default:'-' }}</td>
+          <td>{{ target.am.name|default:'-' }}</td>
+          <td>{{ target.rm.name|default:'-' }}</td>
+          <td>{{ target.month }}/{{ target.year }}</td>
+          <td>{{ target.type|default:'-' }}</td>
+          <td>{{ target.qty }}</td>
+          <td>{{ target.value|default:'-' }}</td>
+          <td>{{ target.version|default:'-' }}</td>
+          <td>
+            <a href="{% url 'bom:cycle_targets:cycle_target_edit' target.pk %}" class="btn btn-sm btn-warning text-dark"><i class="fa fa-edit"></i> {{ t.btn_edit|default:'Edit' }}</a>
+            <form method="post" action="{% url 'bom:cycle_targets:cycle_target_delete' target.pk %}" style="display:inline;" class="delete-form">
+              {% csrf_token %}
+              <button type="button" class="btn btn-sm btn-danger btn-delete" data-name="{{ target.code }}"><i class="fa fa-trash"></i> {{ t.btn_delete|default:'Delete' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="13">{{ t.no_data|default:'No data available.' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+$(document).ready(function() {
+  $('#cycle_target_table').DataTable({
+    paging: true,
+    searching: true,
+    info: true,
+    ordering: true,
+    responsive: true,
+    fixedHeader: true,
+    autoWidth: false,
+    pageLength: 25,
+    order: [[7, 'desc'], [2, 'asc']],
+    lengthMenu: [[10, 25, 50, 100, 250, 500], [10, 25, 50, 100, 250, 500]],
+    columnDefs: [
+      { orderable: false, targets: [12] }
+    ],
+    language: {
+      emptyTable: '{{ t.no_data|default:"No data available." }}',
+      zeroRecords: '{{ t.no_data|default:"No data available." }}'
+    }
+  });
+});
+
+$(document).on('click', '.btn-delete', function(e) {
+  e.preventDefault();
+  const form = $(this).closest('form');
+  const name = $(this).data('name');
+
+  Swal.fire({
+    title: '{{ t.confirm_title|default:"Confirmation" }}',
+    text: '{{ t.confirm_delete|default:"Are you sure you want to delete" }} ' + name + '?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#6c757d',
+    confirmButtonText: '{{ t.confirm_btn_delete|default:"Yes, Delete" }}',
+    cancelButtonText: '{{ t.btn_cancel|default:"Cancel" }}',
+    reverseButtons: true
+  }).then((result) => {
+    if (result.isConfirmed) {
+      form.submit();
+    }
+  });
+});
+</script>
+{% endblock %}

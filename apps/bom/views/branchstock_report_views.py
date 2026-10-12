@@ -20,7 +20,7 @@ from django.contrib.auth.decorators import login_required
 
 from apps.base.models import WarehousePalette
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 from apps.base.models.utils import get_permitted_branches
 from apps.sales.models.product_models import Product
 from apps.supplychain.models.distributions_models import Branch, BranchStock

@@ -408,10 +408,17 @@ $(document).ready(function() {
   const mapPoints = {{ map_points_json|safe }};
   let map = L.map('subdist-map').setView([-0.7893, 113.9213], 5); // Center on Indonesia
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const primaryTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 18,
-    attribution: '&copy; OpenStreetMap contributors'
+    attribution: 'Tiles &copy; Esri'
   }).addTo(map);
+
+  primaryTile.on('tileerror', function() {
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
+    }).addTo(map);
+  });
 
   let markerGroup = L.featureGroup().addTo(map);
 
@@ -471,6 +478,15 @@ $(document).ready(function() {
       map.setView([-0.7893, 113.9213], 5);
     }
   }
+
+  // Initial render of all markers on load
+  renderMapMarkers();
+  setTimeout(function() {
+    map.invalidateSize();
+    if (markerGroup.getLayers().length > 0) {
+      map.fitBounds(markerGroup.getBounds().pad(0.1));
+    }
+  }, 250);
 
   // Add in-map reset control icon below zoom buttons
   const resetControl = L.Control.extend({

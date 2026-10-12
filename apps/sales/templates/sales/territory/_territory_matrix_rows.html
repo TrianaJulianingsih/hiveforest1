@@ -1,0 +1,37 @@
+        <tbody>
+          {% for group in regency_groups %}
+          <tr class="table-secondary font-weight-bold regency-head"
+            data-regency="{{ group.regency.id|default:'none' }}" data-collapsed="0">
+            <td colspan="{{ assignment_options|length|add:1 }}">
+              <button type="button" class="regency-toggle" aria-expanded="true">
+                <i class="fas fa-chevron-down toggle-icon" aria-hidden="true"></i>
+                <span>{% include "sales/territory/_regency_label.html" with regency=group.regency %}</span>
+                <span class="badge badge-light">{{ group.rows|length }}</span>
+              </button>
+            </td>
+          </tr>
+          {% for row in group.rows %}
+          <tr class="customer-row" data-regency="{{  group.regency.id|default:'none'  }}"
+            data-search="{{ row.customer.name }} {{ row.customer.code|default:'' }}">
+            <td class="hv-sticky-col">
+              <span class="customer-name" title="{{ row.customer.name }}">{{ row.customer.name }}</span>
+              <span class="cust-sub">{{ row.customer.code|default:"-" }}</span>
+            </td>
+            {% for option in assignment_options %}
+            <td class="mrcol mrcol-{{  option.id  }}">
+              <i class="matrix-toggle {% if option.id in row.active_option_ids %}fas fa-check-circle on{% else %}far fa-circle off{% endif %}"
+                data-customer-id="{{ row.customer.id }}" data-customer-name="{{ row.customer.name }}"
+                data-assignment-id="{{  option.id  }}"
+                data-assignment-name="{{  option.employee.name|default:option.name  }}"
+                data-active="{% if option.id in row.active_option_ids %}1{% else %}0{% endif %}"
+                style="cursor:pointer;"></i>
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+          {% empty %}
+          <tr>
+            <td colspan="{{ assignment_options|length|add:1 }}" class="text-center text-muted py-4">{{ t.msg_no_customers }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>

@@ -1,9 +1,9 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.humancapital.models.employee_models import EmployeeTitle
 from apps.base.mixins import SystemLogModelMixin
-from apps.base.models.sites import Sites
+from apps.base.models.site_models import Sites
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: Assignment                                          ║
@@ -16,8 +16,8 @@ from apps.base.models.sites import Sites
 # ╚════════════════════════════════════════════════════════════╝      
 class Assignment(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=30, blank=True, null=True, unique=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=40, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
     terminated = models.DateField(null=True, blank=True, verbose_name= "Terminated")
     position = models.ForeignKey('Position', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Position")
@@ -54,8 +54,8 @@ class Assignment(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝          
 class Position(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=15, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     level = models.IntegerField(null=True, blank=True, default=None, verbose_name="Level")
     title = models.ForeignKey(EmployeeTitle, on_delete=models.CASCADE, null=True, blank=True, verbose_name="Title")
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
@@ -82,7 +82,7 @@ class Position(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝     
 class Organization(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     type = models.ForeignKey('OrganizationType', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Type")
     parent = models.ForeignKey('Organization', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Parent")
@@ -116,7 +116,7 @@ class Organization(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝              
 class OrganizationType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=7, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
 
     class Meta:
         verbose_name = "Organization Type"

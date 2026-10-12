@@ -5,7 +5,7 @@ from apps.sales.models.customer_models import Outlet
 from apps.supplychain.models.distributions_models import Distributor
 from django.db.models import Q
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 @login_required
 def outlet_list_view(request):

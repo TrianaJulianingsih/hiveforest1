@@ -1,0 +1,122 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h1 class="card-title mb-0"><b>{% trans "Outlet Customer Mapping" %}</b></h1>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small">{% blocktrans count count=page.paginator.count %}{{ count }} outlet needs a customer.{% plural %}{{ count }} outlets need a customer.{% endblocktrans %}</p>
+    <div class="table-responsive">
+      <form method="get">
+      <table class="table table-striped table-hover">
+        <thead><tr>
+          <th scope="col">{% trans "Outlet" %}<input class="form-control form-control-sm mt-1" type="search" name="outlet" value="{{ filters.outlet }}" placeholder="{% trans 'Search outlet' %}" aria-label="{% trans 'Search outlet' %}"></th>
+          <th scope="col">{% trans "Code" %}<input class="form-control form-control-sm mt-1" type="search" name="code" value="{{ filters.code }}" placeholder="{% trans 'Search code' %}" aria-label="{% trans 'Search code' %}"></th>
+          <th scope="col">{% trans "Branch / Area" %}<select class="form-control form-control-sm mt-1" name="city" aria-label="{% trans 'Filter branch or area' %}"><option value="">{% trans "All branches" %}</option>{% for branch in branch_options %}<option value="{{ branch }}" {% if filters.city == branch %}selected{% endif %}>{{ branch }}</option>{% endfor %}</select></th>
+          <th scope="col">{% trans "Distributor" %}<select class="form-control form-control-sm mt-1" name="distributor" aria-label="{% trans 'Filter distributor' %}"><option value="">{% trans "All distributors" %}</option>{% for distributor_id, distributor_name in distributor_options %}<option value="{{ distributor_id }}" {% if filters.distributor == distributor_id|stringformat:'s' %}selected{% endif %}>{{ distributor_name }}</option>{% endfor %}</select></th>
+          <th scope="col">{% trans "Action" %}<div class="mt-1 text-nowrap"><button class="btn btn-sm btn-primary font-weight-bold" type="submit">{% trans "Search" %}</button><a class="btn btn-sm btn-secondary ml-1" href="{% url 'sales:sellingout_missing_customers' %}">{% trans "Clear" %}</a></div></th>
+        </tr></thead>
+        <tbody>
+          {% for outlet in page %}
+          <tr>
+            <td>{{ outlet.name }}</td>
+            <td>{{ outlet.code1|default:outlet.code }}</td>
+            <td>{{ outlet.branch.shortname|default:"-" }}</td>
+            <td>{{ outlet.distributor|default:"-" }}</td>
+            <td><a class="btn btn-sm btn-primary font-weight-bold js-choose-customer" href="{% url 'sales:sellingout_assign_customer' outlet.id %}">{% trans "Choose customer" %}</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">{% trans "No outlets found." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </form>
+    </div>
+    {% if page.has_other_pages %}
+    <nav aria-label="{% trans 'Outlet pages' %}" class="d-flex align-items-center justify-content-between">
+      <span>{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+      <div>
+        {% if page.has_previous %}<a class="btn btn-sm btn-secondary" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page.previous_page_number }}">{% trans "Previous" %}</a>{% endif %}
+        {% if page.has_next %}<a class="btn btn-sm btn-secondary ml-1" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page.next_page_number }}">{% trans "Next" %}</a>{% endif %}
+      </div>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+<div class="modal fade" id="customer-mapping-modal" tabindex="-1" role="dialog" aria-labelledby="customer-mapping-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="customer-mapping-title">{% trans "Choose a Customer" %}</h2>
+        <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body" id="customer-mapping-body"></div>
+    </div>
+  </div>
+</div>
+<script>
+  {% trans "Loading..." as loading_label %}
+  {% trans "Could not load customer form." as load_error_label %}
+  {% trans "Saving..." as saving_label %}
+  (function () {
+    const modalBody = document.getElementById('customer-mapping-body');
+    const modal = $('#customer-mapping-modal');
+
+    async function loadForm(url, options) {
+      if (!options || options.method !== 'POST') {
+        modalBody.textContent = '{{ loading_label|escapejs }}';
+      }
+      try {
+        const response = await fetch(url, Object.assign({ credentials: 'same-origin' }, options));
+        if (response.headers.get('content-type')?.includes('application/json')) {
+          const result = await response.json();
+          if (result.saved) {
+            window.location.reload();
+            return;
+          }
+        }
+        if (!response.ok && response.status !== 400) throw new Error('Request failed');
+        modalBody.innerHTML = await response.text();
+      } catch (error) {
+        modalBody.textContent = '{{ load_error_label|escapejs }}';
+      }
+    }
+
+    document.querySelectorAll('.js-choose-customer').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        const url = new URL(link.href, window.location.href);
+        url.searchParams.set('modal', '1');
+        modal.modal('show');
+        loadForm(url);
+      });
+    });
+
+    modalBody.addEventListener('submit', function (event) {
+      const form = event.target;
+      event.preventDefault();
+      const data = new FormData(form);
+      if (form.method.toLowerCase() === 'get') {
+        const url = new URL(form.action, window.location.href);
+        url.search = new URLSearchParams(data).toString();
+        loadForm(url);
+      } else {
+        const button = form.querySelector('[type="submit"]');
+        const label = button?.textContent;
+        if (button) {
+          button.disabled = true;
+          button.textContent = '{{ saving_label|escapejs }}';
+        }
+        loadForm(form.action, { method: 'POST', body: data }).finally(function () {
+          if (button && button.isConnected) {
+            button.disabled = false;
+            button.textContent = label;
+          }
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

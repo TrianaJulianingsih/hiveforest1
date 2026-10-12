@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.urls import reverse
 from django.shortcuts import redirect, render
 
-from apps.base.models.items import UoM
+from apps.base.models.item_models import UoM
 from apps.finance.models.products_models import ItemPrice
 from apps.supplychain.models.distributions_models import Distributor, DistributorItem
 from apps.sales.models.sales_models import SalesType

@@ -2,7 +2,8 @@ import uuid
 
 from django.db import models
 
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
+from apps.base.models.utils import EncryptedUploadTo
 
 # Commit result state
 STATE_SUCCESS = "success"
@@ -39,7 +40,7 @@ STAGE_CHOICES = [
 class DataImportStaging(GenericAbstract):
     batch = models.UUIDField(default=uuid.uuid4, db_index=True, verbose_name="Batch")
     dimension = models.CharField(max_length=30, db_index=True, verbose_name="Dimension")
-    file = models.FileField(upload_to="iqvia_import/%Y/%m/", verbose_name="File")
+    file = models.FileField(upload_to=EncryptedUploadTo("iqvia_import/%Y/%m"), verbose_name="File")
     file_name = models.CharField(max_length=255, default="", verbose_name="File Name")
     # Sha256 of raw bytes, blocks the same file twice
     file_hash = models.CharField(max_length=64, default="", verbose_name="File Hash")

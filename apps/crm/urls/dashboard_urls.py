@@ -15,6 +15,10 @@ from apps.crm.views.dashboard_views import (
     hospital_list,
     hospital_profile,
     hospital_profile_dashboard,
+    hospital_sales_dashboard,
+    hospital_sales_export_csv,
+    hospital_sales_export_excel,
+    hospital_sales_product_suggest,
     hospital_suggest,
 )
 
@@ -29,6 +33,22 @@ urlpatterns = [
     path("hospital/export/csv/", hospital_export_csv, name="hospital_export_csv"),
     path("hospital/export/excel/", hospital_export_excel, name="hospital_export_excel"),
     path("hospital/<int:pk>/", hospital_profile, name="hospital_profile"),
+    path("hospital/<int:pk>/sales/", hospital_sales_dashboard, name="hospital_sales_dashboard"),
+    path(
+        "hospital/<int:pk>/sales/suggest/",
+        hospital_sales_product_suggest,
+        name="hospital_sales_product_suggest",
+    ),
+    path(
+        "hospital/<int:pk>/sales/export/csv/",
+        hospital_sales_export_csv,
+        name="hospital_sales_export_csv",
+    ),
+    path(
+        "hospital/<int:pk>/sales/export/excel/",
+        hospital_sales_export_excel,
+        name="hospital_sales_export_excel",
+    ),
     path("analytics/", analytics_dashboard, name="analytics_dashboard"),
     path("export/csv/", export_csv, name="export_csv"),
     path("export/excel/", export_excel, name="export_excel"),

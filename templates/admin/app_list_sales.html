@@ -1,3 +1,4 @@
+{% load i18n %}
 <ul class="list-group striped-list hiveforest">
   <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Products</h6>
@@ -77,7 +78,7 @@
     <button type="button" class="btn btn-primary track-click" data-toggle="modal" data-target="#syncModal"
       data-feature="Open Sync Modal Button" data-description="Clicked Open Sync Modal Button"
       data-metadata='{"modal": "#syncModal"}'>Sync</button>
-    <!-- Sync Modal -->
+    {% comment %} Sync Modal {% endcomment %}
     <div class="modal fade" id="syncModal" tabindex="-1" role="dialog" aria-labelledby="syncModalLabel"
       aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
@@ -92,7 +93,7 @@
           </div>
           <div class="modal-body">
 
-            <!-- TYPE SELECT -->
+            {% comment %} TYPE SELECT {% endcomment %}
             <div class="form-group">
               <label for="type">Task Type</label>
               <select class="form-control" id="type" name="type" required>
@@ -103,7 +104,7 @@
               </select>
             </div>
 
-            <!-- DISTRIBUTOR -->
+            {% comment %} DISTRIBUTOR {% endcomment %}
             <div class="form-group">
               <label for="dist">Distributor</label>
               <select class="form-control" id="dist" name="dist" required>
@@ -114,7 +115,7 @@
               </select>
             </div>
 
-            <!-- START AND END DATE -->
+            {% comment %} START AND END DATE {% endcomment %}
             <div class="form-row">
               <div class="form-group col">
                 <label for="start_date">Start Date</label>
@@ -141,6 +142,25 @@
     <a href="{% url 'admin:sales_sellingout_changelist' %}" class="track-click" data-feature="Selling Out Link"
       data-description="Clicked Selling Out list link"
       data-metadata='{"target": "{% url "admin:sales_sellingout_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Selling Out</a> |
+    {% if perms.sales.change_sellingout %}
+      <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#syncCustomerIdsModal">{% trans "Sync Customer IDs" %}</button>
+      <div class="modal fade" id="syncCustomerIdsModal" tabindex="-1" role="dialog" aria-labelledby="syncCustomerIdsLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+          <form class="modal-content" method="post" action="{% url 'admin:sales_sellingout_sync_customers' %}">
+            {% csrf_token %}
+            <div class="modal-header">
+              <h5 class="modal-title" id="syncCustomerIdsLabel">{% trans "Sync Customer IDs" %}</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">{% trans "Update Selling Out customers from outlet mappings? This runs in the background." %}</div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-dismiss="modal">{% trans "Cancel" %}</button>
+              <button type="submit" class="btn btn-primary">{% trans "Start Sync" %}</button>
+            </div>
+          </form>
+        </div>
+      </div> |
+    {% endif %}
     <a href="{% url 'admin:sales_salestype_changelist' %}" class="track-click" data-feature="Sales Types Link"
       data-description="Clicked Sales Types list link"
       data-metadata='{"target": "{% url "admin:sales_salestype_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Types</a> |
@@ -154,7 +174,7 @@
   <li class="list-group-item hiveforest">
     <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#reconExportModal">Export Recon
       (Excel)</button>
-    <!-- Recon Export Modal -->
+    {% comment %} Recon Export Modal {% endcomment %}
     <div class="modal fade" id="reconExportModal" tabindex="-1" role="dialog" aria-labelledby="reconExportLabel"
       aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
@@ -168,7 +188,7 @@
           </div>
           <div class="modal-body">
 
-            <!-- METRIC -->
+            {% comment %} METRIC {% endcomment %}
             <div class="form-group">
               <label for="recon_metric">Metrik</label>
               <select class="form-control" id="recon_metric" name="metric" required>
@@ -177,7 +197,7 @@
               </select>
             </div>
 
-            <!-- START AND END DATE -->
+            {% comment %} START AND END DATE {% endcomment %}
             <div class="form-row">
               <div class="form-group col">
                 <label for="recon_from">Tanggal Dari</label>
@@ -210,13 +230,6 @@
       data-metadata='{"target": "{% url "admin:sales_satker_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Satker</a>
   </li>
   <li class="list-group-item hiveforest">
-    <h6 class="list-group hiveforest">Reports</h6>
-  </li>
-  <li class="list-group-item hiveforest">
-    <a href="{% url 'sales:sellingout_reports' %}" {% if request.resolver_match.url_name == 'sellingout_reports' %}
-      aria-current="page" {% endif %}>Sellingout Reports</a>
-  </li>
-  <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Target</h6>
   </li>
   <li class="list-group-item hiveforest">
@@ -226,19 +239,6 @@
     <a href="{% url 'admin:sales_cycletarget_changelist' %}" class="track-click" data-feature="Cycle Target Link"
       data-description="Clicked Cycle Target list link"
       data-metadata='{"target": "{% url "admin:sales_cycletarget_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Cycle Target</a> |
-  </li>
-  <li class="list-group-item hiveforest">
-    <h6 class="list-group hiveforest">Territory Management</h6>
-  </li>
-  <li class="list-group-item hiveforest">
-    <a href="{% url 'sales:region_matrix' %}" {% if request.resolver_match.url_name == 'region_matrix' %}
-      aria-current="page" {% endif %}>Region Matrix</a> |
-    <a href="{% url 'sales:area_matrix' %}" {% if request.resolver_match.url_name == 'area_matrix' %} aria-current="page"
-      {% endif %}>Area Matrix</a> |
-    <a href="{% url 'sales:territory_assignment' %}" {% if request.resolver_match.url_name == 'territory_assignment' %}
-      aria-current="page" {% endif %}>Territory Assignment</a> |
-    <a href="{% url 'sales:territory_assignment_summary' %}" {% if request.resolver_match.url_name == 'territory_assignment_summary' %} aria-current="page" {% endif %}>Assignment
-      Summary</a> |
   </li>
   <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Territories (Admin)</h6>

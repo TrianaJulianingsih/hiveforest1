@@ -1,0 +1,12 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest">
+  <div class="card-header"><h1 class="card-title"><b>{% trans "Choose a Customer" %}</b></h1></div>
+  <div class="card-body">
+    {% include "sales/sellingout_customers/_assign_content.html" %}
+    <a class="btn btn-link mt-3 pl-0" href="{% url 'sales:sellingout_missing_customers' %}">{% trans "Back to outlets" %}</a>
+  </div>
+</div>
+{% endblock %}

@@ -2,9 +2,9 @@ import re
 
 from django.db import models
 from apps.sales.models.customer_models import Customer
-from apps.base.models.entities import CompanyOwnership, CompanyOwner
+from apps.base.models.entity_models import CompanyOwnership, CompanyOwner
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 
 # ╔════════════════════════════════════════════════════════════╗
@@ -33,7 +33,7 @@ class Hospital(SystemLogModelMixin, GenericAbstract):
 
     # Additional fields
     code = models.CharField(max_length=100, unique=True, null=True, blank=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=25, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     alias = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Alias")
     formername = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Former Name")
@@ -195,8 +195,8 @@ class HospitalProfessional(SystemLogModelMixin, GenericAbstract):
 
 class Association(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "Association"
@@ -222,8 +222,8 @@ class HospitalType(SystemLogModelMixin, GenericAbstract):
     ]
 
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     type_group = models.CharField(
         max_length=10,
         choices=HOSPITAL_TYPE_GROUP_CHOICES,

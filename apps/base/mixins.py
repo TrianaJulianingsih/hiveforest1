@@ -136,11 +136,9 @@ class SystemLogModelMixin:
         if not self.pk:
             return {}
         data = {}
-        for field in self._meta.fields:
-            if isinstance(field, models.ForeignKey):
-                data[field.name] = getattr(self, field.attname)
-            else:
-                data[field.name] = getattr(self, field.name)
+        for field in self._meta.concrete_fields:
+            if field.attname in self.__dict__:
+                data[field.name] = self.__dict__[field.attname]
         return data
 
     def save(self, *args, **kwargs):
@@ -160,7 +158,7 @@ class SystemLogModelMixin:
         new_data = self._get_instance_dict()
 
         from apps.base.services.system_log_service import SystemLogService, get_changes
-        from apps.base.models.system_log import LogAction
+        from apps.base.models.system_log_models import LogAction
         
         module_name = self._meta.app_label.title()
         feature_name = self._meta.verbose_name.title()
@@ -197,7 +195,7 @@ class SystemLogModelMixin:
         super().delete(*args, **kwargs)
 
         from apps.base.services.system_log_service import SystemLogService
-        from apps.base.models.system_log import LogAction
+        from apps.base.models.system_log_models import LogAction
         
         module_name = self._meta.app_label.title()
         feature_name = self._meta.verbose_name.title()

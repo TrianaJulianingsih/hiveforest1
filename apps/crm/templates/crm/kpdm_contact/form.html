@@ -1,0 +1,295 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <form method="POST" action="{% if mode == 'add' %}{% url 'crm:kpdmcontact-add' %}{% else %}{% url 'crm:kpdmcontact-edit' kpdmcontact.id %}{% endif %}" novalidate>
+            {% csrf_token %}
+            {{ form.media }}
+            <div class="card-header">
+                <h2 class="h4 mb-0">{{ card_title }}</h2>
+            </div>
+            <div class="card-body hiveforest">
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group mb-4">
+                            {{ form.person.label_tag }}
+                            <div class="input-group align-items-start kpdm-person-group">
+                                <div class="flex-grow-1 person-field-wrap">
+                                    {{ form.person }}
+                                </div>
+                                <div class="input-group-append ml-2">
+                                    <button type="button" class="btn btn-success px-3 kpdm-add-person-btn" onclick="openPersonPopup()" title="Add new person">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-primary px-3 kpdm-edit-person-btn ml-1" onclick="openEditPersonPopup()" title="Edit selected person" id="edit-person-btn" style="display: none;">
+                                        <i class="fas fa-pencil-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% for error in form.person.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group mb-4">
+                            {{ form.remark.label_tag }}
+                            {{ form.remark }}
+                            {% for error in form.remark.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if mode == 'edit' %}
+                        <div class="form-group">
+                            {{ form.status.label_tag }}
+                            {{ form.status }}
+                            {% for error in form.status.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        {% if kpdmcontact and kpdmcontact.cby %}
+                        <small class="mb-0"><strong>Created by:</strong> {{ kpdmcontact.cby.first_name }} {{ kpdmcontact.cby.last_name }} at {% if kpdmcontact and kpdmcontact.cat %}{{ kpdmcontact.cat|date:'M d, Y H:i A' }}{% else %}-{% endif %}</small>
+                        {% endif %}
+                        {% if kpdmcontact and kpdmcontact.uby %}
+                        <br>
+                        <small class="mb-0"><strong>Updated by:</strong> {{ kpdmcontact.uby.first_name }} {{ kpdmcontact.uby.last_name }} at {% if kpdmcontact.uat %}{{ kpdmcontact.uat|date:'M d, Y H:i A' }}{% else %}-{% endif %}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex" style="gap:8px;">
+                {% if mode != 'view' %}
+                <button type="submit" name="action" value="save" class="btn btn-success px-2 py-1">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                {% endif %}
+                <a href="{% url 'crm:kpdmcontact-list' %}" class="btn btn-secondary px-2 py-1">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .kpdm-person-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .kpdm-person-group .person-field-wrap {
+        min-width: 0;
+    }
+
+    .kpdm-person-group .form-control,
+    .kpdm-person-group .select2-container {
+        width: 100% !important;
+    }
+
+    .kpdm-add-person-btn {
+        align-items: center;
+        display: inline-flex;
+        height: calc(2.25rem + 2px);
+        justify-content: center;
+        min-width: 46px;
+    }
+
+    .card-body .form-group>label {
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+    }
+
+    .card-footer {
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .kam-picker {
+        border: 1px solid rgba(26, 71, 42, 0.12);
+        border-radius: 16px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+    .kam-picker-search {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        padding: 0.85rem 1rem;
+        color: #173323;
+        background: #fcfdfc;
+    }
+    .kam-picker-search:focus {
+        outline: none;
+        background: #ffffff;
+    }
+    .kam-picker-list {
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 0.35rem;
+        background: #ffffff;
+    }
+    .kam-picker-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0.7rem 0.8rem;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .kam-picker-option:hover {
+        background: #f5f8f5;
+    }
+    .kam-picker-option input {
+        margin: 0;
+        flex: 0 0 auto;
+    }
+    .kam-picker-option-text {
+        color: #173323;
+        line-height: 1.35;
+    }
+    .kam-picker-empty {
+        padding: 1rem;
+        text-align: center;
+        color: #7b897f;
+        font-size: 0.9rem;
+    }
+    .kam-picker-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem 1rem;
+        border-top: 1px solid rgba(26, 71, 42, 0.08);
+        background: #fcfdfc;
+    }
+    .kam-picker-count {
+        font-size: 0.84rem;
+        color: #5f6f65;
+        font-weight: 600;
+    }
+    .kam-picker-clear {
+        border: 0;
+        background: transparent;
+        color: #1a472a;
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 0;
+        cursor: pointer;
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const initSelect2 = function ($element) {
+            $element.select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                allowClear: true,
+                placeholder: 'Search and select'
+            });
+        };
+
+        initSelect2($('#id_person'));
+
+        const toggleEditBtn = function() {
+            var val = $('#id_person').val();
+            if (val) {
+                $('#edit-person-btn').show();
+            } else {
+                $('#edit-person-btn').hide();
+            }
+        };
+
+        $('#id_person').on('change', toggleEditBtn);
+        toggleEditBtn();
+    });
+
+    window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin) {
+            return;
+        }
+
+        if (!event.data || event.data.type !== 'person-created') {
+            return;
+        }
+
+        setPerson(event.data.id, event.data.name);
+    });
+
+    function openPersonPopup() {
+        window.open(
+            "{% url 'crm:person-popup-create' %}",
+            "CreatePerson",
+            "width=800,height=600"
+        );
+    }
+
+    function openEditPersonPopup() {
+        const personSelect = document.getElementById("id_person");
+        if (!personSelect || !personSelect.value) {
+            return;
+        }
+
+        let editUrl = "{% url 'crm:person-popup-edit' pk=0 %}";
+        editUrl = editUrl.replace("0", personSelect.value);
+
+        window.open(
+            editUrl,
+            "EditPerson",
+            "width=800,height=600"
+        );
+    }
+
+    function setPerson(id, name) {
+        const select = document.getElementById("id_person");
+
+        if (!select) {
+            return;
+        }
+
+        const existingOption = Array.from(select.options).find(function (option) {
+            return option.value === String(id);
+        });
+
+        if (existingOption) {
+            existingOption.text = name;
+            existingOption.selected = true;
+        } else {
+            const option = new Option(name, id, true, true);
+            select.add(option);
+        }
+
+        select.value = id;
+        if (window.jQuery && window.jQuery(select).hasClass("select2-hidden-accessible")) {
+            window.jQuery(select).trigger("change");
+            return;
+        }
+
+        select.dispatchEvent(new Event("change"));
+    }
+</script>
+{% endblock %}

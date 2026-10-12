@@ -46,7 +46,7 @@ from apps.supplychain.models.manufacturing_models import (
     StockStatus,
     ManufacturingItem,
 )
-from apps.base.models.items import UoM
+from apps.base.models.item_models import UoM
 from apps.sales.models.customer_models import Customer
 
 @admin.register(OrderHeader)
@@ -67,12 +67,13 @@ class OrderHeaderAdmin(MassActionMixin, BaseModelAdmin):
     )
     list_display_links = ("orderno",)
     search_fields = BaseModelAdmin.search_fields + (
-        "distributor",
         "orderno",
-        "orderdate",
-        "orderdue",
-        "ordertype",
-        "branch",
+        "distributor__name",
+        "distributor__code",
+        "ordertype__name",
+        "ordertype__code",
+        "branch__name",
+        "branch__code",
     )
     fields = (
         "distributor",
@@ -106,13 +107,14 @@ class OrderDetailAdmin(MassActionMixin, BaseModelAdmin):
     )
     list_display_links = ("item",)
     search_fields = BaseModelAdmin.search_fields + (
-        "order",
+        "order__orderno",
         "orderline",
-        "itemgroup",
-        "qty",
-        "uom",
-        "price",
-        "amount",
+        "itemgroup__name",
+        "itemgroup__code",
+        "item__name",
+        "item__code",
+        "uom__name",
+        "uom__code",
     )
 
 
@@ -528,15 +530,30 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         data["uom"] = data["uom"].str.strip()
         data["qty"] = -data["qty"]
         data["location"] = data["location"].str.strip()
+        batch_val = (
+            data["batch"].fillna("").astype(str).str.strip()
+            if "batch" in data.columns
+            else pd.Series([""] * len(data), index=data.index)
+        )
         data["name"] = (
             data["dn_date"].dt.strftime("%Y%m%d")
             + "-"
-            + data["item_number"]
+            + data["item_number"].astype(str).str.strip()
             + "-"
-            + data["transaction_number"]
+            + data["transaction_number"].astype(str).str.strip()
         )
-        data["code"] = data["name"]
-        data["slug"] = data["name"].str.strip().str.lower()
+        dup_seq = data.groupby(["name", batch_val]).cumcount()
+        data["code"] = np.where(
+            batch_val != "",
+            data["name"] + "-" + batch_val,
+            data["name"]
+        )
+        data["code"] = np.where(
+            dup_seq > 0,
+            data["code"] + "-" + dup_seq.astype(str),
+            data["code"]
+        )
+        data["slug"] = data["code"].str.strip().str.lower()
         data["status"] = 1
         data["cby"] = user_by
         data["cat"] = now()
@@ -545,6 +562,7 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         mfgitem_obj = ManufacturingItem.objects.values("id", "code", "product_id")
         mfgitem_df = pd.DataFrame(mfgitem_obj)
         mfgitem_df.rename(columns={"id": "item_id", "code": "item_code"}, inplace=True)
+        mfgitem_df = mfgitem_df.drop_duplicates(subset=["item_code"])
         data = pd.merge(
             data, mfgitem_df, how="left", left_on="item_number", right_on="item_code"
         )
@@ -560,6 +578,7 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
         distbranch_df["shipto"] = distbranch_df["shipto"].str.split("|")
         distbranch_df = distbranch_df.explode("shipto")
         distbranch_df["shipto"] = distbranch_df["shipto"].str.strip()
+        distbranch_df = distbranch_df.drop_duplicates(subset=["shipto"])
         # Merge to data
         data = pd.merge(
             data, distbranch_df, how="left", left_on="shipto_code", right_on="shipto"
@@ -570,13 +589,42 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
             if col not in data.columns:
                 data[col] = None
 
-        # Fetch Existing Codes for Duplicate Checking (Single Query)
-        existing_codes = dict(
-            DODetail.objects.filter(code__in=data["code"].tolist()).values_list(
-                "code", "id"
+        # Drop internal duplicates in the same upload file by transaction_number if present
+        if "transaction_number" in data.columns:
+            data = data.drop_duplicates(subset=["transaction_number"], keep="last")
+
+        # Fetch Existing Records for Duplicate Checking (by transaction_number & code)
+        tn_series = data["transaction_number"].dropna().astype(str).str.strip()
+        tn_list = tn_series[tn_series != ""].tolist()
+        existing_tn_map = {}
+        if tn_list:
+            existing_tn_map = dict(
+                DODetail.objects.filter(transaction_number__in=tn_list).values_list(
+                    "transaction_number", "id"
+                )
             )
-        )
-        data["exists"] = data["code"].isin(set(existing_codes.keys()))
+
+        code_series = data["code"].dropna().astype(str).str.strip()
+        code_list = code_series[code_series != ""].tolist()
+        existing_code_map = {}
+        if code_list:
+            existing_code_map = dict(
+                DODetail.objects.filter(code__in=code_list).values_list(
+                    "code", "id"
+                )
+            )
+
+        def get_existing_id(row):
+            tn = str(row.get("transaction_number") or "").strip()
+            if tn and tn in existing_tn_map:
+                return existing_tn_map[tn]
+            c = str(row.get("code") or "").strip()
+            if c and c in existing_code_map:
+                return existing_code_map[c]
+            return None
+
+        data["existing_id"] = data.apply(get_existing_id, axis=1)
+        data["exists"] = data["existing_id"].notna()
 
         # convert NaN value to None
         data = data.replace({np.nan: None})
@@ -640,6 +688,7 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
             created_obj = DODetail.objects.bulk_create(
                 list_bulk_insert,
                 batch_size=batch_size,
+                ignore_conflicts=True,
             )
 
         # update records
@@ -653,19 +702,21 @@ class DODetailAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
                 "match_code",
                 "podetail_id",
             ]
-            list_bulk_update = [
-                DODetail(
-                    **row,
-                    id=existing_codes.get(row["code"]),
-                    header_id=header_id_map.get(row["dn"], None),
-                    status=1,
-                    uby=user_by,
-                    uat=now(),
+            list_bulk_update = []
+            for row in existing_records[list_updated_column + ["existing_id"]].to_dict(
+                orient="records"
+            ):
+                row_dict = {k: v for k, v in row.items() if k in list_updated_column}
+                list_bulk_update.append(
+                    DODetail(
+                        **row_dict,
+                        id=int(row["existing_id"]),
+                        header_id=header_id_map.get(row.get("dn"), None),
+                        status=1,
+                        uby=user_by,
+                        uat=now(),
+                    )
                 )
-                for row in existing_records[list_updated_column].to_dict(
-                    orient="records"
-                )
-            ]
 
             updated_obj = DODetail.objects.bulk_update(
                 list_bulk_update,

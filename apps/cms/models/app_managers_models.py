@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from modeltranslation.utils import get_language
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 
 
@@ -15,8 +15,8 @@ from apps.base.mixins import SystemLogModelMixin
 # ╚════════════════════════════════════════════════════════════╝
 class ApplicationList(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=12, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=25, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     icon = models.CharField(max_length=50, blank=True, null=True)  # Icon for UI rendering
     order = models.PositiveIntegerField(default=0)  # Ordering menus
 

@@ -30,8 +30,9 @@ class MenuItemAdmin(BaseModelAdmin):
         "initial",
         "shortname",
         "url",
+        "application__name",
         "module__name",
-        "module__application",
+        "module__application__name",
         "module__description",
     )
     fields = (

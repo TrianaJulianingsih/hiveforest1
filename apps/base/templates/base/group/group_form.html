@@ -1,0 +1,227 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block title %}HiveForest | {% if mode == 'add' %}{% trans "Add Group" %}{% else %}{% trans "Edit Group" %}{% endif %}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="group" %}
+<div class="hf-console uf-page">
+<form method="post" action="{% if mode == 'add' %}{% url 'group_create' %}{% else %}{% url 'group_edit' group.pk %}{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ back_url }}">
+    {{  form.media  }}
+
+    <nav class="hf-breadcrumb">
+        <a href="{% url 'group_list' %}" class="uf-crumb-link">{% trans "Groups" %}</a>
+        <i class="fas fa-chevron-right uf-crumb-sep"></i>
+        <span class="current">{% if mode == 'add' %}{% trans "New Group" %}{% else %}{{  group.name  }}{% endif %}</span>
+    </nav>
+
+    <div class="uf-hero">
+        <div class="uf-hero-main">
+            <div class="uf-avatar uf-avatar-new"><i class="fas fa-users"></i></div>
+            <div class="uf-min0">
+                <h2>
+                    {% if mode == 'add' %}{% trans "Add Group" %}{% else %}{{  group.name  }}{% endif %}
+                    {% if group %}<span class="status-badge {% if group.profile.status == 1 %}active{% else %}inactive{% endif %}">{% if group.profile.status == 1 %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</span>{% endif %}
+                </h2>
+                <p class="uf-hero-meta">{% trans "Group identity, members, and the roles delegated to this group." %}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="uf-layout">
+        <div class="uf-card uf-main">
+            <div class="uf-card-head">
+                <h3>{% trans "Group Details" %}</h3>
+                <p>{% trans "Name the group, then choose who belongs to it and which roles it grants." %}</p>
+            </div>
+            <div class="uf-card-body">
+                <section class="uf-section">
+                    <h4 class="uf-section-title"><i class="far fa-id-card"></i> {% trans "Identity" %}</h4>
+                    <div class="uf-grid-2">
+                        <div class="uf-field {% if form.name.errors %}has-error{% endif %}">
+                            <label for="{{ form.name.id_for_label }}">{% trans "Group Name" %} <span class="required">*</span></label>
+                            <div class="uf-input-icon"><i class="fas fa-tag"></i>{{  form.name  }}</div>
+                            {% for error in form.name.errors %}<p class="uf-error">{{  error  }}</p>{% endfor %}
+                        </div>
+                        <div class="uf-field">
+                            <label for="{{ form.department.id_for_label }}">{% trans "Department" %}</label>
+                            <div class="uf-input-icon"><i class="far fa-building"></i>{{  form.department  }}</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="uf-section">
+                    <div class="uf-section-head">
+                        <h4 class="uf-section-title"><i class="fas fa-user-friends"></i> {% trans "Members" %}</h4>
+                        <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="user" data-target="#group-user-picklist" data-url="{% url 'user_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New user" %}</button>
+                    </div>
+                    <div class="uf-picklist" data-picklist="user" id="group-user-picklist">
+                        <div class="uf-picklist-toolbar">
+                            <div class="hf-search-input">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search name, username or email...' %}">
+                            </div>
+                            <div class="hf-status-toggle uf-picklist-filter">
+                                <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                            </div>
+                        </div>
+                        <div class="uf-picklist-head">
+                            <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                            <span>{% trans "User" %}</span>
+                            <span class="uf-col-right">{% trans "Username" %}</span>
+                        </div>
+                        <div class="uf-picklist-body">
+                            {% for row in member_rows %}{% with u=row.obj %}
+                            <label class="uf-picklist-row {% if row.checked %}checked{% endif %}" data-search="{{ u.get_full_name }} {{ u.username }} {{ u.email }}">
+                                <span class="uf-check"><input type="checkbox" name="user" value="{{ u.pk }}" {% if row.checked %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                                <span class="uf-row-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+                                <span class="uf-row-main">
+                                    <span class="uf-row-title">{{ u.get_full_name|default:u.username }}</span>
+                                    <span class="uf-row-sub">{{ u.email|default:"—" }}</span>
+                                </span>
+                                <span class="uf-col-right uf-row-code">{{ u.username }}</span>
+                            </label>
+                            {% endwith %}{% empty %}
+                            <div class="uf-empty compact">{% trans "No active users." %}</div>
+                            {% endfor %}
+                            <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No matches." %}</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="uf-section">
+                    <div class="uf-section-head">
+                        <h4 class="uf-section-title"><i class="fas fa-user-shield"></i> {% trans "Linked Roles" %}</h4>
+                        <button type="button" class="hf-btn-secondary uf-new-btn" data-quick-create="role" data-target="#group-role-picklist" data-url="{% url 'role_quick_create' %}"><i class="fas fa-plus"></i> {% trans "New role" %}</button>
+                    </div>
+                    <div class="uf-picklist" data-picklist="role" id="group-role-picklist">
+                        <div class="uf-picklist-toolbar">
+                            <div class="hf-search-input">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search role name or code...' %}">
+                            </div>
+                            <div class="hf-status-toggle uf-picklist-filter">
+                                <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                                <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                            </div>
+                        </div>
+                        <div class="uf-picklist-head">
+                            <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                            <span>{% trans "Role" %}</span>
+                            <span class="uf-col-right">{% trans "Users" %}</span>
+                        </div>
+                        <div class="uf-picklist-body">
+                            {% for row in role_rows %}{% with r=row.obj %}
+                            <label class="uf-picklist-row {% if row.checked %}checked{% endif %}" data-search="{{ r.name }} {{ r.code }}">
+                                <span class="uf-check"><input type="checkbox" name="role" value="{{ r.pk }}" {% if row.checked %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                                <span class="uf-row-avatar square">{{ r.initial|default:r.name|slice:":2"|upper }}</span>
+                                <span class="uf-row-main">
+                                    <span class="uf-row-title">{{ r.name }}</span>
+                                    <span class="uf-row-sub">{{ r.code|default:"—" }}</span>
+                                </span>
+                                <span class="uf-col-right uf-row-code"><i class="fas fa-users"></i> {{ r.user_total }}</span>
+                            </label>
+                            {% endwith %}{% empty %}
+                            <div class="uf-empty compact">{% trans "No active roles." %}</div>
+                            {% endfor %}
+                            <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No matches." %}</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="uf-section">
+                    <div class="uf-status-row">
+                        <div>
+                            <h4>{% trans "Group Status" %}: <span id="group-status-label">{% if group and group.profile.status != 1 %}{% trans "Inactive" %}{% else %}{% trans "Active" %}{% endif %}</span></h4>
+                            <p>{% trans "Inactive groups are hidden from role/user assignment pickers going forward." %}</p>
+                        </div>
+                        <button type="button" id="group-status-switch" role="switch" aria-label="{% trans 'Group active' %}" class="hf-toggle-switch {% if not group or group.profile.status == 1 %}on{% endif %}">
+                            <span class="hf-toggle-knob"></span>
+                        </button>
+                        <div hidden>{{  form.status  }}</div>
+                    </div>
+                </section>
+            </div>
+            <div class="uf-card-foot">
+                <div class="uf-foot-actions">
+                    <a href="{{ back_url }}" class="uf-link-btn">{% trans "Cancel" %}</a>
+                    <button type="submit" class="hf-btn-primary"><i class="fas fa-check"></i> {% trans "Save group" %}</button>
+                </div>
+            </div>
+        </div>
+
+        <aside class="uf-aside">
+            <div class="uf-card uf-preview">
+                <div class="uf-preview-head">
+                    <div class="uf-preview-title">
+                        <span class="uf-preview-icon"><i class="fas fa-clipboard-list"></i></span>
+                        <h3>{% trans "Summary" %}</h3>
+                    </div>
+                </div>
+                <p class="uf-preview-sub">{% trans "Updates as you fill in the form." %}</p>
+                <dl class="uf-summary">
+                    <div><dt><i class="fas fa-tag"></i> {% trans "Name" %}</dt><dd id="gs-name" class="uf-truncate">—</dd></div>
+                    <div><dt><i class="far fa-building"></i> {% trans "Department" %}</dt><dd id="gs-dept" class="uf-truncate">—</dd></div>
+                    <div><dt><i class="far fa-user"></i> {% trans "Members" %}</dt><dd><span class="uf-chip" id="gs-members">0</span></dd></div>
+                    <div><dt><i class="fas fa-user-shield"></i> {% trans "Roles" %}</dt><dd><span class="uf-chip" id="gs-roles">0</span></dd></div>
+                    <div><dt><i class="far fa-check-circle"></i> {% trans "Status" %}</dt><dd class="status-pill"><span class="status-dot active" id="gs-status-dot"></span><span id="gs-status">{% trans "Active" %}</span></dd></div>
+                </dl>
+            </div>
+        </aside>
+    </div>
+</form>
+</div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/picklist.js' %}"></script>
+<script src="{% static_v 'custom/js/quick_create.js' %}"></script>
+<script>
+$(document).ready(function () {
+    var statusSwitch = document.getElementById('group-status-switch');
+    var statusSelect = document.getElementById('id_status');
+    var statusLabel = document.getElementById('group-status-label');
+    var ACTIVE = '{% trans "Active" %}', INACTIVE = '{% trans "Inactive" %}';
+
+    function refreshSummary() {
+        $('#gs-name').text($('#id_name').val() || '—');
+        $('#gs-dept').text($('#id_department').val() || '—');
+        var members = $('input[name="user"]:checked').length;
+        var roles = $('input[name="role"]:checked').length;
+        $('#gs-members').text(members).toggleClass('on', members > 0);
+        $('#gs-roles').text(roles).toggleClass('on', roles > 0);
+        var on = statusSwitch.classList.contains('on');
+        $('#gs-status').text(on ? ACTIVE : INACTIVE);
+        $('#gs-status-dot').toggleClass('active', on).toggleClass('inactive', !on);
+        statusSwitch.setAttribute('aria-checked', on);
+    }
+
+    if (statusSwitch && statusSelect) {
+        statusSwitch.addEventListener('click', function () {
+            var turningOn = !statusSwitch.classList.contains('on');
+            statusSwitch.classList.toggle('on', turningOn);
+            statusSelect.value = turningOn ? '1' : '0';
+            statusLabel.textContent = turningOn ? ACTIVE : INACTIVE;
+            refreshSummary();
+        });
+    }
+    // Checklist behaviour lives in picklist.js; just keep the summary in sync.
+    $(document).on('picklist:change', '.uf-picklist', refreshSummary);
+
+    $(document).on('input change', '#id_name, #id_department', refreshSummary);
+    refreshSummary();
+});
+</script>
+{% endblock %}

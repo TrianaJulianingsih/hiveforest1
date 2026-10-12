@@ -7,7 +7,7 @@ from django.http import Http404
 @login_required
 def dashboard_views(request):
     from apps.base.services.system_log_service import SystemLogService
-    from apps.base.models.system_log import LogAction
+    from apps.base.models.system_log_models import LogAction
 
     menu_code = request.GET.get("menu")
     iframe_url = None

@@ -11,6 +11,8 @@ _original_bleach_clean = bleach.clean
 
 
 def patched_bleach_clean(text, tags=None, attributes=None, styles=None, **kwargs):
+    if text is None:
+        return text
     kwargs.pop("styles", None)
 
     if tags is None:

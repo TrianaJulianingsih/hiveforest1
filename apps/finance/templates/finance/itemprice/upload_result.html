@@ -1,0 +1,132 @@
+{% extends 'main.html' %}
+{% load i18n static %}
+
+{% block content %}
+{{ block.super }}
+
+<div class="card card-success card-outline hiveforest">
+  <div class="card-header">
+    <h1 class="card-title"><b>Upload Complete</b></h1>
+    <div class="card-tools">
+      <a href="{% url 'finance:itemprice_upload' %}" class="btn btn-sm btn-success">
+        <i class="fas fa-file-upload"></i> Upload Another
+      </a>
+      <a href="{% url 'finance:itemprice_list' %}" class="btn btn-sm btn-secondary ml-1">
+        <i class="fas fa-list"></i> All Item Prices
+      </a>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="mb-3">
+      <div class="font-weight-bold">{{ hasil.nama_berkas }}</div>
+      <div class="text-muted small">Distributor: {{ hasil.distributor }}</div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-success mb-0"><b>{{ hasil.total_baru }}</b></div>
+          <div class="text-muted small">Created</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-primary mb-0"><b>{{ hasil.total_diperbarui }}</b></div>
+          <div class="text-muted small">Updated</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-danger mb-0"><b>{{ hasil.total_diganti }}</b></div>
+          <div class="text-muted small">Replaced</div>
+        </div>
+      </div>
+      <div class="col mb-2 mb-md-0">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 mb-0"><b>{{ hasil.total_sudah_sama }}</b></div>
+          <div class="text-muted small">Unchanged</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="border rounded px-3 py-2 h-100">
+          <div class="h4 text-warning mb-0"><b>{{ hasil.total_dilewati }}</b></div>
+          <div class="text-muted small">Skipped</div>
+        </div>
+      </div>
+    </div>
+
+    {% if ada_sisa %}
+    <div class="alert alert-light border py-2">
+      Showing the first <b>{{ ditampilkan }}</b> of {{ hasil.id_tersimpan_total }} rows.
+      See all of them in <a href="{% url 'finance:itemprice_list' %}">Item Prices</a>.
+    </div>
+    {% endif %}
+
+    {% if hasil.total_disimpan %}
+    <h5 class="mb-2"><b>Imported prices</b></h5>
+    <div class="table-responsive">
+      <table id="itemprice_upload_result_table" class="table table-sm table-striped table-bordered">
+        <thead>
+          <tr>
+            <th>Effective</th>
+            <th>Item Code</th>
+            <th>Product</th>
+            <th>Sales Type</th>
+            <th class="text-right">HNA</th>
+            <th class="text-right">HJP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in prices %}
+          <tr>
+            <td data-order="{{ p.effective|date:'Y-m-d' }}">{{ p.effective|date:'d M Y' }}</td>
+            <td>{{ p.distitem.code|default:'Pending code' }}</td>
+            <td>{{ p.distitem.product.name|default:p.name }}</td>
+            <td>{{ p.salestype|default:'-' }}</td>
+            <td class="text-right">
+              {% if p.hna is not None %}{{ p.hna|floatformat:"2g" }}{% else %}-{% endif %}
+            </td>
+            <td class="text-right">
+              {% if p.hjp is not None %}{{ p.hjp|floatformat:"2g" }}{% else %}-{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-light border mb-0">
+      No prices were created or updated.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+{% if hasil.total_disimpan %}
+<script>
+$(document).ready(function() {
+  $('#itemprice_upload_result_table').DataTable({
+    "paging": true,
+    "searching": true,
+    "info": true,
+    "ordering": true,
+    "responsive": true,
+    "fixedHeader": true,
+    "autoWidth": false,
+    "pageLength": 25,
+    "order": [[0, "desc"]],
+    "lengthMenu": [[10, 25, 50, 100, 250, 500], [10, 25, 50, 100, 250, 500]],
+    "language": {
+      "lengthMenu": "Show _MENU_ entries",
+      "emptyTable": "No imported prices.",
+      "zeroRecords": "No matching prices."
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

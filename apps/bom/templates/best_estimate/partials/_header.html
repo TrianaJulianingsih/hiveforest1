@@ -1,0 +1,55 @@
+<div class="be-info-card">
+  <div class="be-page-headline">
+    <div>
+      <p class="be-company-name" id="be-company-name">{{ header_context.company_name|default:'PT Otsuka Indonesia' }}</p>
+      <h1 class="be-page-title" id="be-page-title">BEST ESTIMATE ({{ header_context.period_label|default:'-' }})</h1>
+    </div>
+  </div>
+  <div class="be-info-grid">
+    <div class="be-info-item">
+      <span class="be-info-label">AM Name</span>
+      <span class="be-info-value" id="be-am-name">{{ header_context.am_name|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">Branch</span>
+      <span class="be-info-value" id="be-branch-name">{{ header_context.branch_name|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">AM Area</span>
+      <span class="be-info-value" id="be-am-area">{{ header_context.am_area|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">RM Name</span>
+      <span id="be-rm-name" class="be-info-value">{{ header_context.rm_name|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">Region</span>
+      <span class="be-info-value" id="be-region-name">{{ header_context.region_name|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">RM Area</span>
+      <span class="be-info-value" id="be-rm-area">{{ header_context.rm_area|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">Periode</span>
+      <span class="be-info-value" id="be-period-label">{{ header_context.period_label|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">Code</span>
+      <span class="be-info-value" id="be-employee-code">{{ header_context.employee_code|default:'-' }}</span>
+    </div>
+    <div class="be-info-item">
+      <span class="be-info-label">{{ t.col_status }}</span>
+      <span class="be-info-value">
+        <span id="be-status-label" class="badge 
+          {% if header_context and header_context.status == 'draft' %}badge-secondary
+          {% elif header_context and header_context.status == 'review' %}badge-warning
+          {% elif header_context and header_context.status == 'selesai' %}badge-success
+          {% else %}badge-secondary
+          {% endif %} p-2">
+          {{ header_context.status_label|default:'-' }}
+        </span>
+      </span>
+    </div>
+  </div>
+</div>

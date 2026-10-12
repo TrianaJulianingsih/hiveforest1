@@ -1,7 +1,7 @@
 from django.test import TestCase, override_settings
 from apps.analytics.models.iqvia_models import IQV_Company, IQV_Product
 from apps.analytics.models.sellingout_models import SellingOutCY
-from apps.base.models.system_log import SystemLog, LogAction
+from apps.base.models.system_log_models import SystemLog, LogAction
 from django.utils import timezone
 
 @override_settings(SYSTEM_LOG_SYNC=True)

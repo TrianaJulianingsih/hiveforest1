@@ -1,4 +1,4 @@
-{% comment %} {% load custom_filters %}
+{% comment %} {% load custom_filters_tags %}
 {% for menu in menus %}
     {% menu_open_children menu as child_open %}
     {% menu_active_or_child menu as child_active %}
@@ -21,7 +21,7 @@
     </li>
 {% endfor %} {% endcomment %}
 
-{% load custom_filters %}
+{% load custom_filters_tags %}
 {% for menu in menus %}
     {% menu_open_children menu as child_open %}
     {% menu_active_or_child menu as child_active %}

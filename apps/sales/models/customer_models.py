@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from django.utils.text import slugify
 
@@ -29,7 +29,7 @@ class Customer(SystemLogModelMixin, GenericAbstract):
         verbose_name="Code",
     )
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
         max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
@@ -166,10 +166,10 @@ class Customer(SystemLogModelMixin, GenericAbstract):
 class CustomerType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
 
     class Meta:
@@ -193,10 +193,10 @@ class CustomerType(SystemLogModelMixin, GenericAbstract):
 class CustomerGroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=25, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=20, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=20, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     ctype = models.CharField(max_length=25, null=False, default="", verbose_name="Type")
 
@@ -321,10 +321,10 @@ class OutletGroup(SystemLogModelMixin, GenericAbstract):
         max_length=20, null=False, default="", verbose_name="Dist. Code"
     )
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     distributor = models.ForeignKey(
         "supplychain.Distributor",

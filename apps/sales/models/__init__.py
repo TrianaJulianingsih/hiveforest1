@@ -1,4 +1,5 @@
 from .product_models import Product, ProductPackage, ProductCategory, ProductSubgroup, ProductGroup
+from .sales_rollup_models import SalesMonthlyRollup
 from .customer_models import Customer, CustomerType, CustomerGroup, Outlet, OutletGroup, Satker
 from .sales_models import (
     RepOffice,
@@ -25,7 +26,7 @@ from .territory_models import (
     SalesTerritory,
     TerritoryAssignment,
     TerritoryAssignmentHistory,
-    KAMArea,
+    ProductAssignment, KAMArea,
 )
 
 __all__ = [
@@ -34,6 +35,7 @@ __all__ = [
     "ProductCategory",
     "ProductSubgroup",
     "ProductGroup",
+    "SalesMonthlyRollup",
     "Customer",
     "CustomerType",
     "CustomerGroup",
@@ -63,3 +65,4 @@ __all__ = [
     "TerritoryAssignment",
     "KAMArea",
 ]
+

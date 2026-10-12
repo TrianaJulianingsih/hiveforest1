@@ -1,0 +1,380 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<style>
+    .kam-picker {
+        border: 1px solid rgba(26, 71, 42, 0.12);
+        border-radius: 16px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+    .kam-picker-search {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+        padding: 0.85rem 1rem;
+        color: #173323;
+        background: #fcfdfc;
+    }
+    .kam-picker-search:focus {
+        outline: none;
+        background: #ffffff;
+    }
+    .kam-picker-list {
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 0.35rem;
+        background: #ffffff;
+    }
+    .kam-picker-option {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0.7rem 0.8rem;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .kam-picker-option:hover {
+        background: #f5f8f5;
+    }
+    .kam-picker-option input {
+        flex: 0 0 auto;
+    }
+    .kam-picker-option-text {
+        color: #173323;
+        line-height: 1.35;
+    }
+    .kam-picker-empty {
+        padding: 1rem;
+        text-align: center;
+        color: #7b897f;
+        font-size: 0.9rem;
+    }
+    .kam-picker-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem 1rem;
+        border-top: 1px solid rgba(26, 71, 42, 0.08);
+        background: #fcfdfc;
+    }
+    .kam-picker-count {
+        font-size: 0.84rem;
+        color: #5f6f65;
+        font-weight: 600;
+    }
+    .kam-picker-clear {
+        border: 0;
+        background: transparent;
+        color: #1a472a;
+        font-size: 0.84rem;
+        font-weight: 700;
+        padding: 0;
+        cursor: pointer;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <form method="POST" action="{% if mode == 'add' %}{% url 'crm:kpdmprogram-add' %}{% else %}{% url 'crm:kpdmprogram-edit' kpdmprogram.id %}{% endif %}" novalidate>
+            {% csrf_token %}
+            {{ form.media }}
+            <div class="card-header">
+                <h2>{{ card_title }}</h2>
+            </div>
+            <div class="card-body hiveforest">
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {% if mode == 'add' %}
+                            <label for="id_code">Code</label>
+                            <input type="text" id="id_code" class="form-control" value="Auto-generated when saved" readonly>
+                            {% else %}
+                            {{ form.code.label_tag }}
+                            {{ form.code }}
+                            {% for error in form.code.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.name.label_tag }}
+                            {{ form.name }}
+                            {% for error in form.name.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.department.label_tag }}
+                            {{ form.department }}
+                            {% for error in form.department.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.group.label_tag }}
+                            {{ form.group }}
+                            {% for error in form.group.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.sub_group.label_tag }}
+                            {{ form.sub_group }}
+                            {% for error in form.sub_group.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.products.label_tag }}
+                            <div class="d-none">
+                                {{ form.products }}
+                            </div>
+                            <div class="kam-picker mt-1">
+                                <input type="search" id="products-search" class="kam-picker-search" placeholder="Cari nama produk..." aria-label="Cari produk">
+                                <div id="products-select" class="kam-picker-list" role="group"></div>
+                                <div class="kam-picker-meta">
+                                    <span class="kam-picker-count" id="products-count">0 terpilih</span>
+                                    <button type="button" class="kam-picker-clear" id="products-clear">Bersihkan</button>
+                                </div>
+                            </div>
+                            {% for error in form.products.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.remark.label_tag }}
+                            {{ form.remark }}
+                            {% for error in form.remark.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% if mode == 'edit' %}
+                <div class="row">
+                    <div class="col-md-12">
+                        {% if kpdmprogram and kpdmprogram.cby %}
+                        <small class="mb-0"><strong>Created by:</strong> {{ kpdmprogram.cby.first_name }} {{ kpdmprogram.cby.last_name }} at {% if kpdmprogram.cat %}{{ kpdmprogram.cat|date:'M d, Y H:i A' }}{% else %}-{% endif %}</small>
+                        {% endif %}
+                        {% if kpdmprogram and kpdmprogram.uby %}
+                        <br>
+                        <small class="mb-0"><strong>Updated by:</strong> {{ kpdmprogram.uby.first_name }} {{ kpdmprogram.uby.last_name }} at {% if kpdmprogram.uat %}{{ kpdmprogram.uat|date:'M d, Y H:i A' }}{% else %}-{% endif %}</small>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer d-flex" style="gap:8px;">
+                {% if mode != 'view' %}
+                <button type="submit" name="action" value="save" class="btn btn-success px-2 py-1">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                {% endif %}
+                <a href="{% url 'crm:kpdmprogram-list' %}" class="btn btn-secondary px-2 py-1">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block datatable_js %}
+{{ block.super }}
+<script>
+    function confirmDelete() {
+        Swal.fire({
+            title: `Are you sure you want to delete this record?`,
+            text: "You will need superuser role to restore it",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#aaa',
+            confirmButtonText: `Yes, Delete it!`
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('delete-form').submit();
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        var cascadeUrl = "{% url 'crm:kpdmprogram-ajax-cascade' %}";
+
+        // Store initial values to prevent resetting on page load in edit mode
+        var initialGroup = $('#id_group').val();
+        var initialSubgroup = $('#id_sub_group').val();
+
+        function updateProductsCount() {
+            var checkedCount = $('#products-select input[type="checkbox"]:checked').length;
+            $('#products-count').text(checkedCount + ' terpilih');
+        }
+
+        function syncToRealSelect() {
+            // Clear all selected in real select
+            $('#id_products option').prop('selected', false);
+            // Select checked values
+            $('#products-select input[type="checkbox"]:checked').each(function() {
+                var val = $(this).val();
+                var $opt = $('#id_products option[value="' + val + '"]');
+                if ($opt.length === 0) {
+                    $('#id_products').append('<option value="' + val + '">' + val + '</option>');
+                }
+                $('#id_products option[value="' + val + '"]').prop('selected', true);
+            });
+        }
+
+        function loadGroups(selectedGroupId) {
+            $.ajax({
+                url: cascadeUrl,
+                data: { action: 'get_groups' },
+                success: function(data) {
+                    var options = '<option value="">Select Group</option>';
+                    data.results.forEach(function(item) {
+                        var selected = item.id == selectedGroupId ? ' selected' : '';
+                        options += '<option value="' + item.id + '"' + selected + '>' + item.name + '</option>';
+                    });
+                    $('#id_group').html(options);
+                    if (selectedGroupId) {
+                        loadSubgroups(selectedGroupId, initialSubgroup);
+                    } else {
+                        $('#id_group').trigger('change');
+                    }
+                }
+            });
+        }
+
+        function loadSubgroups(groupId, selectedSubgroupId) {
+            if (!groupId) {
+                $('#id_sub_group').html('<option value="">Select Subgroup</option>').trigger('change');
+                return;
+            }
+            $.ajax({
+                url: cascadeUrl,
+                data: { action: 'get_subgroups', group_id: groupId },
+                success: function(data) {
+                    var options = '<option value="">Select Subgroup</option>';
+                    data.results.forEach(function(item) {
+                        var selected = item.id == selectedSubgroupId ? ' selected' : '';
+                        options += '<option value="' + item.id + '"' + selected + '>' + item.name + '</option>';
+                    });
+                    $('#id_sub_group').html(options);
+                    var initialSelectedProducts = $('#id_products').val() || [];
+                    if (selectedSubgroupId) {
+                        loadProducts(selectedSubgroupId, initialSelectedProducts);
+                    } else {
+                        loadProducts(null, initialSelectedProducts);
+                    }
+                }
+            });
+        }
+
+        function loadProducts(subgroupId, selectedProductIds) {
+            var groupId = $('#id_group').val();
+            if (!subgroupId && !groupId) {
+                $('#products-select').html('<div class="kam-picker-empty">Pilih group/subgroup terlebih dahulu.</div>');
+                updateProductsCount();
+                syncToRealSelect();
+                return;
+            }
+            var params = { action: 'get_products' };
+            if (subgroupId) {
+                params.subgroup_id = subgroupId;
+            } else if (groupId) {
+                params.group_id = groupId;
+            }
+            $.ajax({
+                url: cascadeUrl,
+                data: params,
+                success: function(data) {
+                    var options = '';
+                    if (data.results && data.results.length > 0) {
+                        var checkAll = (!selectedProductIds || selectedProductIds.length === 0);
+                        data.results.forEach(function(item) {
+                            var isChecked = checkAll || (selectedProductIds && selectedProductIds.indexOf(item.id.toString()) !== -1);
+                            var checked = isChecked ? ' checked' : '';
+                            options += '<label class="kam-picker-option" style="font-weight:normal;">' +
+                                '<input type="checkbox" class="product-checkbox mr-2" value="' + item.id + '"' + checked + '>' +
+                                '<span class="kam-picker-option-text">' + item.name + '</span>' +
+                                '</label>';
+                        });
+                    } else {
+                        options = '<div class="kam-picker-empty">Tidak ada produk dalam group/subgroup ini.</div>';
+                    }
+                    $('#products-select').html(options);
+                    updateProductsCount();
+                    syncToRealSelect();
+                }
+            });
+        }
+
+        // Bind change events
+        $('#id_group').change(function() {
+            var groupId = $(this).val();
+            // Clear selected products when group changes
+            $('#id_products option').prop('selected', false);
+            $('#products-select input[type="checkbox"]').prop('checked', false);
+            updateProductsCount();
+            loadSubgroups(groupId, null);
+        });
+
+        $('#id_sub_group').change(function() {
+            var subgroupId = $(this).val();
+            loadProducts(subgroupId, null);
+        });
+
+        // Handle checkbox change in custom picker
+        $(document).on('change', '.product-checkbox', function() {
+            updateProductsCount();
+            syncToRealSelect();
+        });
+
+        // Search/Filter products
+        $('#products-search').on('input', function() {
+            var query = $(this).val().toLowerCase();
+            var visibleCount = 0;
+            $('#products-select .kam-picker-option').each(function() {
+                var label = $(this).find('.kam-picker-option-text').text().toLowerCase();
+                var matches = !query || label.indexOf(query) !== -1;
+                $(this).toggle(matches);
+                if (matches) visibleCount++;
+            });
+            $('#products-select .kam-picker-empty-search').remove();
+            if (visibleCount === 0 && $('#products-select .product-checkbox').length > 0) {
+                $('#products-select').append('<div class="kam-picker-empty-search text-center p-2 text-muted">Tidak ada hasil yang cocok.</div>');
+            }
+        });
+
+        // Clear button
+        $('#products-clear').on('click', function() {
+            $('#products-select input[type="checkbox"]:checked').prop('checked', false);
+            updateProductsCount();
+            syncToRealSelect();
+        });
+
+        // Run initial load cascading
+        loadGroups(initialGroup);
+    });
+</script>
+{% endblock %}

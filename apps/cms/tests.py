@@ -2,7 +2,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from apps.cms.models.menu_system_models import MenuItem
-from apps.base.models.system_log import SystemLog, LogAction
+from apps.base.models.system_log_models import SystemLog, LogAction
 
 User = get_user_model()
 
@@ -55,3 +55,36 @@ class CMSViewTests(TestCase):
         log = logs.first()
         self.assertEqual(log.feature, "Dashboard: Test Dashboard Menu")
         self.assertEqual(log.status, "SUCCESS")
+
+
+from importlib import import_module
+from django.apps import apps as django_apps
+from apps.cms.models import ApplicationList, ModuleList
+
+
+class UserAccessDirectLinkMigrationTests(TestCase):
+    """cms/0031: "User Access" becomes one sidebar link; reversing restores the dropdown."""
+
+    def setUp(self):
+        super().setUp()
+        self.migration = import_module("apps.cms.migrations.0031_user_access_direct_link")
+        app = ApplicationList.objects.create(name="Base", shortname="Base", code="BA")
+        self.module = ModuleList.objects.create(application=app, name="User Access", shortname="User Access",
+                                                initial="UAC", code="BA-UAC", icon="fas fa-user-shield", status=1)
+        self.menu = MenuItem.objects.create(application=app, module=self.module, name="Roles", shortname="Roles",
+                                            initial="ROLES", code="BA-UAC-ROLES", url="/base/roles/", status=1)
+
+    def test_forward_makes_single_link_and_keeps_rows(self):
+        self.migration.to_direct_link(django_apps, None)
+        self.menu.refresh_from_db(); self.module.refresh_from_db()
+        self.assertIsNone(self.menu.module_id)
+        self.assertEqual((self.menu.name, self.menu.url, self.menu.status), ("User Access", "/base/users/", 1))
+        self.assertEqual(self.module.status, 0)
+
+    def test_reverse_restores_dropdown(self):
+        self.migration.to_direct_link(django_apps, None)
+        self.migration.to_dropdown(django_apps, None)
+        self.menu.refresh_from_db(); self.module.refresh_from_db()
+        self.assertEqual(self.menu.module_id, self.module.pk)
+        self.assertEqual((self.menu.name, self.menu.url), ("Roles", "/base/roles/"))
+        self.assertEqual(self.module.status, 1)

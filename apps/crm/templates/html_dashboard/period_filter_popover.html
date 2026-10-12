@@ -1,0 +1,45 @@
+{% load static custom_filters_tags translation_tags %}
+
+<div class="relative shrink-0" data-filter-popover-root>
+  <button type="button" data-filter-popover-btn="filter-popover-{{  key  }}" class="{{  btn_class|default:'flex items-center gap-1.5 h-8 pl-3 pr-2.5 rounded-md border border-[#dee1e6] text-sm bg-white hover:bg-gray-50 max-w-[180px]'  }}">
+    {% if icon_static %}
+    <span class="w-7 h-7 shrink-0 rounded-lg bg-white group-hover:bg-gray-50 flex items-center justify-center text-[#6f7787]">
+      <img src="{% static icon_static %}" alt="" class="w-3.5 h-3.5">
+    </span>
+    {% endif %}
+    {% if not hide_btn_label %}
+    <span class="text-[#6F7787] shrink-0">{{  label  }}</span>
+    {% endif %}
+    <span class="font-medium text-[#323743] truncate" title="{{  current_label  }}">{{  current_label  }}</span>
+    <svg class="{{  chevron_class|default:'w-3.5 h-3.5 text-[#9095a1] shrink-0'  }}" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <div id="filter-popover-{{  key  }}" data-filter-popover class="hidden absolute left-0 top-full mt-2 w-max min-w-[220px] {% if options|length > 8 %}max-w-[min(480px,92vw)]{% else %}max-w-[min(320px,90vw)]{% endif %} bg-white border border-[#E1E4EA] rounded-[10px] dropdown-shadow z-30 overflow-hidden p-4 text-left">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-bold text-[#171a1f]">{{  label  }}</span>
+      {% if reset_url %}
+      <a href="{{  reset_url  }}" class="text-xs font-medium text-[#636AE8] hover:underline">{% if reset_label %}{{  reset_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_reset' 'Reset' %}{% endif %}</a>
+      {% endif %}
+    </div>
+    {% if searchable %}
+    <input type="text" data-filter-search data-list="filter-options-{{  key  }}" class="w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{% trans 'hospital_sales_dashboard' 'filter_search_placeholder' 'Search' %}">
+    {% endif %}
+    <div id="filter-options-{{  key  }}" data-max-list-height="300" class="max-h-[300px] overflow-y-auto {% if options|length > 8 %}columns-2 gap-x-4 [column-rule:1px_solid_#E1E4EA]{% else %}space-y-1{% endif %}">
+      {% for value, text in options %}
+      <label data-filter-option class="font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer {% if options|length > 8 %}break-inside-avoid{% endif %}">
+        <span class="text-sm text-[#323743] whitespace-nowrap mr-3">{{  text  }}</span>
+        {% if multi %}
+        <input type="checkbox" name="{{  field  }}" value="{{  value  }}" {% if value|stringformat:"s" in current %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+        {% else %}
+        <input type="radio" name="{{  field  }}" value="{{  value  }}" {% if value|stringformat:"s" == current|stringformat:"s" %}checked{% endif %} class="w-4 h-4 accent-[#636AE8]">
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    {% if multi %}
+    <button type="button" data-filter-select-all="filter-options-{{  key  }}" class="mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline">{% if select_all_label %}{{  select_all_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_select_all' 'Select All' %}{% endif %}</button>
+    {% endif %}
+    <button type="submit" class="mt-3 w-full h-9 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{% if confirm_label %}{{  confirm_label  }}{% else %}{% trans 'hospital_sales_dashboard' 'btn_confirm' 'Confirm' %}{% endif %}</button>
+  </div>
+</div>

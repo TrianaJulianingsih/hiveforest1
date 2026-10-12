@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Market Product Created</title>
+</head>
+<body>
+    <script>
+        if (window.opener && !window.opener.closed) {
+            // Get product name and company name if present
+            var productName = "{{ market_product.name|escapejs }}";
+            var companyName = "{% if market_product.market_company %}{{ market_product.market_company.name|escapejs }}{% endif %}";
+            
+            // Format dynamic label for Select2 dropdown
+            var displayLabel = companyName ? productName + " (" + companyName + ")" : productName;
+            
+            window.opener.setMarketProduct("{{ market_product.pk|escapejs }}", displayLabel);
+        }
+        window.close();
+    </script>
+</body>
+</html>

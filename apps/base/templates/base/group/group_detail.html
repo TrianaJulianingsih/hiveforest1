@@ -1,0 +1,291 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block title %}HiveForest | {{ group.name }}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&display=swap" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "base/console/_header.html" with active_console_tab="group" %}
+<div class="hf-console uf-page">
+    <nav class="hf-breadcrumb">
+        <a href="{% url 'group_list' %}" class="uf-crumb-link">{% trans "Groups" %}</a>
+        <i class="fas fa-chevron-right uf-crumb-sep"></i>
+        <span class="current">{{ group.name }}</span>
+    </nav>
+
+    <div class="uf-hero">
+        <div class="uf-hero-main">
+            <div class="uf-avatar">{{ group.name|slice:":2"|upper }}</div>
+            <div class="uf-min0">
+                <h2>
+                    {{ group.name }}
+                    {% if not profile or profile.status == 1 %}<span class="status-badge active">{% trans "Active" %}</span>{% else %}<span class="status-badge inactive">{% trans "Inactive" %}</span>{% endif %}
+                </h2>
+                <p class="uf-hero-meta">
+                    <span><i class="far fa-building"></i> {% if profile.department %}{{ profile.department }}{% else %}{% trans "No department" %}{% endif %}</span>
+                    {% if profile.uat %}<span class="uf-dot-sep">&bull;</span><span>{% trans "Updated" %} {{ profile.uat|date:"M d, Y H:i" }}{% if profile.uby %} {% trans "by" %} {{ profile.uby.get_full_name|default:profile.uby.username }}{% endif %}</span>{% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="uf-hero-actions">
+            <a href="{% url 'group_list' %}" class="hf-btn-secondary"><i class="fas fa-arrow-left"></i> {% trans "Back" %}</a>
+            <a href="{% url 'group_edit' group.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-primary"><i class="far fa-edit"></i> {% trans "Edit group" %}</a>
+        </div>
+    </div>
+
+    <div class="gd-stats">
+        <a href="#members" class="gd-stat"><span class="gd-stat-icon"><i class="fas fa-users"></i></span><div><p class="gd-stat-label">{% trans "Members" %}</p><p class="gd-stat-value">{{ members|length }}</p><p class="gd-stat-sub">{{ active_member_count }} {% trans "active" %}</p></div></a>
+        <a href="#roles" class="gd-stat"><span class="gd-stat-icon"><i class="fas fa-user-shield"></i></span><div><p class="gd-stat-label">{% trans "Linked Roles" %}</p><p class="gd-stat-value">{{ roles|length }}</p><p class="gd-stat-sub">{% trans "delegated to this group" %}</p></div></a>
+        <a href="#access" class="gd-stat"><span class="gd-stat-icon"><i class="fas fa-th-large"></i></span><div><p class="gd-stat-label">{% trans "Applications" %}</p><p class="gd-stat-value">{{ access.application_total }}</p><p class="gd-stat-sub">{% trans "via linked roles" %}</p></div></a>
+        <a href="#access" class="gd-stat"><span class="gd-stat-icon"><i class="fas fa-bars"></i></span><div><p class="gd-stat-label">{% trans "Menus Granted" %}</p><p class="gd-stat-value">{{ access.menu_total }}</p><p class="gd-stat-sub">{% trans "effective access" %}</p></div></a>
+    </div>
+
+    <div class="uf-layout gd-layout">
+        <!-- Members -->
+        <div class="uf-card" id="members">
+            <div class="uf-card-head gd-card-head">
+                <div>
+                    <h3>{% trans "Members" %} <span class="uf-chip on">{{ members|length }}</span></h3>
+                    <p>{% trans "Users who belong to this group." %}</p>
+                </div>
+                <button type="button" id="gd-manage-members" class="uf-link-btn gd-manage" data-url="{% url 'group_members_update' group.pk %}"><i class="fas fa-user-plus"></i> {% trans "Manage" %}</button>
+            </div>
+            {% if members %}
+            <div class="uf-picklist gd-members">
+                <div class="uf-picklist-toolbar">
+                    <div class="hf-search-input">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="gd-member-search" placeholder="{% trans 'Search name, username or email...' %}">
+                    </div>
+                    <div class="hf-status-toggle" id="gd-member-filter">
+                        <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                        <button type="button" data-value="active">{% trans "Active" %}</button>
+                        <button type="button" data-value="inactive">{% trans "Inactive" %}</button>
+                    </div>
+                </div>
+                <div class="gd-table-wrap">
+                    <table class="gd-table">
+                        <thead>
+                            <tr>
+                                <th>{% trans "User" %}</th>
+                                <th>{% trans "Username" %}</th>
+                                <th>{% trans "Roles" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th>{% trans "Last Login" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in members %}
+                            <tr data-search="{{ u.get_full_name }} {{ u.username }} {{ u.email }}" data-status="{% if u.is_active %}active{% else %}inactive{% endif %}">
+                                <td>
+                                    <a href="{% url 'user_edit' u.pk %}" class="gd-user">
+                                        <span class="uf-row-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+                                        <span class="uf-row-main">
+                                            <span class="uf-row-title">{{ u.get_full_name|default:u.username }}</span>
+                                            <span class="uf-row-sub">{{ u.email|default:"—" }}</span>
+                                        </span>
+                                    </a>
+                                </td>
+                                <td class="gd-mono">{{ u.username }}</td>
+                                <td>
+                                    <div class="hf-tag-list">
+                                        {% for r in u.role.all|slice:":2" %}<span class="hf-tag-chip">{{ r.name }}</span>{% empty %}<span class="gd-muted">—</span>{% endfor %}
+                                        {% with n=u.role.all|length %}{% if n > 2 %}<span class="hf-tag-more">+{{ n|add:"-2" }}</span>{% endif %}{% endwith %}
+                                    </div>
+                                </td>
+                                <td><span class="status-pill"><span class="status-dot {% if u.is_active %}active{% else %}inactive{% endif %}"></span>{% if u.is_active %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</span></td>
+                                <td class="gd-muted">{% if u.last_login %}{{ u.last_login|date:"M d, Y" }}{% else %}{% trans "Never" %}{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div class="uf-empty compact" id="gd-member-noresult" hidden>{% trans "No members match your search." %}</div>
+                </div>
+            </div>
+            {% else %}
+            <div class="uf-card-body">
+                <div class="uf-empty">
+                    <i class="fas fa-user-friends"></i>
+                    <p>{% trans "This group has no members yet." %}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <aside class="gd-aside">
+            <!-- Linked roles -->
+            <div class="uf-card uf-preview" id="roles">
+                <div class="uf-preview-head">
+                    <div class="uf-preview-title">
+                        <span class="uf-preview-icon"><i class="fas fa-user-shield"></i></span>
+                        <h3>{% trans "Linked Roles" %}</h3>
+                    </div>
+                    <span class="hf-access-summary-pill">{{ roles|length }}</span>
+                </div>
+                <div class="gd-role-list">
+                    {% for r in roles %}
+                    <a href="{% url 'role_edit' r.pk %}" class="gd-role">
+                        <span class="uf-row-avatar square">{{ r.initial|default:r.name|slice:":2"|upper }}</span>
+                        <span class="uf-row-main">
+                            <span class="uf-row-title">{{ r.name }}</span>
+                            <span class="uf-row-sub">{{ r.code|default:"—" }}</span>
+                        </span>
+                        <span class="uf-row-code"><i class="fas fa-users"></i> {{ r.user_total }}</span>
+                    </a>
+                    {% empty %}
+                    <div class="uf-empty compact">{% trans "No roles linked to this group." %}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Effective access -->
+            <div class="uf-card uf-preview" id="access">
+                <div class="uf-preview-head">
+                    <div class="uf-preview-title">
+                        <span class="uf-preview-icon"><i class="fas fa-shield-alt"></i></span>
+                        <h3>{% trans "Effective Access" %}</h3>
+                    </div>
+                    <span class="hf-access-summary-pill">{{ access.menu_total }} {% trans "menus" %}</span>
+                </div>
+                <p class="uf-preview-sub">{% trans "Combined access granted by all linked roles." %}</p>
+                <div class="gd-access-list">
+                    {% for app in access.applications %}
+                    <div class="uf-preview-app">
+                        <div class="uf-preview-app-head">
+                            <span class="uf-truncate">{{ app.name }}</span>
+                            <span class="uf-chip">{{ app.menu_count }} {% trans "menu" %}</span>
+                        </div>
+                        <div class="hf-tag-list">
+                            {% for m in app.modules %}<span class="hf-tag-chip">{{ m.name }} · {{ m.count }}</span>{% endfor %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="uf-empty compact">{% trans "Linked roles grant no menu access yet." %}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+</div>
+
+{# Checklist cloned into the "Manage members" popup #}
+<template id="gd-members-picklist">
+    <div class="hf-console uf-page uf-swal-picklist">
+        <div class="uf-picklist" data-picklist="user">
+            <div class="uf-picklist-toolbar">
+                <div class="hf-search-input">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="uf-picklist-search" placeholder="{% trans 'Search name, username or email...' %}">
+                </div>
+                <div class="hf-status-toggle uf-picklist-filter">
+                    <button type="button" class="active" data-value="all">{% trans "All" %}</button>
+                    <button type="button" data-value="selected">{% trans "Selected" %} (<span class="uf-picklist-count">0</span>)</button>
+                </div>
+            </div>
+            <div class="uf-picklist-head">
+                <label class="uf-check"><input type="checkbox" class="uf-picklist-all"><span class="uf-checkmark"></span></label>
+                <span>{% trans "User" %}</span>
+                <span class="uf-col-right">{% trans "Username" %}</span>
+            </div>
+            <div class="uf-picklist-body">
+                {% for u in all_users %}
+                <label class="uf-picklist-row" data-search="{{ u.get_full_name }} {{ u.username }} {{ u.email }}">
+                    <span class="uf-check"><input type="checkbox" name="user" value="{{ u.pk }}" {% if u.pk in member_ids %}checked{% endif %}><span class="uf-checkmark"></span></span>
+                    <span class="uf-row-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+                    <span class="uf-row-main">
+                        <span class="uf-row-title">{{ u.get_full_name|default:u.username }}{% if not u.is_active %} <span class="ud-badge-muted">{% trans "Inactive" %}</span>{% endif %}</span>
+                        {% if u.email and u.email != u.username or u.get_full_name and u.email %}<span class="uf-row-sub">{{ u.email }}</span>{% endif %}
+                    </span>
+                    <span class="uf-col-right uf-row-code">{{ u.username }}</span>
+                </label>
+                {% endfor %}
+                <div class="uf-empty compact uf-picklist-noresult" hidden>{% trans "No users match your search." %}</div>
+            </div>
+        </div>
+        <p class="uf-swal-note">{% trans "Members get every role linked to this group." %}</p>
+    </div>
+</template>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/picklist.js' %}"></script>
+<script>
+$(document).ready(function () {
+    // "Manage" opens a member checklist popup and saves in place.
+    $('#gd-manage-members').on('click', function () {
+        var url = $(this).data('url');
+        var before = {{ member_ids|length }};
+        Swal.fire({
+            title: '{% trans "Manage members" %}',
+            html: document.getElementById('gd-members-picklist').innerHTML,
+            width: 720,
+            showCancelButton: true,
+            confirmButtonText: '{% trans "Save members" %}',
+            cancelButtonText: '{% trans "Cancel" %}',
+            confirmButtonColor: '#4A6CC4',
+            cancelButtonColor: '#aaa',
+            focusConfirm: false,
+            showLoaderOnConfirm: true,
+            customClass: { popup: 'uf-swal-wide' },
+            didOpen: function (popup) {
+                var list = popup.querySelector('.uf-picklist');
+                window.initPicklist(list);
+                list.querySelector('.uf-picklist-search').focus();
+            },
+            preConfirm: function () {
+                var body = new URLSearchParams();
+                Swal.getPopup().querySelectorAll('input[name="user"]:checked').forEach(function (cb) { body.append('user', cb.value); });
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body,
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) { if (!data.ok) throw new Error(data.error || 'Could not save'); return data; })
+                    .catch(function (err) { Swal.showValidationMessage(err.message); });
+            },
+            allowOutsideClick: function () { return !Swal.isLoading(); },
+        }).then(function (result) {
+            if (!result.isConfirmed || !result.value) return;
+            var diff = result.value.count - before;
+            Swal.fire({
+                icon: 'success',
+                title: '{% trans "Members updated" %}',
+                text: result.value.count + ' {% trans "members" %}' + (diff ? ' (' + (diff > 0 ? '+' : '') + diff + ')' : ''),
+                timer: 1400,
+                showConfirmButton: false,
+            }).then(function () { window.location.reload(); });
+        });
+    });
+
+
+    var mode = 'all';
+    var $rows = $('.gd-table tbody tr');
+    function applyFilter() {
+        var q = ($('#gd-member-search').val() || '').trim().toLowerCase();
+        var visible = 0;
+        $rows.each(function () {
+            var match = (!q || String($(this).data('search')).toLowerCase().indexOf(q) !== -1)
+                && (mode === 'all' || $(this).data('status') === mode);
+            this.hidden = !match;
+            if (match) visible++;
+        });
+        $('#gd-member-noresult').prop('hidden', visible > 0);
+    }
+    $('#gd-member-search').on('input', applyFilter);
+    $('#gd-member-filter').on('click', 'button', function () {
+        $(this).addClass('active').siblings().removeClass('active');
+        mode = $(this).data('value');
+        applyFilter();
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% if regency %}{% if regency.type %}{{ regency.type.code }}{% if regency.type.code == "Kab" %}.{% endif %} {% endif %}{{ regency.name }}{% else %}{{ t.lbl_no_regency }}{% endif %}

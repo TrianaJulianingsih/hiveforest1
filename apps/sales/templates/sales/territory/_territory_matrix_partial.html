@@ -1,0 +1,5 @@
+{% load translation_tags %}{% get_translations 'territory_assignment' as t %}{# Rows-only response for regency tab / pager navigation. #}
+<table id="matrixTable">
+{% include "sales/territory/_territory_matrix_rows.html" %}
+</table>
+{% include "sales/territory/_territory_matrix_pager.html" %}

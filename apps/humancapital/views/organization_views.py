@@ -11,15 +11,15 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 import json
 import datetime
-from apps.base.datatable.views import AjaxDatatable
+from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.models.utils import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.base.mixins import ModelMetadataMixin, BatchFieldMixin
 from apps.humancapital.models.structure_models import Organization, OrganizationType
 from apps.humancapital.forms.organization_forms import OrganizationForm
-from apps.humancapital.views.mixins import HumanCapitalViewLogMixin
+from apps.humancapital.views.mixins_views import HumanCapitalViewLogMixin
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: This                                                ║

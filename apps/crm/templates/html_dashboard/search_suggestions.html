@@ -1,4 +1,6 @@
-<div id="search-suggestions" data-suggest-url="{% url suggest_url_name %}" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-[#E1E4EA] rounded-md dropdown-shadow z-30 max-h-64 overflow-y-auto"></div>
+{% load translation_tags %}
+{% get_translations 'hcp_analytics' as t %}
+<div id="search-suggestions" data-suggest-url="{% url suggest_url_name %}" data-recent-title="{{ t.recent_searches|default:'Recent Searches' }}" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-[#E1E4EA] rounded-md dropdown-shadow z-30 max-h-64 overflow-y-auto"></div>
 
 <script>
 (function () {
@@ -79,7 +81,7 @@
 
     var header = document.createElement('div');
     header.className = 'px-4 pt-2 pb-1 text-[11px] font-semibold text-[#878D96] tracking-wider uppercase';
-    header.textContent = 'Recent Searches';
+    header.textContent = box.dataset.recentTitle || 'Recent Searches';
     box.appendChild(header);
 
     recents.forEach(function (term) {

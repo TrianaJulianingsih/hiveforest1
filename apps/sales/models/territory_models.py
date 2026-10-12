@@ -1,11 +1,11 @@
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from apps.humancapital.models.business_models import Business
 from apps.humancapital.models.structure_models import Position, Assignment
-from apps.base.models.locations import Province, Regency, RegencyType
+from apps.base.models.location_models import Province, Regency, RegencyType
 from apps.sales.models.customer_models import Customer
 from apps.sales.models.sales_models import RepOffice
 
@@ -21,8 +21,8 @@ from apps.sales.models.sales_models import RepOffice
 # ╚════════════════════════════════════════════════════════════╝         
 class SalesTeam(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     business = models.ForeignKey(Business, on_delete=models.CASCADE, verbose_name="Business", null=True, blank=True)
 
     class Meta:
@@ -45,8 +45,8 @@ class SalesTeam(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class SalesRegion(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     position = models.ForeignKey(Position, on_delete=models.CASCADE, verbose_name="Position", null=True, blank=True, related_name="region_position")
     business = models.ForeignKey(Business, on_delete=models.CASCADE, verbose_name="Business", null=True, blank=True, related_name="region_business")
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
@@ -72,8 +72,8 @@ class SalesRegion(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class RegionProvince(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, blank=True, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     region = models.ForeignKey(SalesRegion, on_delete=models.CASCADE, verbose_name="Region",null=True, blank=True)
     province = models.ForeignKey(Province, on_delete=models.CASCADE, verbose_name="Province",null=True, blank=True)
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
@@ -107,8 +107,8 @@ class RegionProvince(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class SalesArea(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, blank=True, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     region = models.ForeignKey(SalesRegion, on_delete=models.CASCADE, verbose_name="Region", null=True, blank=True)
     repoffice = models.ForeignKey(RepOffice, on_delete=models.CASCADE, verbose_name="Repoffice", null=True, blank=True)
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
@@ -141,7 +141,7 @@ class SalesArea(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class AreaRegency(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, blank=True, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     area = models.ForeignKey(SalesArea, on_delete=models.CASCADE, verbose_name="Area",null=True, blank=True)
     regency = models.ForeignKey(Regency, on_delete=models.CASCADE, verbose_name="Regency",null=True, blank=True)
@@ -176,8 +176,8 @@ class AreaRegency(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class SalesTerritory(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     area = models.ForeignKey('sales.SalesArea', on_delete=models.CASCADE, verbose_name="Area", null=True, blank=True)
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
     terminated = models.DateField(null=True, blank=True, verbose_name= "Terminated")
@@ -202,8 +202,8 @@ class SalesTerritory(SystemLogModelMixin, GenericAbstract):
 # ╚════════════════════════════════════════════════════════════╝
 class TerritoryAssignment(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=30, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     assignment = models.ForeignKey(Assignment, on_delete=models.SET_NULL, verbose_name="Assignment", null=True, blank=True)
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, verbose_name="Customer", null=True, blank=True)
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
@@ -212,6 +212,49 @@ class TerritoryAssignment(SystemLogModelMixin, GenericAbstract):
     class Meta:
         verbose_name = "Territory Assignment"
         verbose_name_plural = "Territory Assignments"
+        permissions = [
+            ("soft_delete", "Can delete items"),
+            ("soft_restore", "Can restore deleted items"),
+        ]
+
+
+class ProductAssignment(GenericAbstract):
+    code = models.CharField(max_length=50, null=False, default="", verbose_name="Code")
+    initial = models.CharField(
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
+    )
+    shortname = models.CharField(
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
+    )
+    position = models.ForeignKey(
+        "humancapital.Position",
+        on_delete=models.PROTECT,
+        related_name="product_assignments",
+        verbose_name="Position",
+    )
+    product_group = models.ForeignKey(
+        "sales.ProductGroup",
+        on_delete=models.PROTECT,
+        related_name="position_assignments",
+        verbose_name="Product Group",
+    )
+    effective = models.DateField(verbose_name="Effective")
+    terminated = models.DateField(null=True, blank=True, verbose_name="Terminated")
+
+    class Meta:
+        verbose_name = "Product Group Assignment"
+        verbose_name_plural = "Product Group Assignments"
+        ordering = ("position__name", "product_group__name", "-effective", "-id")
+        indexes = [
+            models.Index(
+                fields=("position", "product_group", "effective"),
+                name="sales_pa_pos_grp_eff_idx",
+            ),
+            models.Index(
+                fields=("position", "status", "terminated"),
+                name="sales_pa_pos_status_idx",
+            ),
+        ]
         permissions = [
             ("soft_delete", "Can delete items"),
             ("soft_restore", "Can restore deleted items"),
@@ -318,8 +361,8 @@ class TerritoryAssignmentHistory(SystemLogModelMixin, models.Model):
 # ╚════════════════════════════════════════════════════════════╝
 class KAMArea(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=30, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     effective = models.DateField(null=True, blank=True, verbose_name= "Effective")
     terminated = models.DateField(null=True, blank=True, verbose_name= "Terminated")
     

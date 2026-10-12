@@ -54,7 +54,7 @@
                     <td class="hv-centered">{{  order.progress  }}</td>
                     <td class="hv-centered">{{  order.get_status_display  }}</td>
                     <td class="hv-righted">{{  order.cat  }}</td>
-                    <td class="hv-lefted">{{  order.cby.first_name|default:order.cby.last_name|default:order.cby.username  }}</td>
+                    <td class="hv-lefted">{% if order.cby %}{{ order.cby.first_name|default:order.cby.last_name|default:order.cby.username }}{% else %}-{% endif %}</td>
                     <td class="hv-centered">
                         <div class="btn-group">
                             <a href="{% url 'supplychain:order_view' order.id %}" class="btn btn-sm btn-primary hv-btn-mini track-click" data-feature="Order View Detail Button" data-description="User clicked View icon for Order ID {{  order.id  }}" data-metadata='{"order_id": {{  order.id  }}}'><i class="far fa-eye"></i></a>

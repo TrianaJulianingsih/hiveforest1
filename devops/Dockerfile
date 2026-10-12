@@ -19,4 +19,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["gunicorn", "cfg.wsgi:application", "--bind", "0.0.0.0:8000"]
+CMD ["gunicorn", "cfg.wsgi:application", "--bind", "0.0.0.0:8000", "--limit-request-line", "8190", "--limit-request-field_size", "8190"]

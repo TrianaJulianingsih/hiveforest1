@@ -1124,16 +1124,28 @@ a.deletelink:focus, a.deletelink:hover {
 }
 
 .paginator a:link, .paginator a:visited {
-    padding: 2px 6px;
-    background: var(--button-bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 4px 10px;
+    background: #ffffff;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
     text-decoration: none;
-    color: var(--button-fg);
+    color: #212529;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
 }
 
 .paginator a.showall {
     border: none;
     background: none;
     color: var(--link-fg);
+    min-width: auto;
+    height: auto;
+    padding: 4px 8px;
 }
 
 .paginator a.showall:focus, .paginator a.showall:hover {
@@ -1146,15 +1158,26 @@ a.deletelink:focus, a.deletelink:hover {
 }
 
 .paginator .this-page {
-    padding: 2px 6px;
-    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 4px 10px;
+    background: #1a472a;
+    color: #ffffff;
+    border: 1px solid #1a472a;
+    border-radius: 4px;
+    font-weight: 700;
     font-size: 0.8125rem;
-    vertical-align: top;
+    vertical-align: middle;
 }
 
 .paginator a:focus, .paginator a:hover {
-    color: white;
-    background: var(--link-hover-color);
+    color: #212529;
+    background: #e9ecef;
+    border-color: #adb5bd;
+    text-decoration: none;
 }
 
 .paginator input {

@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.supplychain.models.distributions_models import Distributor, DistributorItem
 from django.utils.text import slugify
 from apps.base.mixins import SystemLogModelMixin

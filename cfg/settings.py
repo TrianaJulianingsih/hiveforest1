@@ -14,9 +14,9 @@ os.environ.setdefault("SSL_CERT_FILE", certifi.where())
 
 def env_bool(name: str, default: bool = False) -> bool:
     value = os.environ.get(name)
-    if value is None or value.strip() == "":
+    if value is None:
         return default
-    return value.strip().lower() in ("1", "true", "yes", "on")
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
@@ -125,11 +125,13 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_HIVEFOREST_PASSWORD"),
         "HOST": os.environ.get("DB_HIVEFOREST_HOST"),
         "PORT": os.environ.get("DB_HIVEFOREST_PORT"),
-        "OPTIONS": (
-            {os.environ.get("DB_HIVEFOREST_OPTIONS"): os.environ.get("DB_HIVEFOREST_OPTIONS_VALUE")}
-            if os.environ.get("DB_HIVEFOREST_OPTIONS")
-            else {}
-        ),
+        "CONN_MAX_AGE": int(os.environ.get("DB_HIVEFOREST_CONN_MAX_AGE", "60")),
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": {
+            os.environ.get("DB_HIVEFOREST_OPTIONS"): os.environ.get(
+                "DB_HIVEFOREST_OPTIONS_VALUE"
+            )
+        },
     }
 }
 
@@ -167,21 +169,12 @@ USE_L10N = False  # Important: disable localization for this to take effect
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = "/static/"
-STATIC_ROOT = "/app/staticfiles"
+STATIC_URL = os.environ.get("STATIC_URL", "/static/")
+STATIC_ROOT = os.environ.get("STATIC_ROOT", "/app/staticfiles")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
-WHITENOISE_USE_FINDERS = env_bool("WHITENOISE_USE_FINDERS", False)
-# Without this, WhiteNoise defaults WHITENOISE_AUTOREFRESH to DEBUG (True in
-# dev), which rescans the entire static/ tree (2000+ files) from scratch on
-# every single static request - the main cause of slow page loads locally.
-WHITENOISE_AUTOREFRESH = env_bool("WHITENOISE_AUTOREFRESH", False)
-# if DEBUG == False:
-#     STATIC_ROOT = os.path.join(BASE_DIR, "static")
-# else:
-#     STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
 
-MEDIA_URL = "/media/"
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_URL = os.environ.get("MEDIA_URL", "/media/")
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", os.path.join(BASE_DIR, "media"))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -196,9 +189,20 @@ LOGOUT_REDIRECT_URL = "/login/"
 LOGIN_URL = "/login/"
 
 IP_CSRF_ENV = os.environ.get("IP_CSRF_ENV", "")
-CSRF_TRUSTED_ORIGINS = [
-    f"https://{ip.strip()}" for ip in IP_CSRF_ENV.split(",") if ip.strip()
-]
+_csrf_origins = []
+for _entry in IP_CSRF_ENV.split(","):
+    _clean = _entry.strip()
+    if not _clean:
+        continue
+    if _clean.startswith("http://") or _clean.startswith("https://"):
+        _csrf_origins.append(_clean)
+    else:
+        _csrf_origins.append(f"http://{_clean}")
+        _csrf_origins.append(f"https://{_clean}")
+CSRF_TRUSTED_ORIGINS = _csrf_origins
+
+# Custom CSRF Failure View
+CSRF_FAILURE_VIEW = "apps.base.views.csrf_views.custom_csrf_failure_view"
 
 LOGGING = {
     "version": 1,
@@ -228,10 +232,10 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 100000
 DATA_UPLOAD_MAX_MEMORY_SIZE = 524288000
 FILE_UPLOAD_MAX_MEMORY_SIZE = 524288000
 
-# SESSION HANDLING
+# SESSION & CSRF HANDLING
 SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", str(1 * 60 * 60)))
 SESSION_COOKIE_HTTPONLY = env_bool("SESSION_COOKIE_HTTPONLY", True)
-CSRF_COOKIE_HTTPONLY = env_bool("CSRF_COOKIE_HTTPONLY", True)
+CSRF_COOKIE_HTTPONLY = env_bool("CSRF_COOKIE_HTTPONLY", False)
 
 # Optional: refresh session expiry on every request
 SESSION_SAVE_EVERY_REQUEST = env_bool("SESSION_SAVE_EVERY_REQUEST", True)
@@ -252,8 +256,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
 }
 
-# Shared secret for hiveforest-api's server-to-server calls into apps.crm.api -
-# see apps/crm/api/authentication.py. Must match hiveforest-api's INTERNAL_API_KEY.
+# Shared secret for server-to-server calls. Must match hiveforest-api's INTERNAL_API_KEY.
 INTERNAL_API_KEY = os.environ.get("INTERNAL_API_KEY")
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = ["bootstrap4"]
@@ -308,9 +311,8 @@ _raw_standard_passwords = os.environ.get(
 STANDARD_PASSWORDS = {p.strip().lower() for p in _raw_standard_passwords.split(",") if p.strip()}
 
 # FaisalS | enforce HTTPS, secure cookies, and enable HSTS settings
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
-if env_bool("SECURE_SSL_REDIRECT"):
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "31536000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", True)
 SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", True)

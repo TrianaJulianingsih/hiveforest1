@@ -1,0 +1,183 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <form method="POST" action="{% if mode == 'add' %}{% url 'crm:kpdmcompetitor-add' %}{% else %}{% url 'crm:kpdmcompetitor-edit' kpdmcompetitor.id %}{% endif %}" novalidate>
+            {% csrf_token %}
+            {{ form.media }}
+            <div class="card-header">
+                <h2>{{ card_title }}</h2>
+            </div>
+            <div class="card-body hiveforest">
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {% if mode == 'add' %}
+                            <label for="id_code">Code</label>
+                            <input type="text" id="id_code" class="form-control" value="Auto-generated when saved" readonly>
+                            {% else %}
+                            {{ form.code.label_tag }}
+                            {{ form.code }}
+                            {% for error in form.code.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="id_market_product">Product Competitor</label>
+                            <div class="input-group align-items-start company-group">
+                                <div class="flex-grow-1 company-field-wrap">
+                                    {{ form.market_product }}
+                                </div>
+                                {% if mode != 'view' %}
+                                <div class="input-group-append ml-2">
+                                    <button type="button" class="btn btn-success px-3 kpdm-add-company-btn" onclick="openMarketProductPopup()" title="Add new competitor product">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% for error in form.market_product.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_market_company_display">Product Company</label>
+                            <input type="text" id="id_market_company_display" class="form-control" value="{% if kpdmcompetitor.market_product.market_company %}{{ kpdmcompetitor.market_product.market_company.name }}{% else %}-{% endif %}" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.remark.label_tag }}
+                            {{ form.remark }}
+                            {% for error in form.remark.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if mode == 'edit' %}
+                        <div class="form-group">
+                            {{ form.status.label_tag }}
+                            {{ form.status }}
+                            {% for error in form.status.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex" style="gap:8px;">
+                {% if mode != 'view' %}
+                <button type="submit" name="action" value="save" class="btn btn-success px-2 py-1">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                {% endif %}
+                <a href="{% url 'crm:kpdmcompetitor-list' %}" class="btn btn-secondary px-2 py-1">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% block extra_js %}
+<style>
+    .company-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .company-group .company-field-wrap {
+        min-width: 0;
+    }
+
+    .company-group .form-control,
+    .company-group .select2-container {
+        width: 100% !important;
+    }
+
+    .kpdm-add-company-btn {
+        align-items: center;
+        display: inline-flex;
+        height: calc(2.25rem + 2px);
+        justify-content: center;
+        min-width: 46px;
+    }
+</style>
+<script>
+    function openMarketProductPopup() {
+        window.open(
+            "{% url 'crm:market-product-popup-create' %}",
+            "CreateMarketProduct",
+            "width=900,height=700"
+        );
+    }
+
+    function setMarketProduct(id, displayLabel) {
+        const select = document.getElementById("id_market_product");
+
+        if (!select) {
+            return;
+        }
+
+        const existingOption = Array.from(select.options).find(function (option) {
+            return option.value === String(id);
+        });
+
+        if (existingOption) {
+            existingOption.text = displayLabel;
+            existingOption.selected = true;
+        } else {
+            const option = new Option(displayLabel, id, true, true);
+            select.add(option);
+        }
+
+        select.value = id;
+        if (window.jQuery && window.jQuery(select).hasClass("select2-hidden-accessible")) {
+            window.jQuery(select).trigger("change");
+            return;
+        }
+
+        select.dispatchEvent(new Event("change"));
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.jQuery) {
+            var productSelect = window.jQuery('#id_market_product');
+            productSelect.on('change', function () {
+                var data = productSelect.select2('data');
+                if (data && data.length > 0) {
+                    var text = data[0].text;
+                    // Match text inside the last set of parentheses, e.g. "Product Name (Company Name)"
+                    var match = text.match(/\(([^)]+)\)$/);
+                    if (match) {
+                        window.jQuery('#id_market_company_display').val(match[1]);
+                    } else {
+                        window.jQuery('#id_market_company_display').val('-');
+                    }
+                } else {
+                    window.jQuery('#id_market_company_display').val('-');
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

@@ -31,12 +31,12 @@ from apps.supplychain.models.distrib_orders_models import (
     DODetail,
 )
 from apps.supplychain.forms.branch_forms import BranchForm
-from apps.base.models.system_log import SystemLog, LogAction
-from apps.base.models.items import UoM
-from apps.base.models.entities import Company
+from apps.base.models.system_log_models import SystemLog, LogAction
+from apps.base.models.item_models import UoM
+from apps.base.models.entity_models import Company
 from apps.sales.models.product_models import Product, ProductGroup, ProductSubgroup
 from apps.base.user_models import ForcePasswordStatus
-from apps.base.models.userprofiles import UserProfile
+from apps.base.models.userprofile_models import UserProfile
 
 User = get_user_model()
 

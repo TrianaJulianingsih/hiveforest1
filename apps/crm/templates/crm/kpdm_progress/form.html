@@ -1,0 +1,115 @@
+{% extends "main.html" %}
+{% load i18n widget_tweaks static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <form method="POST" action="{% if mode == 'add' %}{% url 'crm:kpdmprogress-add' %}{% else %}{% url 'crm:kpdmprogress-edit' kpdmprogress.id %}{% endif %}" novalidate>
+            {% csrf_token %}
+            {{ form.media }}
+            <div class="card-header">
+                <h2>{{ card_title }}</h2>
+            </div>
+            <div class="card-body hiveforest">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {% if mode == 'add' %}
+                                <label for="id_code">Code</label>
+                                <input type="text" id="id_code" class="form-control" value="Auto-generated when saved" readonly>
+                            {% else %}
+                                {{ form.code.label_tag }}
+                                {{ form.code }}
+                                {% for error in form.code.errors %}
+                                    <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.short_name.label_tag }}
+                            {{ form.short_name }}
+                            {% for error in form.short_name.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.initial.label_tag }}
+                            {{ form.initial }}
+                            {% for error in form.initial.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.name.label_tag }}
+                            {{ form.name }}
+                            {% for error in form.name.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {% for error in form.description.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ form.remark.label_tag }}
+                            {{ form.remark }}
+                            {% for error in form.remark.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if mode == 'edit' %}
+                            <div class="form-group">
+                                {{ form.status.label_tag }}
+                                {{ form.status }}
+                                {% for error in form.status.errors %}
+                                    <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="form-group">
+                                <label>Created at</label>
+                                <input type="text" class="form-control form-control-sm" readonly value="{% if kpdmprogress and kpdmprogress.cat %}{{ kpdmprogress.cat|date:'M d, Y H:i A' }}{% else %}-{% endif %}">
+                            </div>
+                            <div class="form-group">
+                                <label>Created by</label>
+                                <input type="text" class="form-control form-control-sm" readonly value="{% if kpdmprogress and kpdmprogress.cby %}{{ kpdmprogress.cby.first_name }} {{ kpdmprogress.cby.last_name }}{% else %}-{% endif %}">
+                            </div>
+                            <div class="form-group">
+                                <label>Updated at</label>
+                                <input type="text" class="form-control form-control-sm" readonly value="{% if kpdmprogress and kpdmprogress.uat %}{{ kpdmprogress.uat|date:'M d, Y H:i A' }}{% else %}-{% endif %}">
+                            </div>
+                            <div class="form-group mb-0">
+                                <label>Updated by</label>
+                                <input type="text" class="form-control form-control-sm" readonly value="{% if kpdmprogress and kpdmprogress.uby %}{{ kpdmprogress.uby.first_name }} {{ kpdmprogress.uby.last_name }}{% else %}-{% endif %}">
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex" style="gap:8px;">
+                {% if mode != 'view' %}
+                    <button type="submit" name="action" value="save" class="btn btn-success px-2 py-1">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                {% endif %}
+                <a href="{% url 'crm:kpdmprogress-list' %}" class="btn btn-secondary px-2 py-1">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

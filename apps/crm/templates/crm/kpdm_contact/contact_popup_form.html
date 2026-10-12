@@ -1,0 +1,310 @@
+{% load widget_tweaks static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Contact</title>
+    <!-- Load local CSS assets -->
+    <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}">
+    <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/select2/select2-bootstrap4.css' %}">
+    <!-- Load local JS assets (must be before form.media for django-autocomplete-light) -->
+    <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
+    <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'vendor/select2/select2.full.js' %}"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 24px;
+            background: #f4f6f9;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #d7dde4;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin: 0 auto;
+            max-width: 720px;
+            padding: 24px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .field-with-action {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .field-with-action .field-input {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        input,
+        select,
+        textarea {
+            border: 1px solid #c8d0d9;
+            border-radius: 4px;
+            box-sizing: border-box;
+            padding: 8px 10px;
+            width: 100%;
+        }
+
+        .errorlist,
+        .error {
+            color: #c82333;
+            font-size: 0.875rem;
+            margin-top: 6px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 10px 16px;
+        }
+
+        .btn-primary {
+            background: #28a745;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .btn-icon {
+            align-items: center;
+            background: #28a745;
+            color: #fff;
+            display: inline-flex;
+            height: 38px;
+            justify-content: center;
+            min-width: 42px;
+        }
+        
+        /* Select2 bootstrap4 overrides */
+        .select2-container--bootstrap4 .select2-selection--single {
+            height: 38px !important;
+        }
+
+        /* kam-picker styles matched from kpdm_program */
+        .kam-picker {
+            border: 1px solid rgba(26, 71, 42, 0.12);
+            border-radius: 12px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .kam-picker-search {
+            width: 100%;
+            border: 0;
+            border-bottom: 1px solid rgba(26, 71, 42, 0.08);
+            padding: 0.65rem 0.8rem;
+            color: #173323;
+            background: #fcfdfc;
+        }
+        .kam-picker-search:focus {
+            outline: none;
+            background: #ffffff;
+        }
+        .kam-picker-list {
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 0.35rem;
+            background: #ffffff;
+        }
+        .kam-picker-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0;
+            padding: 0.5rem 0.6rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .kam-picker-option:hover {
+            background: #f5f8f5;
+        }
+        .kam-picker-option input {
+            flex: 0 0 auto;
+            width: auto;
+        }
+        .kam-picker-option-text {
+            color: #173323;
+            line-height: 1.35;
+            font-weight: normal;
+        }
+        .kam-picker-empty {
+            padding: 1rem;
+            text-align: center;
+            color: #7b897f;
+            font-size: 0.9rem;
+        }
+        .kam-picker-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.5rem 0.8rem;
+            border-top: 1px solid rgba(26, 71, 42, 0.08);
+            background: #fcfdfc;
+        }
+        .kam-picker-count {
+            font-size: 0.8rem;
+            color: #5f6f65;
+            font-weight: 600;
+        }
+        .kam-picker-clear {
+            border: 0;
+            background: transparent;
+            color: #1a472a;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Create Contact</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.media }}
+
+            {% if form.non_field_errors %}
+                <div class="error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <!-- Person Field -->
+            <div class="form-group">
+                <label for="{{ form.person.id_for_label }}">{{ form.person.label }}</label>
+                <div class="field-with-action">
+                    <div class="field-input">
+                        {{ form.person|add_class:"form-control" }}
+                    </div>
+                    <button type="button" class="btn-icon" onclick="openPersonPopup()" title="Add new person">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                {% for error in form.person.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+
+
+
+
+
+
+            <!-- Description Field -->
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+                {{ form.description|add_class:"form-control" }}
+                {% for error in form.description.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <!-- Status Field -->
+            <div class="form-group">
+                <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+                {{ form.status|add_class:"form-control" }}
+                {% for error in form.status.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <!-- Remark Field -->
+            <div class="form-group">
+                <label for="{{ form.remark.id_for_label }}">{{ form.remark.label }}</label>
+                {{ form.remark|add_class:"form-control" }}
+                {% for error in form.remark.errors %}
+                    <div class="error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn-secondary" onclick="window.close()">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // Ensure DAL autocomplete elements have an empty option and allowClear enabled
+            $('select[data-autocomplete-light-function="select2"]').each(function() {
+                var $select = $(this);
+                if ($select.find('option[value=""]').length === 0) {
+                    $select.prepend('<option value=""></option>');
+                }
+                $select.select2({
+                    theme: 'bootstrap4',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: $select.attr('data-placeholder') || 'Search...'
+                });
+            });
+        });
+
+        function openPersonPopup() {
+            window.open(
+                "{% url 'crm:person-popup-create' %}",
+                "CreatePerson",
+                "width=800,height=600"
+            );
+        }
+
+        function setPerson(id, name) {
+            const select = document.getElementById("id_person");
+
+            if (!select) {
+                return;
+            }
+
+            const existingOption = Array.from(select.options).find(function(option) {
+                return option.value === String(id);
+            });
+
+            if (existingOption) {
+                existingOption.text = name;
+                existingOption.selected = true;
+            } else {
+                const option = new Option(name, id, true, true);
+                select.add(option);
+            }
+
+            select.value = id;
+            $(select).trigger('change');
+        }
+    </script>
+</body>
+</html>

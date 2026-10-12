@@ -1,6 +1,6 @@
 {% extends "main.html" %}
 {% comment %} FaisalS | HF-30 - Area Matrix UI {% endcomment %}
-{% load i18n static sales_tags %}
+{% load i18n static sales_tags translation_tags %}
 
 {% block datatable_css %}
 {{  block.super  }}
@@ -8,6 +8,72 @@
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
 
 <style>
+    .area-filter-form {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(130px, 1fr)) auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .area-filter-field {
+        min-width: 0;
+    }
+
+    /* Hide the native multi-select before Bootstrap Multiselect replaces it.
+       This prevents the selected options from flashing during page reload. */
+    .area-filter-multiselect-source {
+        display: none !important;
+    }
+
+    .area-filter-field label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .area-filter-field .btn-group,
+    .area-filter-field .multiselect {
+        width: 100% !important;
+    }
+
+    .area-filter-field .multiselect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 38px;
+        text-align: left;
+    }
+
+    .area-filter-field .multiselect-selected-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .area-filter-submit {
+        min-height: 38px;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 1199.98px) {
+        .area-filter-form {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .area-filter-form {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .area-filter-form {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
     .area-matrix-wrapper {
         max-height: 70vh;
         overflow-y: auto;
@@ -164,96 +230,103 @@
         top: 102px;
         z-index: 347;
     }
-
-    .area-matrix-wrapper thead tr:nth-child(5) th {
-        top: 136px;
-        z-index: 346;
-    }
 </style>
 {% endblock %}
 
 {% block content %}
-<h1>Area Matrix</h1>
+{% get_translations 'area_matrix' as t %}
+<div class="card card-primary card-outline hiveforest territory-page-card">
+<div class="card-body">
+<h1>{{ t.page_title }}</h1>
 
 <div class="mb-2">
-    <form method="post" class="form-inline mb-3 track-form" id="filter-form" data-feature="Area Matrix Filter Form"
+    <form method="post" class="area-filter-form mb-3 track-form" id="filter-form" data-feature="Area Matrix Filter Form"
         data-description="User applied filters on Area Matrix">
         {% csrf_token %}
         <!-- Island Filter -->
-        <label for="islandFilter" class="ml-2 mr-2">Islands:</label>
-        <select id="islandFilter" name="island[]" multiple>
-            {% for island in islands %}
-            <option value="{{  island.id  }}" {% if island.id|stringformat:"s" in selected_island_ids %}selected{%endif%}>{{  island.name  }}</option>
-            {% endfor %}
-        </select>
+        <div class="area-filter-field">
+            <label for="islandFilter">{{ t.lbl_islands }}:</label>
+            <select id="islandFilter" name="island[]" class="area-filter-multiselect-source" multiple>
+                {% for island in islands %}
+                <option value="{{  island.id  }}" {% if island.id|stringformat:"s" in selected_island_ids %}selected{%endif%}>{{  island.name  }}</option>
+                {% endfor %}
+            </select>
+        </div>
 
         <!-- Province Filter -->
-        <label for="provinceFilter" class="ml-2 mr-2">Provinces:</label>
-        <select id="provinceFilter" name="province[]" multiple>
-            <!-- Will be filled by AJAX -->
-            {% for province in selected_provinces %}
-            <option value="{{  province.id  }}" {% if province.id|stringformat:"s" in selected_province_ids %}selected{%endif%}>{{  province.name  }}</option>
-            {% endfor %}
-        </select>
-
-        <!-- separator: geographic filters (island/province) end, organizational filters (business/organization/region) start -->
-        <span class="mx-2" style="align-self: stretch; border-left: 3px solid #adb5bd;"></span>
+        <div class="area-filter-field">
+            <label for="provinceFilter">{{ t.lbl_provinces }}:</label>
+            <select id="provinceFilter" name="province[]" class="area-filter-multiselect-source" multiple>
+                <!-- Will be filled by AJAX -->
+                {% for province in selected_provinces %}
+                <option value="{{  province.id  }}" {% if province.id|stringformat:"s" in selected_province_ids %}selected{%endif%}>{{  province.name  }}</option>
+                {% endfor %}
+            </select>
+        </div>
 
         <!-- Business Filter -->
-        <label for="businessFilter" class="ml-2 mr-2">Businesses:</label>
-        <select id="businessFilter" name="business[]" multiple>
-            {% for biz in businesses %}
-            <option value="{{  biz.id  }}" {% if biz.id|stringformat:"s" in selected_business_ids %}selected{% endif %}>
-                {{  biz.initial  }}
-            </option>
-            {% endfor %}
-        </select>
+        <div class="area-filter-field">
+            <label for="businessFilter">{{ t.lbl_businesses }}:</label>
+            <select id="businessFilter" name="business[]" class="area-filter-multiselect-source" multiple>
+                {% for biz in businesses %}
+                <option value="{{  biz.id  }}" {% if biz.id|stringformat:"s" in selected_business_ids %}selected{% endif %}>
+                    {{  biz.initial  }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
 
         <!-- Organization Filter -->
-        <label for="organizationFilter" class="ml-2 mr-2">Organizations:</label>
-        <select id="organizationFilter" name="organization[]" multiple>
-            {% for org in selected_organizations %}
-            <option value="{{  org.id  }}" {% if org.id|stringformat:"s" in selected_organization_ids %}selected{%endif%}>
-                {{  org.shortname  }}
-            </option>
-            {% endfor %}
-        </select>
+        <div class="area-filter-field">
+            <label for="organizationFilter">{{ t.lbl_organizations }}:</label>
+            <select id="organizationFilter" name="organization[]" class="area-filter-multiselect-source" multiple>
+                {% for org in selected_organizations %}
+                <option value="{{  org.id  }}" {% if org.id|stringformat:"s" in selected_organization_ids %}selected{%endif%}>
+                    {{  org.shortname  }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
 
         <!-- Region Filter -->
-        <label for="regionFilter" class="ml-2 mr-2">Region:</label>
-        <select id="regionFilter" name="region[]" multiple>
-            {% for reg in selected_regions %}
-            <option value="{{  reg.id  }}" {% if reg.id|stringformat:"s" in selected_region_ids %}selected{% endif %}>
-                {{  reg.shortname  }}
-            </option>
-            {% endfor %}
-        </select>
-        <button type="submit" class="btn btn-primary ml-2 track-click" data-feature="Apply Area Matrix Filter Button"
-            data-description="User clicked Apply Filter on Area Matrix">Apply</button>
+        <div class="area-filter-field">
+            <label for="regionFilter">{{ t.lbl_region }}:</label>
+            <select id="regionFilter" name="region[]" class="area-filter-multiselect-source" multiple>
+                {% for reg in selected_regions %}
+                <option value="{{  reg.id  }}" {% if reg.id|stringformat:"s" in selected_region_ids %}selected{% endif %}>
+                    {{  reg.shortname  }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary area-filter-submit track-click" data-feature="Apply Area Matrix Filter Button"
+            data-description="User clicked Apply Filter on Area Matrix">{{ t.btn_apply }}</button>
     </form>
 </div>
 
 {% if mode == "no_island" %}
-<div class="alert alert-info">Please select at least one island to begin.</div>
+<div class="alert alert-info">{{ t.msg_select_island }}</div>
+</div>
+</div>
 {% else %}
 <!-- ✅ Show Island Table -->
 <div class="card mt-4">
     <div class="card-header">
-        <strong>Selected Regencies & Areas</strong>
+        <strong>{{ t.card_title }}</strong>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive area-matrix-wrapper">
             <table id="area-matrix-table" class="table table-bordered">
                 <thead class="thead-light">
                     <tr>
-                        <th rowspan="5" class="col-25 hv-sticky-col">#</th>
-                        <th rowspan="5" class="col-50 hv-sticky-col">ICode</th>
-                        <th rowspan="5" class="col-75 hv-sticky-col">Island</th>
+                        <th rowspan="4" class="col-25 hv-sticky-col">#</th>
+                        <th rowspan="4" class="col-50 hv-sticky-col">{{ t.col_island_code }}</th>
+                        <th rowspan="4" class="col-75 hv-sticky-col">{{ t.col_island }}</th>
                         {% if selected_province_ids %}
-                        <th rowspan="5" class="col-50 hv-sticky-col">PCode</th>
-                        <th rowspan="5" class="col-100 hv-sticky-col">Province</th>
-                        <th rowspan="5" class="col-50 hv-sticky-col">RCode</th>
-                        <th rowspan="5" class="col-200 hv-sticky-col">Regency</th>
+                        <th rowspan="4" class="col-50 hv-sticky-col">{{ t.col_province_code }}</th>
+                        <th rowspan="4" class="col-100 hv-sticky-col">{{ t.col_province }}</th>
+                        <th rowspan="4" class="col-50 hv-sticky-col">{{ t.col_regency_code }}</th>
+                        <th rowspan="4" class="col-200 hv-sticky-col">{{ t.col_regency }}</th>
                         {% endif %}
 
                         {# 1st Header Row: Business #}
@@ -266,23 +339,7 @@
                         {% endfor %}
                     </tr>
                     <tr>
-                        {# 2nd Header Row: Organizations #}
-                        {% for business in selected_businesses %}
-                        {% with biz_key=business.id|stringformat:"s" %}
-                        {% with orgs=organizations_by_business|get_item:biz_key %}
-                        {% for org in orgs %}
-                        {% with org_key=org.id|stringformat:"s" %}
-                        {% with count=area_counts_by_org|get_item:org_key %}
-                        <th colspan="{{  count  }}" class="text-center">{{  org.shortname  }}</th>
-                        {% endwith %}
-                        {% endwith %}
-                        {% endfor %}
-                        {% endwith %}
-                        {% endwith %}
-                        {% endfor %}
-                    </tr>
-                    <tr>
-                        {# 3rd Header Row: Regions #}
+                        {# 2nd Header Row: Regions #}
                         {% for business in selected_businesses %}
                         {% with biz_key=business.id|stringformat:"s" %}
                         {% with orgs=organizations_by_business|get_item:biz_key %}
@@ -304,7 +361,7 @@
                         {% endfor %}
                     </tr>
                     <tr>
-                        {# 4th Header Row: Areas #}
+                        {# 3rd Header Row: Areas #}
                         {% for business in selected_businesses %}
                         {% with biz_key=business.id|stringformat:"s" %}
                         {% with orgs=organizations_by_business|get_item:biz_key %}
@@ -330,7 +387,7 @@
                         {% endfor %}
                     </tr>
                     <tr>
-                        {# 5th Header Row: Areas (clean) #}
+                        {# 4th Header Row: select-all per area #}
                         {% for business in selected_businesses %}
                         {% with biz_key=business.id|stringformat:"s" %}
                         {% with orgs=organizations_by_business|get_item:biz_key %}
@@ -343,7 +400,7 @@
                         {% for area in areas %}
                         <th class="text-center">
                             <i class="fas fa-check-square text-info select-all-col"
-                                title="Select all regencies for this area" style="cursor:pointer;font-size:11px;"
+                                title="{{ t.tip_select_all_area }}" style="cursor:pointer;font-size:11px;"
                                 data-area-id="{{  area.id  }}"></i>
                         </th>
                         {% endfor %}
@@ -439,47 +496,50 @@
     </div>
 </div>
 
+</div>
+</div>
+
 <!-- Modal: Area-Regency Mapping Edit -->
 <div class="modal fade" id="areaMatrixModal" tabindex="-1" role="dialog" aria-labelledby="areaMatrixModalLabel"
     aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title" id="areaMatrixModalLabel">Edit Area Mapping</h3>
+                <h3 class="modal-title" id="areaMatrixModalLabel">{{ t.modal_edit_title }}</h3>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
                         aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body">
-                <p>Regency: <strong id="modalRegencyName">[regency]</strong></p>
-                <p>Area: <strong id="modalAreaName">[area]</strong></p>
+                <p>{{ t.col_regency }}: <strong id="modalRegencyName">[regency]</strong></p>
+                <p>{{ t.lbl_area }}: <strong id="modalAreaName">[area]</strong></p>
                 <input type="hidden" id="modalRegencyId" />
                 <input type="hidden" id="modalAreaId" />
                 <div id="areaMatrixActionSection" class="mb-2 text-danger small"></div>
                 <div class="form-group">
-                    <label>Status:</label>
+                    <label>{{ t.lbl_status }}:</label>
                     <div id="modalAreaStatus" class="font-weight-bold text-sm"></div>
                 </div>
                 <div class="form-group">
-                    <label for="modalAreaEffective">Effective Date</label>
+                    <label for="modalAreaEffective">{{ t.lbl_effective_date }}</label>
                     <input type="date" class="form-control form-control-sm" id="modalAreaEffective" {%if not can_edit_effective_date%}readonly{% endif %} />
                 </div>
                 <div class="form-group">
-                    <label for="modalAreaTerminated">Terminated Date</label>
+                    <label for="modalAreaTerminated">{{ t.lbl_terminated_date }}</label>
                     <input type="date" class="form-control form-control-sm" id="modalAreaTerminated" />
                 </div>
             </div>
             <input type="hidden" name="csrfmiddlewaretoken" value="{{  csrf_token  }}" />
             <div class="modal-footer d-flex justify-content-between">
                 <div>
-                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button>
                 </div>
                 <div>
                     {% if is_admin or user_site_id == 1 %}
                     <button type="button" class="btn btn-sm btn-danger" data-action="delete"
-                        id="areaMatrixDelete">Delete</button>
+                        id="areaMatrixDelete">{{ t.btn_delete }}</button>
                     {% endif %}
                     <button type="button" class="btn btn-sm btn-success" data-action="save"
-                        id="areaMatrixSave">Save</button>
+                        id="areaMatrixSave">{{ t.btn_save }}</button>
                 </div>
             </div>
         </div>
@@ -492,25 +552,25 @@
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title" id="bulkAreaModalLabel">Bulk Map Area</h3>
+                <h3 class="modal-title" id="bulkAreaModalLabel">{{ t.modal_bulk_title }}</h3>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
                         aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body">
-                <p>Area ID: <strong id="bulkAreaIdDisplay">[area]</strong></p>
+                <p>{{ t.lbl_area_id }}: <strong id="bulkAreaIdDisplay">[area]</strong></p>
                 <input type="hidden" id="bulkAreaId" />
                 <div class="form-group">
-                    <label for="bulkEffective">Effective Date</label>
+                    <label for="bulkEffective">{{ t.lbl_effective_date }}</label>
                     <input type="date" class="form-control form-control-sm" id="bulkEffective" />
                 </div>
                 <div class="form-group">
-                    <label for="bulkTerminated">Terminated Date</label>
+                    <label for="bulkTerminated">{{ t.lbl_terminated_date }}</label>
                     <input type="date" class="form-control form-control-sm" id="bulkTerminated" />
                 </div>
             </div>
             <div class="modal-footer d-flex justify-content-between">
-                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-sm btn-success" id="bulkAreaSave">Apply</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button>
+                <button type="button" class="btn btn-sm btn-success" id="bulkAreaSave">{{ t.btn_apply }}</button>
             </div>
         </div>
     </div>
@@ -519,8 +579,26 @@
 {% endblock %}
 
 {% block extra_js %}
+{% get_translations 'area_matrix' as t %}
 <script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
 <script>
+    const areaLabels = {
+        activate: '{{ t.btn_activate|escapejs }}', deactivate: '{{ t.btn_deactivate|escapejs }}',
+        activating: '{{ t.btn_activating|escapejs }}', deactivating: '{{ t.btn_deactivating|escapejs }}',
+        activateHint: '{{ t.msg_activate_hint|escapejs }}', deactivateHint: '{{ t.msg_deactivate_hint|escapejs }}',
+        activationDone: '{{ t.msg_activation_done|escapejs }}', deactivationDone: '{{ t.msg_deactivation_done|escapejs }}',
+        mappingsActivated: '{{ t.msg_mappings_activated|escapejs }}', mappingsDeactivated: '{{ t.msg_mappings_deactivated|escapejs }}',
+        alreadyActive: '{{ t.msg_already_active|escapejs }}', alreadyInactive: '{{ t.msg_already_inactive|escapejs }}',
+        noActivation: '{{ t.msg_no_activation|escapejs }}', noDeactivation: '{{ t.msg_no_deactivation|escapejs }}',
+        needTerminated: '{{ t.msg_need_terminated|escapejs }}', rowAlreadyActive: '{{ t.msg_row_already_active|escapejs }}',
+        areasActivated: '{{ t.msg_areas_activated|escapejs }}', rowActivatedPrefix: '{{ t.msg_row_activated_prefix|escapejs }}',
+        saveError: '{{ t.msg_save_error|escapejs }}',
+        noMapping: '{{ t.status_no_mapping|escapejs }}', active: '{{ t.status_active|escapejs }}',
+        inactive: '{{ t.status_inactive|escapejs }}', select: '{{ t.ph_select|escapejs }}',
+        selectAll: '{{ t.ph_select_all|escapejs }}', allIslands: '{{ t.lbl_all_islands|escapejs }}',
+        allBusinesses: '{{ t.lbl_all_businesses|escapejs }}', allOrganizations: '{{ t.lbl_all_organizations|escapejs }}',
+        allRegions: '{{ t.lbl_all_regions|escapejs }}', allProvinces: '{{ t.lbl_all_provinces|escapejs }}'
+    };
     const canEditAreaEffectiveDate = {{  can_edit_effective_date|yesno:"true,false"  }};
     document.addEventListener('DOMContentLoaded', function () {
         function applyStickyHeaderPositions() {
@@ -570,8 +648,8 @@
             $('.bulk-instruction').remove();
             $('#bulkAreaModal .modal-body').append(
                 '<div class="alert alert-info p-2 mb-1 small bulk-instruction">' +
-                '<strong>Activate:</strong> Will activate only inactive/unmapped regencies<br>' +
-                '<strong>Deactivate:</strong> Will deactivate only active regencies' +
+                '<strong>' + areaLabels.activate + ':</strong> ' + areaLabels.activateHint + '<br>' +
+                '<strong>' + areaLabels.deactivate + ':</strong> ' + areaLabels.deactivateHint +
                 '</div>'
             );
 
@@ -579,8 +657,8 @@
             $('.bulk-action-buttons').remove();
             $('#bulkAreaModal .modal-footer').prepend(
                 '<div class="bulk-action-buttons">' +
-                '<button type="button" class="btn btn-sm btn-success mr-2" id="bulkActivate">Activate</button>' +
-                '<button type="button" class="btn btn-sm btn-warning" id="bulkDeactivate">Deactivate</button>' +
+                '<button type="button" class="btn btn-sm btn-success mr-2" id="bulkActivate">' + areaLabels.activate + '</button>' +
+                '<button type="button" class="btn btn-sm btn-warning" id="bulkDeactivate">' + areaLabels.deactivate + '</button>' +
                 '</div>'
             );
 
@@ -605,7 +683,7 @@
             let activatedCount = 0;
             let skippedCount = 0;
 
-            $('#bulkActivate').prop('disabled', true).text('Activating...');
+            $('#bulkActivate').prop('disabled', true).text(areaLabels.activating);
 
             $cells.each(function () {
                 const $icon = $(this);
@@ -661,13 +739,13 @@
 
             function finishActivation() {
                 $('#bulkAreaModal').modal('hide');
-                $('#bulkActivate').prop('disabled', false).text('Activate');
+                $('#bulkActivate').prop('disabled', false).text(areaLabels.activate);
 
                 if (activatedCount > 0) {
-                    alert(`Bulk activation completed: ${activatedCount} mappings activated, ${skippedCount} already active (skipped).`);
+                    alert(`${areaLabels.activationDone} ${activatedCount} ${areaLabels.mappingsActivated} ${skippedCount} ${areaLabels.alreadyActive}`);
                     location.reload();
                 } else {
-                    alert('No changes made. All mappings were already active.');
+                    alert(areaLabels.noActivation);
                 }
             }
         });
@@ -679,7 +757,7 @@
             const csrfToken = $('[name="csrfmiddlewaretoken"]').val();
 
             if (!terminatedVal) {
-                alert('Please set a termination date for deactivation.');
+                alert(areaLabels.needTerminated);
                 return;
             }
 
@@ -695,7 +773,7 @@
             let deactivatedCount = 0;
             let skippedCount = 0;
 
-            $('#bulkDeactivate').prop('disabled', true).text('Deactivating...');
+            $('#bulkDeactivate').prop('disabled', true).text(areaLabels.deactivating);
 
             $cells.each(function () {
                 const $icon = $(this);
@@ -751,13 +829,13 @@
 
             function finishDeactivation() {
                 $('#bulkAreaModal').modal('hide');
-                $('#bulkDeactivate').prop('disabled', false).text('Deactivate');
+                $('#bulkDeactivate').prop('disabled', false).text(areaLabels.deactivate);
 
                 if (deactivatedCount > 0) {
-                    alert(`Bulk deactivation completed: ${deactivatedCount} mappings deactivated, ${skippedCount} already inactive (skipped).`);
+                    alert(`${areaLabels.deactivationDone} ${deactivatedCount} ${areaLabels.mappingsDeactivated} ${skippedCount} ${areaLabels.alreadyInactive}`);
                     location.reload();
                 } else {
-                    alert('No changes made. No active mappings found to deactivate.');
+                    alert(areaLabels.noDeactivation);
                 }
             }
         });
@@ -774,7 +852,7 @@
             });
 
             if (!$targets.length) {
-                alert('All areas for this regency are already active.');
+                alert(areaLabels.rowAlreadyActive);
                 return;
             }
 
@@ -817,7 +895,7 @@
                             $bulkIcon.addClass('text-success').removeClass('text-muted').css('pointer-events', '');
 
                             if (activatedCount > 0) {
-                                alert(`Activated ${activatedCount} areas for this regency.`);
+                                alert(`${areaLabels.rowActivatedPrefix} ${activatedCount} ${areaLabels.areasActivated}`);
                             }
                         }
                     },
@@ -852,15 +930,15 @@
         $('#modalAreaTerminated').val(terminated);
 
         if (status === null) {
-            $('#modalAreaStatus').text('No Mapping').data('status', null);
+            $('#modalAreaStatus').text(areaLabels.noMapping).data('status', null);
             // allow edit only when user has permission
             $('#modalAreaEffective').prop('readonly', !canEditEffectiveDate);
         } else if (status === 1) {
-            $('#modalAreaStatus').text('Active').data('status', 1);
+            $('#modalAreaStatus').text(areaLabels.active).data('status', 1);
             // allow editing effective for permitted roles even when active
             $('#modalAreaEffective').prop('readonly', !canEditEffectiveDate);
         } else {
-            $('#modalAreaStatus').text('Inactive').data('status', 0);
+            $('#modalAreaStatus').text(areaLabels.inactive).data('status', 0);
             $('#modalAreaEffective').prop('readonly', !canEditEffectiveDate);
         }
 
@@ -905,7 +983,7 @@
                 location.reload();
             },
             error: (xhr) => {
-                alert('Error saving area mapping: ' + xhr.responseText);
+                alert(areaLabels.saveError + ' ' + xhr.responseText);
             }
         });
     });
@@ -949,20 +1027,21 @@
     const initMultiselect = (id, width, allText) => {
         $(id).multiselect({
             includeSelectAllOption: true,
+            selectAllText: areaLabels.selectAll,
             enableFiltering: false,
             buttonWidth: width,
             maxHeight: 300,
-            nonSelectedText: 'Select',
+            nonSelectedText: areaLabels.select,
             allSelectedText: allText,
             numberDisplayed: 1,
         });
     };
 
-    initMultiselect('#islandFilter', '150px', 'All Islands');
-    initMultiselect('#businessFilter', '120px', 'All Businesses');
-    initMultiselect('#organizationFilter', '200px', 'All Organizations');
-    initMultiselect('#regionFilter', '150px', 'All Regions');
-    initMultiselect('#provinceFilter', '150px', 'All Provinces');
+    initMultiselect('#islandFilter', '100%', areaLabels.allIslands);
+    initMultiselect('#businessFilter', '100%', areaLabels.allBusinesses);
+    initMultiselect('#organizationFilter', '100%', areaLabels.allOrganizations);
+    initMultiselect('#regionFilter', '100%', areaLabels.allRegions);
+    initMultiselect('#provinceFilter', '100%', areaLabels.allProvinces);
 
     if (performance.navigation.type === performance.navigation.TYPE_RELOAD) {
         ['#islandFilter', '#provinceFilter', '#businessFilter', '#organizationFilter', '#regionFilter']

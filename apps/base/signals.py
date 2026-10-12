@@ -3,7 +3,7 @@ from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 from django.contrib.auth.models import User
 from .user_models import ForcePasswordStatus
-from apps.base.models.password_policy import PasswordPolicy
+from apps.base.models.password_policy_models import PasswordPolicy
 
 
 # FaisalS | HF-8 - Forced Password Change function
@@ -36,4 +36,24 @@ def check_standard_password_on_login(sender, request, user, **kwargs):
         status.save()
         if request and hasattr(request, "session"):
             request.session["is_standard_password"] = True
+
+
+@receiver(user_logged_in)
+def sync_user_language_on_login(sender, request, user, **kwargs):
+    """
+    When a user logs in, automatically activate their preferred language
+    configured in UserProfile and persist it in their session.
+    """
+    if not user:
+        return
+    try:
+        from django.utils import translation
+        profile = getattr(user, "userprofile", None)
+        if profile and profile.language:
+            lang = profile.language
+            translation.activate(lang)
+            if request and hasattr(request, "session"):
+                request.session[translation.LANGUAGE_SESSION_KEY] = lang
+    except Exception:
+        pass
 

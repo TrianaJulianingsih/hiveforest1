@@ -1,0 +1,48 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20260629-5">
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'best_estimate' as t %}
+
+<div class="best-estimate-page"
+     data-id=""
+     data-status=""
+     data-user-role="{{ user_role|default:'' }}"
+     data-url-worksheet="{% url 'bom:best_estimate:best_estimate_worksheet_data_ajax' %}"
+     data-url-preview="{% url 'bom:best_estimate:best_estimate_worksheet_preview_ajax' %}"
+     data-url-save-template="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+     data-url-submit-template="{% url 'bom:best_estimate:best_estimate_submit_ajax' 0 %}"
+     data-url-approve-template="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+     data-url-reject-template="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}"
+     data-confirm-title="{{ t.confirm_title }}"
+     data-confirm-submit="{{ t.confirm_submit }}"
+     data-confirm-approve="{{ t.confirm_approve }}"
+     data-confirm-reject="{{ t.confirm_reject }}"
+     data-btn-yes="{{ t.btn_yes }}"
+     data-btn-cancel="{{ t.btn_cancel }}"
+     data-success-save="{{ t.success_save }}"
+     data-success-submit="{{ t.success_submit }}"
+     data-success-approve="{{ t.success_approve }}"
+     data-success-reject="{{ t.success_reject }}">
+
+  {% include 'best_estimate/partials/_header.html' with header_context=None %}
+  {% include 'best_estimate/partials/_toolbar.html' %}
+  {% include 'best_estimate/partials/_summary.html' %}
+  {% include 'best_estimate/partials/_table.html' %}
+  {% include 'best_estimate/partials/_loading.html' %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="{% static 'bom/js/best_estimate.js' %}?v=20260629-5"></script>
+{% endblock %}

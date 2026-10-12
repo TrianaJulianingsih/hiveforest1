@@ -1,0 +1,171 @@
+{% extends 'main.html' %}
+{% load i18n static %}
+
+{% block content %}
+{{ block.super }}
+
+<div class="card card-primary card-outline hiveforest">
+  <div class="card-header">
+    <h1 class="card-title">
+      <b>{% if form.instance.pk %}Edit Price{% else %}Add Price{% endif %}</b>
+    </h1>
+    <div class="card-tools">
+      <a href="{% url 'finance:itemprice_list' %}" class="btn btn-sm btn-secondary">
+        <i class="fas fa-list"></i> Item Prices
+      </a>
+    </div>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card-body">
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      {% if form.instance.pk %}
+      <div class="alert alert-warning py-2">
+        Saving keeps the current row as an <b>archive</b> and stores your values as a
+        new row. Past calculations stay traceable.
+      </div>
+      {% endif %}
+
+      <div class="form-row">
+        <div class="form-group col-md-4">
+          <label for="{{ form.distributor.id_for_label }}">Distributor</label>
+          {{ form.distributor }}
+          {% for e in form.distributor.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group col-md-8">
+          <label for="{{ form.distitem.id_for_label }}">Item</label>
+          {{ form.distitem }}
+          <small class="form-text text-muted">Pick the distributor first.</small>
+          {% for e in form.distitem.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group col-md-4">
+          <label for="{{ form.salestype.id_for_label }}">Sales Type</label>
+          {{ form.salestype }}
+          {% for e in form.salestype.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group col-md-4">
+          <label for="{{ form.effective.id_for_label }}">Effective date</label>
+          {{ form.effective }}
+          <small class="form-text text-muted">
+            Raising a price? Add a new date instead of editing an old row.
+          </small>
+          {% for e in form.effective.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group col-md-4">
+          <label for="{{ form.hna.id_for_label }}">HNA</label>
+          {{ form.hna }}
+          {% for e in form.hna.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group col-md-4">
+          <label for="{{ form.hjp.id_for_label }}">HJP</label>
+          {{ form.hjp }}
+          {% for e in form.hjp.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group col-md-4">
+          <label>Last recorded price</label>
+          <div id="harga_terakhir" class="border rounded px-3 py-2 text-muted small">
+            Select an item.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-save"></i> Save
+      </button>
+      {% if not form.instance.pk %}
+      <button type="submit" name="simpan_lanjut" value="1" class="btn btn-success">
+        <i class="fas fa-plus"></i> Save &amp; add another
+      </button>
+      {% endif %}
+      <a href="{% url 'finance:itemprice_list' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<script>
+$(function () {
+  var $distributor = $('#{{ form.distributor.id_for_label }}');
+  var $item        = $('#{{ form.distitem.id_for_label }}');
+  var $salestype   = $('#{{ form.salestype.id_for_label }}');
+  var $kotak       = $('#harga_terakhir');
+
+  if ($.fn.select2) {
+    $distributor.select2({ width: '100%' });
+    $item.select2({ width: '100%' });
+    $salestype.select2({ width: '100%' });
+  }
+
+  function muatItem(terpilih) {
+    var distributor = $distributor.val();
+    if (!distributor) {
+      $item.empty().append($('<option>', { value: '', text: 'Select a distributor first' }));
+      if ($.fn.select2) { $item.trigger('change.select2'); }
+      return;
+    }
+
+    $.getJSON('{% url "finance:itemprice_item_options" %}', { distributor: distributor })
+      .done(function (data) {
+        $item.empty().append($('<option>', { value: '', text: '---------' }));
+        $.each(data.items, function (_, it) {
+          $item.append($('<option>', { value: it.id, text: it.label }));
+        });
+        if (terpilih) { $item.val(terpilih); }
+        if ($.fn.select2) { $item.trigger('change.select2'); }
+        tampilkanHargaTerakhir();
+      });
+  }
+
+  function tampilkanHargaTerakhir() {
+    var item = $item.val();
+    if (!item) {
+      $kotak.html('Select an item.').addClass('text-muted');
+      return;
+    }
+
+    $.getJSON('{% url "finance:itemprice_last_price" %}', {
+      distitem: item,
+      salestype: $salestype.val() || ''
+    }).done(function (data) {
+      if (!data.ada) {
+        $kotak.html('No previous price for this item.').addClass('text-muted');
+        return;
+      }
+      $kotak.removeClass('text-muted').html(
+        '<div><b>HNA</b> ' + data.hna + ' &nbsp; <b>HJP</b> ' + data.hjp + '</div>' +
+        '<div class="text-muted">' + data.salestype + ' · ' + data.effective + '</div>'
+      );
+    });
+  }
+
+  // Saat edit, daftar item sudah terisi dari server; jangan ditimpa.
+  $distributor.on('change', function () { muatItem(null); });
+  $item.on('change', tampilkanHargaTerakhir);
+  $salestype.on('change', tampilkanHargaTerakhir);
+
+  if ($distributor.val() && !$item.val()) {
+    muatItem(null);
+  } else {
+    tampilkanHargaTerakhir();
+  }
+});
+</script>
+{% endblock %}

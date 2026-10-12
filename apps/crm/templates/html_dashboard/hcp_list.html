@@ -342,6 +342,8 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('#back-to-top-btn')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      var scrollEl = document.querySelector('[data-table-scroll]');
+      if (scrollEl) { scrollEl.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
   });
 })();

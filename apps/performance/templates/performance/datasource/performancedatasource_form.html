@@ -1,0 +1,69 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% if mode == 'add' %}Performance Data Source Add{% else %}Performance Data Source Edit{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest">
+    <form method="post" action="{% if mode == 'add' %}{% url 'performance:datasource_create' %}{% else %}{% url 'performance:datasource_edit' performancedatasource.pk %}{% endif %}">
+        {% csrf_token %}
+        <div class="card-header ui-sortable-handle" style="cursor: move;">
+            <h1 class="card-title"><b>{% if mode == 'add' %}Add Performance Data Source{% else %}Edit Performance Data Source | {{ performancedatasource.name }}{% endif %}</b></h1>
+        </div>
+        <div class="card-body hiveforest">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.performance_group.label_tag }}
+                        {{ form.performance_group }}<span class="text-danger">*</span>
+                        {{ form.performance_group.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.code.label_tag }}
+                        {{ form.code }}<span class="text-danger">*</span>
+                        {{ form.code.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}<span class="text-danger">*</span>
+                        {{ form.name.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.measurement_unit.label_tag }}
+                        {{ form.measurement_unit }}<span class="text-danger">*</span>
+                        {{ form.measurement_unit.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.value.label_tag }}
+                        {{ form.value }}<span class="text-danger">*</span>
+                        {{ form.value.errors }}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.status.label_tag }}
+                        {{ form.status }}
+                        {{ form.status.errors }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" style="display:flex;flex-direction: row;justify-content: flex-start;">
+            <button type="submit" name="action" value="save" class="btn btn-success">
+                <i class="fas fa-save"></i> Save
+            </button>
+            <a href="{% url 'performance:datasource_list' %}" class="btn btn-secondary ml-2">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+            <a href="{% url 'performance:group_list' %}" class="btn btn-primary ml-2">
+                <i class="fas fa-layer-group"></i> Groups
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

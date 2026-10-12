@@ -1,0 +1,68 @@
+<div class="card be-table-card">
+  <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+    <table class="table be-table table-hover table-striped table-bordered text-nowrap">
+      <thead style="position: sticky; top: 0; z-index: 5;">
+        <tr>
+          <th rowspan="2">Product</th>
+          <th colspan="3" class="bg-secondary">{{ t.col_avg_value }}</th>
+          <th colspan="3" class="bg-warning">{{ t.col_target_value }}</th>
+          <th colspan="4" class="bg-primary">Est Month</th>
+          <th colspan="2" class="bg-info">{{ t.col_achievement }}</th>
+          <th colspan="2" class="bg-success">{{ t.col_growth }}</th>
+        </tr>
+        <tr>
+          <th>{{ t.col_avg_hjp }}</th>
+          <th>{{ t.col_avg_unit }}</th>
+          <th>{{ t.col_avg_value }}</th>
+          <th>{{ t.col_target_hjp }}</th>
+          <th>{{ t.col_target_unit }}</th>
+          <th>{{ t.col_target_value }}</th>
+          <th id="be-col-month1">{{ t.col_be_month1 }}</th>
+          <th id="be-col-month2">{{ t.col_be_month2 }}</th>
+          <th id="be-col-month3">{{ t.col_be_month3 }}</th>
+          <th>VALUE</th>
+          <th>Unit</th>
+          <th>Value</th>
+          <th>Unit</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody id="be-details-tbody">
+        <tr class="be-skeleton-row">
+          <td colspan="15">
+            <div class="be-skeleton be-skeleton-line"></div>
+            <div class="be-skeleton be-skeleton-line short"></div>
+            <div class="be-skeleton be-skeleton-line"></div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="be-total-row">
+          <td>{{ t.sum_total }}</td>
+          <td>-</td>
+          <td id="be-total-avg-unit">0.00</td>
+          <td id="be-total-avg-val">0.00</td>
+          <td>-</td>
+          <td id="be-total-target-unit">0.00</td>
+          <td id="be-total-target-val">0.00</td>
+          <td id="be-total-be1-unit">0.00</td>
+          <td id="be-total-be2-unit">0.00</td>
+          <td id="be-total-be3-unit">0.00</td>
+          <td id="be-total-be-val">0.00</td>
+          <td id="be-total-achievement-unit" class="text-center">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-achievement-value" class="text-center">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-growth-unit" class="text-center">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-growth-value" class="text-center">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>

@@ -16,6 +16,7 @@
   </li>
   <li class="list-group-item hiveforest">
     <a href="{% url 'admin:humancapital_employee_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Employees</a> |
-    <a href="{% url 'admin:humancapital_employeetitle_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Titles</a>
+    <a href="{% url 'admin:humancapital_employeetitle_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Titles</a> |
+    <a href="{% url 'admin:humancapital_employeelevel_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Levels</a>
   </li>
 </ul>
