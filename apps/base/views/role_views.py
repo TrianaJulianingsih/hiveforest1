@@ -1,7 +1,6 @@
 import datetime
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.db.models import Case, CharField, Count, IntegerField, Min, OuterRef, Prefetch, Q, Subquery, Value, When
@@ -10,20 +9,21 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.dateformat import format as date_format
-from apps.base.utils.console_i18n import ct_lazy as _
+from django.utils.http import urlencode
+from apps.base.utils.console_i18n_utils import ct_lazy as _
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.base.utils.console_nav import safe_next
+from apps.base.utils.console_nav_utils import safe_next
 from apps.base.utils.data_scope_utils import (
     role_scope_log_data, role_scope_summary, role_scopes, save_role_scopes, scope_state_choices,
 )
 from apps.base.datatable.views_datatable import AjaxDatatable, ordered_by_column
 from apps.base.forms.role_forms import RoleAccessForm, RoleForm, next_role_code
-from apps.base.mixins import SystemLogMixin
+from apps.base.mixins import ConsoleStaffRequiredMixin, SystemLogMixin
 from apps.base.models import CMSPermission, Role
 from apps.base.models.system_log_models import LogAction
-from apps.base.models.utils import get_nested_attr
+from apps.base.models.utils_models import get_nested_attr
 from apps.base.views.generic_views import SoftDelete
 from apps.base.services.system_log_service import get_changes
 from apps.base.views.user_console_views import LOG_MODULE, summarize_role_access
@@ -52,7 +52,7 @@ class RoleThis:
     ]
 
 
-class RoleList(LoginRequiredMixin, TemplateView):
+class RoleList(ConsoleStaffRequiredMixin, TemplateView):
     template_name = "base/role/role_list.html"
     login_url = reverse_lazy("login")
     columns = RoleThis.columns
@@ -71,7 +71,7 @@ class RoleList(LoginRequiredMixin, TemplateView):
         return context
 
 
-class RoleAjax(LoginRequiredMixin, AjaxDatatable):
+class RoleAjax(ConsoleStaffRequiredMixin, AjaxDatatable):
     login_url = reverse_lazy("login")
     model = RoleThis.model
     prefetch = (Prefetch("group", queryset=Group.objects.order_by("name").only("pk", "name")),)
@@ -236,7 +236,7 @@ def role_log_data(role, access=None):
     return data
 
 
-class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
+class RoleFormView(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """One combined form: Role fields + its Access tree (Applications/Modules/Menus)."""
 
     template_name = "base/role/role_form.html"
@@ -301,8 +301,12 @@ class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
                 obj=role, old_data=old_data, new_data=new_data,
                 metadata={"changes": get_changes(old_data, new_data)} if old_data else None,
             )
+            back_url = safe_next(request, reverse_lazy(RoleThis.url_list))
+            if request.POST.get("action") == "apply":  # Apply: save and stay on the form
+                messages.success(request, _("Changes applied."))
+                return redirect(f"{reverse_lazy('role_edit', args=[role.pk])}?{urlencode({'next': back_url})}")
             messages.success(request, _("Role saved successfully."))
-            return redirect(safe_next(request, reverse_lazy(RoleThis.url_list)))
+            return redirect(back_url)
 
         selected_apps = [int(v) for v in request.POST.getlist("application") if v.isdigit()]
         selected_mods = [int(v) for v in request.POST.getlist("module") if v.isdigit()]
@@ -326,13 +330,13 @@ class RoleFormView(LoginRequiredMixin, SystemLogMixin, View):
         })
 
 
-class RoleSoftDelete(SoftDelete):
+class RoleSoftDelete(ConsoleStaffRequiredMixin, SoftDelete):
     model = RoleThis.model
     namespace = RoleThis.namespace
     url_list = RoleThis.url_list
 
 
-class RoleDetailView(LoginRequiredMixin, View):
+class RoleDetailView(ConsoleStaffRequiredMixin, View):
     template_name = "base/role/role_detail.html"
     login_url = reverse_lazy("login")
 
@@ -365,7 +369,7 @@ class RoleDetailView(LoginRequiredMixin, View):
         })
 
 
-class RoleQuickCreate(LoginRequiredMixin, SystemLogMixin, View):
+class RoleQuickCreate(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """JSON create used by the "New role" popup on the user form; access is set later on the Role page."""
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Roles"

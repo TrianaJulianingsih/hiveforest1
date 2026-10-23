@@ -6,6 +6,8 @@ from django.utils.translation import gettext_lazy as _
 from apps.base.models.currency_models import Currency
 from apps.base.models.location_models import Country
 from apps.supplychain.models.distributions_models import DistributorItem
+from apps.supplychain.models.customer_models import Customer
+from apps.supplychain.models.incoterm_models import Incoterm
 from apps.supplychain.models.purchase_order_models import (
     POExportHeader,
     POExportDetail,
@@ -26,11 +28,12 @@ class POExportHeaderForm(forms.ModelForm):
             "po_no",
             "po_id",
             "country",
+            "customer",
             "purchase_date",
             "coo_no",
             "coo_date",
             "currency",
-            "incoterms",
+            "incoterm",
             "eta_requested",
             "remarks",
             "status",
@@ -38,9 +41,9 @@ class POExportHeaderForm(forms.ModelForm):
         widgets = {
             "po_no": forms.TextInput(
                 attrs={
-                    "class": "form-control",
-                    "placeholder": _("Contoh: PO-2026-001"),
-                    "required": "required",
+                    "class": "form-control bg-light font-weight-bold",
+                    "placeholder": _("Auto (e.g. 2026-009-AL)"),
+                    "readonly": "readonly",
                 }
             ),
             "po_id": forms.TextInput(
@@ -49,21 +52,23 @@ class POExportHeaderForm(forms.ModelForm):
                     "placeholder": _("Contoh: EXT-REF-001"),
                 }
             ),
-            "country": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;"}),
+            "country": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;", "required": "required"}),
+            "customer": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;"}),
             "purchase_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
             "coo_no": forms.TextInput(
                 attrs={
-                    "class": "form-control",
-                    "placeholder": _("Nomor COO"),
+                    "class": "form-control bg-light font-weight-bold",
+                    "placeholder": _("Auto (e.g. 009)"),
+                    "readonly": "readonly",
                 }
             ),
             "coo_date": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
             "currency": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;"}),
-            "incoterms": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;"}),
+            "incoterm": forms.Select(attrs={"class": "form-control select2", "style": "width: 100%;"}),
             "eta_requested": forms.DateInput(
                 attrs={"class": "form-control", "type": "date"}
             ),
@@ -82,12 +87,23 @@ class POExportHeaderForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["po_no"].required = False
+        self.fields["coo_no"].required = False
+
+        if "customer" in self.fields:
+            self.fields["customer"].queryset = Customer.objects.filter(
+                deleted=False
+            ).order_by("name")
         self.fields["country"].queryset = Country.objects.filter(
             deleted=False
         ).order_by("name")
         self.fields["currency"].queryset = Currency.objects.filter(
             deleted=False
         ).order_by("code")
+        if "incoterm" in self.fields:
+            self.fields["incoterm"].queryset = Incoterm.objects.filter(
+                deleted=False
+            ).order_by("code")
         self.fields["status"].widget = forms.Select(
             choices=((1, _("Aktif")), (0, _("Non-Aktif"))),
             attrs={"class": "form-control select2", "style": "width: 100%;"},
@@ -97,9 +113,33 @@ class POExportHeaderForm(forms.ModelForm):
         if not self.instance.pk and "currency" in self.fields:
             default_curr = Currency.objects.filter(
                 is_default=True, deleted=False
-            ).first()
+            ).first() or Currency.objects.filter(code="USD", deleted=False).first()
             if default_curr:
                 self.fields["currency"].initial = default_curr.pk
+
+    def clean(self):
+        cleaned_data = super().clean()
+        country = cleaned_data.get("country")
+        purchase_date = cleaned_data.get("purchase_date")
+        po_no = cleaned_data.get("po_no")
+        coo_no = cleaned_data.get("coo_no")
+
+        if country and (not po_no or not coo_no):
+            auto_coo, auto_po = POExportHeader.generate_next_numbers(
+                country=country,
+                purchase_date=purchase_date,
+                exclude_pk=self.instance.pk,
+            )
+            if not coo_no:
+                cleaned_data["coo_no"] = auto_coo
+            if not po_no:
+                cleaned_data["po_no"] = auto_po
+
+        incoterm = cleaned_data.get("incoterm")
+        if incoterm:
+            cleaned_data["incoterms"] = incoterm.code
+
+        return cleaned_data
 
 
 # ╔══════════════════════════════════════════════════════════════╗
@@ -168,6 +208,8 @@ class POExportDetailForm(forms.ModelForm):
         self.fields["currency"].queryset = Currency.objects.filter(
             deleted=False
         ).order_by("code")
+        self.fields["total"].required = False
+        self.fields["currency"].required = False
 
     def clean_qty(self):
         qty = self.cleaned_data.get("qty")
@@ -197,7 +239,7 @@ POExportDetailFormSet = inlineformset_factory(
     POExportHeader,
     POExportDetail,
     form=POExportDetailForm,
-    extra=1,
+    extra=0,
     can_delete=True,
 )
 

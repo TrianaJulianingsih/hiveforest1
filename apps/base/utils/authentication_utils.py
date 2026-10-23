@@ -35,24 +35,40 @@ from apps.base.services.validator_service import (
 def get_client_ip(request):
     if not request:
         return None
-    
+
+    raw_ip = None
     # Check direct client IP headers from proxies/gateways
     cf_ip = request.META.get("HTTP_CF_CONNECTING_IP")
     if cf_ip:
-        return cf_ip.strip()
-
-    real_ip = request.META.get("HTTP_X_REAL_IP")
-    if real_ip:
-        return real_ip.strip()
-
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
+        raw_ip = cf_ip.strip()
+    elif request.META.get("HTTP_X_REAL_IP"):
+        raw_ip = request.META.get("HTTP_X_REAL_IP").strip()
+    elif request.META.get("HTTP_X_FORWARDED_FOR"):
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
         ips = [ip.strip() for ip in forwarded.split(",") if ip.strip()]
         if ips:
-            # Pick first IP in the forwarded chain
-            return ips[0]
+            raw_ip = ips[0]
+    else:
+        raw_ip = request.META.get("REMOTE_ADDR")
 
-    return request.META.get("REMOTE_ADDR")
+    if not raw_ip:
+        return None
+
+    # Strip port if present (e.g. 127.0.0.1:8000), ignoring IPv6
+    clean_ip = str(raw_ip).strip()
+    if "," in clean_ip:
+        clean_ip = clean_ip.split(",")[0].strip()
+    if ":" in clean_ip and not clean_ip.count(":") > 1:
+        clean_ip = clean_ip.split(":")[0].strip()
+
+    # Validate IP address format for PostgreSQL inet type
+    import ipaddress
+    try:
+        ipaddress.ip_address(clean_ip)
+        return clean_ip
+    except ValueError:
+        return None
+
 
 
 def parse_user_agent(user_agent):

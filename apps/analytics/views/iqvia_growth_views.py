@@ -40,7 +40,7 @@ XLS_HEADER_FILL = PatternFill("solid", fgColor="1A472A")
 @login_required
 def iqvia_growth(request):
     context = {
-        "title": "IQVIA Growth",
+        # "title": "IQVIA Growth",
         "dimension_groups": get_dimension_groups(),
         "years": get_available_years(),
         "top_limits": [5, 10, 15, 20],

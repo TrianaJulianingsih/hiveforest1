@@ -61,8 +61,21 @@ $(document).ready(function () {
             fetch(exportUrl('json'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
                 .then(({ title, headers, rows, filename }) => {
-                    const body = [headers.map(h => ({ text: hfT(h), style: 'th' }))]
-                        .concat(rows.map(r => r.map(c => String(c == null ? '' : c))));
+                    // pdfmake can't wrap a word without spaces (emails, codes): give long ones break points
+                    const wrap = (v) => String(v == null ? '' : v).replace(/\S{18,}/g, (w) => w.replace(/([@._\-\/])/g, '$1\u200B'));
+                    const body = [headers.map(h => ({ text: hfT(h), style: 'th' }))].concat(rows.map(r => r.map(wrap)));
+                    // Each column first gets room for its longest unbreakable word (dates, statuses, header words), then the
+                    // rest of the page is shared by content length (capped, so one long position can't take it all).
+                    const cells = (i) => rows.map(r => String(r[i] == null ? '' : r[i]));
+                    const longestWord = (texts) => Math.max(0, ...texts.map(t => Math.max(0, ...wrap(t).split(/[\s\u200B]+/).map(w => w.length))));
+                    const CHAR = 4.2;  // ~pt per character at the 7.5pt font
+                    const minW = headers.map((h, i) => Math.max(longestWord([hfT(h)]) * CHAR * 1.15,  // headers are bold
+                        Math.min(longestWord(cells(i)), 18) * CHAR));
+                    const extra = headers.map((h, i) => Math.max(Math.min(Math.max(0, ...cells(i).map(t => t.length)), 30) * CHAR - minW[i], 0));
+                    const usable = 842 - 24 - 24 - headers.length * 9 - 1;  // A4 landscape minus margins, cell padding, lines
+                    const spare = Math.max(usable - minW.reduce((a, b) => a + b, 0), 0);
+                    const extraTotal = extra.reduce((a, b) => a + b, 0) || 1;
+                    const widths = minW.map((m, i) => Math.floor(m + (spare * extra[i]) / extraTotal));
                     pdfMake.createPdf({
                         pageOrientation: 'landscape',
                         pageSize: 'A4',
@@ -71,7 +84,7 @@ $(document).ready(function () {
                             { text: hfT(title), style: 'title' },
                             { text: hfT('{n} rows · exported {date}', { n: rows.length, date: new Date().toLocaleString() }), style: 'sub' },
                             {
-                                table: { headerRows: 1, widths: headers.map(() => '*'), body },
+                                table: { headerRows: 1, widths, body },
                                 layout: {
                                     fillColor: (i) => (i === 0 ? '#4A6CC4' : (i % 2 === 0 ? '#F6F7F9' : null)),
                                     hLineColor: () => '#E4E6EA',

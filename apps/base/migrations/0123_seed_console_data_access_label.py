@@ -1,6 +1,6 @@
 from django.db import migrations
 
-from apps.base.utils.console_i18n import seed_phrases, unseed_phrases
+from apps.base.utils.console_i18n_utils import seed_phrases, unseed_phrases
 
 # Role form / detail: "Access Data" panel renamed to "Data Access".
 ENTRIES = [

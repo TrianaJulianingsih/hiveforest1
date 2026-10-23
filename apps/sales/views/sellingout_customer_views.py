@@ -1,3 +1,13 @@
+# ============================================================
+#  Name: Selling Out Customer Views
+#  Type: View
+#  Purpose: Views for mapping missing outlet customers
+# ╟╢
+#  Path: apps/sales/views/sellingout_customer_views.py
+#  Created: Sep-2026 by HiveForest Team
+#  Updates: Oct/19-2026 - Translation & audit log standard
+# ============================================================
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -9,14 +19,29 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
+from apps.base.models.system_log_models import LogAction
 from apps.base.models.permission_models import CMSPermission
+from apps.base.services.system_log_service import SystemLogService
 from apps.cms.models import MenuItem
 from apps.sales.models.customer_models import Customer, CustomerType, Outlet
 from apps.sales.models.sales_models import SellingOut
 from apps.sales.outlet_customer_sync_worker import start_outlet_customer_sync
+from apps.sales.utils.customer_match_utils import suggest_customers
+
+
+def _with_customer_details(customers):
+    return customers.select_related("regency", "custtype").prefetch_related(Prefetch(
+        "outlet_set",
+        queryset=Outlet.objects.filter(deleted=False)
+        .select_related("branch", "distributor")
+        .order_by("name", "id"),
+        to_attr="linked_outlets",
+    ))
 
 
 def _require_outlet_menu_access(user):
+    if getattr(user, "is_superuser", False):
+        return
     menu = MenuItem.objects.filter(
         code="CMS-MENU-SM-OUT", status=1, deleted=False
     ).first()
@@ -29,18 +54,23 @@ class NewCustomerForm(forms.ModelForm):
         model = Customer
         fields = ("name", "custtype", "code", "initial", "shortname")
         widgets = {
-            field: forms.TextInput(attrs={"class": "form-control"})
+            field: forms.TextInput(attrs={"class": "uf-input"})
             for field in ("name", "code", "initial", "shortname")
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["name"].label = _("Name")
+        self.fields["custtype"].label = _("Customer Type")
+        self.fields["code"].label = _("Code")
+        self.fields["initial"].label = _("Initial")
+        self.fields["shortname"].label = _("Shortname")
         self.fields["name"].required = True
         self.fields["custtype"].required = True
         self.fields["custtype"].queryset = CustomerType.objects.filter(
             status=1, deleted=False
         ).order_by("name")
-        self.fields["custtype"].widget.attrs["class"] = "form-control"
+        self.fields["custtype"].widget.attrs["class"] = "uf-input"
 
     def clean_code(self):
         return self.cleaned_data["code"] or None
@@ -50,6 +80,21 @@ def _link_outlet_customer(outlet, customer, user):
     outlet.customer = customer
     outlet.save(user=user, update_fields=["customer", "uat", "uby"])
     transaction.on_commit(lambda: start_outlet_customer_sync(outlet.pk))
+
+
+def _log_system(request, action, description, obj=None):
+    user = request.user if hasattr(request.user, "_meta") else None
+    SystemLogService.log(
+        request=request,
+        user=user,
+        action=action,
+        module="Sales",
+        feature="Missing Customers",
+        obj=obj,
+        description=description,
+        status="SUCCESS",
+        log_type="SYSTEM",
+    )
 
 
 @login_required
@@ -102,13 +147,21 @@ def sellingout_missing_customers(request):
     page = Paginator(outlets, 25).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
+
+    _log_system(
+        request=request,
+        action=LogAction.READ,
+        description="User accessed missing customer outlet list",
+    )
+
     return render(
         request,
         "sales/sellingout_customers/list.html",
         {
             "page": page, "filters": filters, "filter_query": query.urlencode(),
             "branch_options": branch_options, "distributor_options": distributor_options,
-            "title": _("Missing Customer Mapping"),
+            "branch_count": len(branch_options), "distributor_count": len(distributor_options),
+            # "title": _("Missing Customers"),
         },
     )
 
@@ -146,6 +199,14 @@ def sellingout_assign_customer(request, outlet_id):
         except (IntegrityError, ValueError):
             create_form.add_error(None, _("Could not create customer. Check the code."))
         else:
+            outlet_name = getattr(outlet, "name", "")
+            cust_name = getattr(customer, "name", "")
+            _log_system(
+                request=request,
+                action=LogAction.CREATE,
+                obj=outlet,
+                description=f"User created customer '{cust_name}' and linked to outlet '{outlet_name}'",
+            )
             messages.success(request, _("Customer linked. Selling Out sync is in progress."))
             if modal_mode:
                 return JsonResponse({"saved": True})
@@ -169,6 +230,14 @@ def sellingout_assign_customer(request, outlet_id):
                     deleted=False,
                 )
                 _link_outlet_customer(outlet, customer, request.user)
+            outlet_name = getattr(outlet, "name", "")
+            cust_name = getattr(customer, "name", "")
+            _log_system(
+                request=request,
+                action=LogAction.UPDATE,
+                obj=outlet,
+                description=f"User linked customer '{cust_name}' to outlet '{outlet_name}'",
+            )
             messages.success(request, _("Customer linked. Selling Out sync is in progress."))
             if modal_mode:
                 return JsonResponse({"saved": True})
@@ -198,18 +267,32 @@ def sellingout_assign_customer(request, outlet_id):
                 if province.isdecimal() and len(province) <= 10 and int(province) <= 2147483647
                 else customers.none()
             )
-        customers = (
-            customers
-            .select_related("regency", "custtype")
-            .prefetch_related(Prefetch(
-                "outlet_set",
-                queryset=Outlet.objects.filter(deleted=False)
-                .select_related("branch", "distributor")
-                .order_by("name", "id"),
-                to_attr="linked_outlets",
-            ))
-            .order_by("name", "id")[:25]
+        customers = _with_customer_details(customers).order_by("name", "id")[:25]
+
+    outlet_name = getattr(outlet, "name", "")
+    if isinstance(outlet_name, str):
+        ranked = suggest_customers(outlet, available_customers)
+    else:
+        ranked = []
+
+    suggested = {
+        customer.id: customer
+        for customer in _with_customer_details(
+            available_customers.filter(id__in=[customer_id for customer_id, _confidence in ranked])
         )
+    }
+    suggestions = [
+        {"customer": suggested[customer_id], "confidence": confidence}
+        for customer_id, confidence in ranked
+        if customer_id in suggested
+    ]
+
+    _log_system(
+        request=request,
+        action=LogAction.READ,
+        obj=outlet,
+        description=f"User accessed customer assignment for outlet '{outlet_name}'",
+    )
 
     return render(
         request,
@@ -220,6 +303,7 @@ def sellingout_assign_customer(request, outlet_id):
         {
             "outlet": outlet,
             "customers": customers,
+            "suggestions": suggestions,
             "create_form": create_form,
             "form_error": form_error,
             "modal_mode": modal_mode,

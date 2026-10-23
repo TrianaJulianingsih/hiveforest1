@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.models import Group, User
-from apps.base.utils.console_i18n import ct_lazy as _
+from apps.base.utils.console_i18n_utils import ct_lazy as _
 
 from apps.base.choices import STATUS_CHOICES
 from apps.base.models import GroupProfile, Role

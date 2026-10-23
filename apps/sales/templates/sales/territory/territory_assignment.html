@@ -839,7 +839,7 @@ runs. That dead pattern is what made Region Matrix show raw keys.
 
         <div class="form-group filter-submit-group">
           <div class="filter-actions">
-            <button type="submit" class="btn btn-primary px-2" id="showMatrixBtn" {% if not matrix_ready %}disabled{% endif %}>
+            <button type="submit" class="btn btn-primary px-2" id="showMatrixBtn" {% if not filters_ready %}disabled{% endif %}>
               <i class="fas fa-table mr-1"></i> {{ t.btn_show_matrix }}
             </button>
             {% if selected_business_id or selected_area_ids or selected_regency_ids or selected_custtype_ids %}
@@ -1031,62 +1031,8 @@ runs. That dead pattern is what made Region Matrix show raw keys.
 </div>
 
 <div class="tab-pane fade {% if active_assignment_tab == 'product-groups' %}show active{% endif %}" id="productGroupAssignmentTab" role="tabpanel">
-  {% if product_group_mapping_issue_count %}
-    <div class="alert alert-warning">{{ t.msg_product_group_mapping_issue }}</div>
-  {% endif %}
-  <div class="card territory-result-card">
-    <div class="card-header d-flex justify-content-between align-items-center py-2">
-      <div>
-        <div class="result-title">{{ t.product_group_card_title }}</div>
-        <div class="result-meta">{{ product_group_rows|length }} {{ t.meta_product_groups }} &middot; {{ product_group_columns|length }} {{ t.meta_medreps }}</div>
-      </div>
-    </div>
-    <div class="card-body p-0">
-      <div class="table-responsive territory-matrix-wrapper">
-        <table class="table table-bordered mb-0" id="productGroupMatrix">
-          <thead>
-            <tr>
-              <th class="hv-sticky-col">{{ t.col_product_group }}</th>
-              {% for option in product_group_columns %}
-                <th style="min-width:130px;">
-                  <span class="mr-name">{{ option.holder_label }}</span>
-                  <span class="mr-seat">{{ option.position.name }}</span>
-                  <i class="fas fa-check-square text-info product-group-bulk bulk-col"
-                    title="{{ t.lbl_bulk_product_groups }} {{ option.holder_label }}"
-                    data-position-id="{{ option.position.id }}"
-                    data-position-name="{{ option.holder_label }}" style="cursor:pointer;"></i>
-                </th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in product_group_rows %}
-              <tr class="product-group-row">
-                <td class="hv-sticky-col">
-                  <span class="customer-name">{{ row.group.name }}</span>
-                  <span class="cust-sub">{{ row.group.business.name }}</span>
-                </td>
-                {% for option in product_group_columns %}
-                  {% if option.position.id in row.compatible_position_ids %}
-                    <td>
-                      <i class="product-group-toggle matrix-toggle {% if option.position.id in row.active_position_ids %}fas fa-check-circle on{% else %}far fa-circle off{% endif %}"
-                        data-group-id="{{ row.group.id }}" data-group-name="{{ row.group.name }}"
-                        data-position-id="{{ option.position.id }}" data-position-name="{{ option.holder_label }}"
-                        data-active="{% if option.position.id in row.active_position_ids %}1{% else %}0{% endif %}"
-                        style="cursor:pointer;"></i>
-                    </td>
-                  {% else %}
-                    <td class="product-group-unavailable">&mdash;</td>
-                  {% endif %}
-                {% endfor %}
-              </tr>
-            {% empty %}
-              <tr><td colspan="{{ product_group_columns|length|add:1 }}" class="text-center text-muted py-4">{{ t.msg_no_product_groups }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+  <div id="productGroupTabContent" data-loaded="0">
+    <div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
   </div>
 </div>
 </div>
@@ -1142,6 +1088,7 @@ is not visible from this block. The lookup is cached, so this is cheap.
     productGroupAssigned: '{{ t.msg_product_group_assigned|escapejs }}',
     productGroupUnassigned: '{{ t.msg_product_group_unassigned|escapejs }}',
     productGroupNoChange: '{{ t.msg_product_group_no_change|escapejs }}',
+    productGroupLoadFailed: '{{ t.msg_product_group_load_failed|escapejs }}',
     startAssignment: '{{ t.btn_start_assignment|escapejs }}',
     confirmChanges: '{{ t.btn_confirm_changes|escapejs }}',
     batchSelectChanges: '{{ t.msg_batch_select_changes|escapejs }}',
@@ -1878,6 +1825,30 @@ is not visible from this block. The lookup is cached, so this is cheap.
         });
     });
 
+    function loadProductGroups() {
+      const $content = $('#productGroupTabContent');
+      if ($content.attr('data-loaded') !== '0') return;
+      $content.attr('data-loaded', 'loading');
+      const url = new URL(window.location.pathname, window.location.href);
+      url.searchParams.set('partial', 'product_groups');
+      fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error(response.status);
+          return response.text();
+        })
+        .then(function (html) {
+          $content.html(html).attr('data-loaded', '1');
+        })
+        .catch(function () {
+          $content.attr('data-loaded', '0').html($('<div>', { class: 'alert alert-warning m-3' }).text(T.productGroupLoadFailed));
+        });
+    }
+
+    $('#assignmentTabs a[href="#productGroupAssignmentTab"]').on('shown.bs.tab', loadProductGroups);
+    if ($('#productGroupAssignmentTab').hasClass('active')) {
+      loadProductGroups();
+    }
+
     const storedAssignmentTab = window.sessionStorage.getItem('territoryAssignmentTab');
     if (storedAssignmentTab && $(storedAssignmentTab).length) {
       $('#assignmentTabs a[href="' + storedAssignmentTab + '"]').tab('show');
@@ -1917,7 +1888,7 @@ is not visible from this block. The lookup is cached, so this is cheap.
         .data('active', isActive ? 1 : 0);
     }
 
-    $('#productGroupMatrix').on('click', '.product-group-toggle', function () {
+    $('#productGroupTabContent').on('click', '#productGroupMatrix .product-group-toggle', function () {
       const $cell = $(this);
       $('#productGroupId').val($cell.data('group-id'));
       $('#productGroupModalName').text($cell.data('group-name'));
@@ -1951,7 +1922,7 @@ is not visible from this block. The lookup is cached, so this is cheap.
     $('#productGroupAssign').on('click', function () { saveProductGroup('assign', $(this)); });
     $('#productGroupUnassign').on('click', function () { saveProductGroup('unassign', $(this)); });
 
-    $('#productGroupMatrix').on('click', '.product-group-bulk', function (event) {
+    $('#productGroupTabContent').on('click', '#productGroupMatrix .product-group-bulk', function (event) {
       event.stopPropagation();
       const positionId = String($(this).data('position-id'));
       const groupIds = [];

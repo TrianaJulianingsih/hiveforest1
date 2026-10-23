@@ -1,205 +1,813 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║ Name: purchase_order/detail.html ║ #}
+{# ║ Type: Django Template ║ #}
+{# ║ Purpose: Purchase Order Detail View (HiveForest Console) ║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║ Path: apps/supplychain/templates/purchase_order/detail.html║ #}
+{# ║ Created: 2026-10-21 by HiveForest ║ #}
+{# ║ Updates: 2026-10-21 - Standardized to HiveForest UI/UX ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends 'main.html' %}
-{% load i18n static translation_tags custom_filters_tags %}
+{% load i18n static translation_tags purchase_order_tags %}
 
 {% block content %}
 {{ block.super }}
 {% get_translations 'purchase_order' as t %}
 
+<style>
+  /* UNIFIED PO CARD CONTAINER (Matching list.html & HiveForest Console Standard) */
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+
+  /* 1. Header Section */
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .po-header-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+    flex-shrink: 0;
+  }
+
+  .badge-po-type {
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-status-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .badge-status-active {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+
+  .badge-status-inactive {
+    background-color: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+  }
+
+  .po-actions-group {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+  }
+
+  .po-actions-group .btn-po-header-action+.btn-po-header-action {
+    margin-left: 0.50rem !important;
+  }
+
+  .btn-po-header-action {
+    height: 38px;
+    border-radius: 8px;
+    padding: 0 1.1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+
+  .btn-po-edit-header {
+    background-color: #fffbeb;
+    color: #b45309 !important;
+    border: 1px solid #fde68a;
+  }
+
+  .btn-po-edit-header:hover {
+    background-color: #fef3c7;
+    color: #92400e !important;
+    border-color: #fcd34d;
+    transform: translateY(-1px);
+  }
+
+  .btn-po-back-header {
+    background-color: #ffffff;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+  }
+
+  .btn-po-back-header:hover {
+    background-color: #f8fafc;
+    color: #0f172a !important;
+    border-color: #94a3b8;
+  }
+
+  /* 2. Integrated KPI Summary Bar */
+  .po-kpi-bar {
+    background: #f8fafc;
+    padding: 1rem 1.5rem !important;
+    border-bottom: 1px solid #edf2f7;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .po-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.85rem !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  @media (max-width: 1200px) {
+    .po-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .po-kpi-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  .kpi-tile {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    padding: 0.85rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    height: 100%;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .kpi-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+  }
+
+  .kpi-tile-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 0.6px;
+    margin-bottom: 0.25rem;
+  }
+
+  .kpi-tile-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #0f172a;
+    margin-bottom: 0.15rem;
+  }
+
+  .kpi-tile-subtitle {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  .kpi-tile-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  /* KPI Color Variants */
+  .kpi-blue {
+    border-left: 4px solid #2563eb;
+  }
+
+  .kpi-blue .kpi-tile-icon {
+    background-color: #eff6ff;
+    color: #2563eb;
+  }
+
+  .kpi-amber {
+    border-left: 4px solid #f59e0b;
+  }
+
+  .kpi-amber .kpi-tile-value {
+    color: #b45309;
+  }
+
+  .kpi-amber .kpi-tile-icon {
+    background-color: #fffbeb;
+    color: #d97706;
+  }
+
+  .kpi-purple {
+    border-left: 4px solid #8b5cf6;
+  }
+
+  .kpi-purple .kpi-tile-value {
+    color: #6d28d9;
+  }
+
+  .kpi-purple .kpi-tile-icon {
+    background-color: #f5f3ff;
+    color: #7c3aed;
+  }
+
+  .kpi-green {
+    border-left: 4px solid #10b981;
+  }
+
+  .kpi-green .kpi-tile-value {
+    color: #059669;
+  }
+
+  .kpi-green .kpi-tile-icon {
+    background-color: #ecfdf5;
+    color: #059669;
+  }
+
+  /* 3. Section Cards & Grid Layout */
+  .po-detail-content {
+    padding: 1.25rem 1.5rem !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .po-info-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1.25rem !important;
+    margin-bottom: 1.25rem !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  @media (max-width: 992px) {
+    .po-info-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  .po-section-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    margin-bottom: 0 !important;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .po-section-header {
+    background-color: #f8fafc;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .po-section-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  .bg-primary-subtle {
+    background-color: #eff6ff !important;
+    border: 1px solid #dbeafe !important;
+  }
+
+  .bg-info-subtle {
+    background-color: #f0f9ff !important;
+    border: 1px solid #e0f2fe !important;
+  }
+
+  .bg-success-subtle {
+    background-color: #f0fdf4 !important;
+    border: 1px solid #dcfce7 !important;
+  }
+
+  .po-section-body {
+    padding: 0 !important;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 4. Definition Info Tables */
+  .po-info-table {
+    width: 100%;
+    margin-bottom: 0;
+    height: 100%;
+    border-collapse: collapse;
+  }
+
+  .po-info-table tr td {
+    padding: 0.65rem 0.75rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.85rem;
+  }
+
+  .po-info-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .po-info-table tr td:first-child {
+    padding-left: 1.25rem !important;
+    width: 36%;
+    min-width: 140px;
+  }
+
+  .po-info-table tr td:last-child {
+    padding-right: 1.25rem !important;
+  }
+
+  .po-info-label {
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .po-info-val {
+    color: #0f172a;
+    font-weight: 500;
+  }
+
+  /* 5. Line Items Detail Table */
+  .table-po-detail {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    border-collapse: collapse;
+  }
+
+  .table-po-detail thead th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0.65rem 0.75rem;
+    border-top: none;
+    border-bottom: 2px solid #e2e8f0 !important;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .table-po-detail tbody td {
+    padding: 0.65rem 0.75rem;
+    vertical-align: middle;
+    font-size: 0.82rem;
+    border-bottom: 1px solid #f1f5f9;
+    line-height: 1.35;
+  }
+
+  .table-po-detail thead th:first-child,
+  .table-po-detail tbody td:first-child,
+  .table-po-detail tfoot td:first-child {
+    padding-left: 1.25rem !important;
+  }
+
+  .table-po-detail thead th:last-child,
+  .table-po-detail tbody td:last-child,
+  .table-po-detail tfoot td:last-child {
+    padding-right: 1.25rem !important;
+  }
+
+  .table-po-detail tbody tr:hover td {
+    background-color: #f8fafc;
+  }
+
+  .po-tfoot-total {
+    background-color: #f8fafc;
+    border-top: 2px solid #e2e8f0 !important;
+  }
+
+  .po-tfoot-total td {
+    padding: 0.75rem 0.75rem !important;
+    vertical-align: middle;
+  }
+
+  /* 6. Audit & Status Bar */
+  .po-audit-footer {
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 0.85rem 1.5rem;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+</style>
+
 <div class="container-fluid py-3 px-3">
   <!-- UNIFIED MASTER CONTAINER -->
-  <div class="card card-outline card-primary shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
-    <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 border-bottom">
+  <div class="po-unified-card">
+
+    <!-- 1. Header Section with Avatar, PO Number, Status, and Actions -->
+    <div class="po-header-section d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
       <div class="d-flex align-items-center">
-        <span class="badge badge-primary px-2 py-1 mr-2 font-weight-bold" style="font-size: 0.85em; background-color: #0d47a1;">PO EXPORT</span>
-        <h3 class="card-title font-weight-bold text-dark d-inline mb-0" style="font-size: 1.25rem;">
-          #{{ po.po_no }}
-        </h3>
+        <div class="po-header-avatar mr-3">
+          <i class="fas fa-file-invoice"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="m-0 font-weight-bold text-dark" style="font-size: 1.25rem;">
+              {{ po.po_no }}
+            </h5>
+            <span class="badge-po-type ml-2">{{ t.badge_po_export|default:'PO EXPORT' }}</span>
+            {% if po.status == 1 %}
+            <span class="badge-status-pill badge-status-active ml-2">
+              <i class="fas fa-check-circle mr-1"></i> {{ t.status_active|default:'Active' }}
+            </span>
+            {% else %}
+            <span class="badge-status-pill badge-status-inactive ml-2">
+              <i class="fas fa-times-circle mr-1"></i> {{ t.status_inactive|default:'Inactive' }}
+            </span>
+            {% endif %}
+          </div>
+          <small class="text-muted d-block mt-0.5">
+            <i class="fas fa-globe mr-1 text-primary"></i> <strong>{{ po.country.name|default:'-' }}</strong>
+            <span class="mx-1 text-muted">|</span>
+            <i class="fas fa-building mr-1 text-secondary"></i> {{ po.customer.name|default:po.company_name|default:'-'
+            }}
+            <span class="mx-1 text-muted">|</span>
+            <i class="far fa-calendar-alt mr-1 text-info"></i> {{ po.purchase_date|date:"d M Y"|default:'-' }}
+          </small>
+        </div>
       </div>
-      <div class="card-tools d-flex align-items-center gap-2">
-        {% if perms.supplychain.change_poexportheader or perms.supplychain.change_purchaseorder %}
-          <a href="{% url 'supplychain:purchase_order_edit' po.pk %}" class="btn btn-sm btn-warning text-dark font-weight-bold shadow-sm" style="border-radius: 8px;">
-            <i class="fas fa-edit mr-1"></i> {{ t.btn_edit|default:'Edit PO' }}
-          </a>
+
+      <!-- Action Buttons -->
+      <div class="po-actions-group">
+        {% if can_change or perms.supplychain.change_poexportheader or perms.supplychain.change_purchaseorder %}
+        <a href="{% url 'supplychain:purchase_order_edit' po.pk %}"
+          class="btn-po-header-action btn-po-edit-header track-click" data-feature="Edit Purchase Order"
+          data-description="User clicked Edit PO button from detail view" title="{{ t.btn_edit|default:'Edit PO' }}">
+          <i class="fas fa-edit mr-1"></i>
+          <span>{{ t.btn_edit|default:'Edit PO' }}</span>
+        </a>
         {% endif %}
-        <a href="{% url 'supplychain:purchase_order_list' %}" class="btn btn-sm btn-secondary shadow-sm" style="border-radius: 8px;">
-          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Kembali' }}
+        <a href="{% url 'supplychain:purchase_order_list' %}"
+          class="btn-po-header-action btn-po-back-header track-click" data-feature="Back to PO List"
+          data-description="User clicked Back to List button from detail view"
+          title="{{ t.btn_back|default:'Back to List' }}">
+          <i class="fas fa-arrow-left mr-1"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
         </a>
       </div>
     </div>
 
-    <div class="card-body p-4">
-      <!-- Top KPIs / High-level summary -->
-      <div class="row mb-4">
-        <div class="col-md-3 mb-2">
-          <div class="p-3 border rounded bg-light h-100">
-            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Status</small>
-            {% if po.status == 1 %}
-              <span class="badge badge-success px-2 py-1 font-weight-bold">Aktif</span>
-            {% else %}
-              <span class="badge badge-secondary px-2 py-1 font-weight-bold">Non-Aktif</span>
-            {% endif %}
+    <!-- 2. Integrated KPI Summary Bar -->
+    <div class="po-kpi-bar">
+      <div class="po-kpi-grid">
+
+        <!-- 1. Incoterms -->
+        <div class="kpi-tile kpi-blue">
+          <div>
+            <div class="kpi-tile-title">{{ t.col_incoterms|default:'Incoterms' }}</div>
+            <div class="kpi-tile-value">
+              {{ po.incoterm.code|default:po.incoterms|default:'-' }}
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-file-contract"></i>
           </div>
         </div>
 
-        <div class="col-md-3 mb-2">
-          <div class="p-3 border rounded bg-light h-100">
-            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Negara Asal / Tujuan</small>
-            <strong class="text-dark">{{ po.country.name|default:"-" }}</strong>
+        <!-- 2. Total Quantity -->
+        <div class="kpi-tile kpi-green">
+          <div>
+            <div class="kpi-tile-title">{{ t.col_qty|default:'Total Quantity' }}</div>
+            <div class="kpi-tile-value">
+              {{ total_qty|default:po.total_qty|format_qty }} <span class="text-muted font-weight-normal"
+                style="font-size: 0.6em;">{{ t.unit_units|default:'Units' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-boxes"></i>
           </div>
         </div>
 
-        <div class="col-md-3 mb-2">
-          <div class="p-3 border rounded bg-light h-100">
-            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Incoterms</small>
-            <span class="badge badge-warning px-2 py-1" style="background-color: #fff3e0; color: #e65100; font-weight: bold;">
-              {{ po.incoterms|default:"-" }}
-            </span>
+        <!-- 3. Total PO Value -->
+        <div class="kpi-tile kpi-amber">
+          <div>
+            <div class="kpi-tile-title">{{ t.label_po_total_value|default:'Total PO Value' }}</div>
+            <div class="kpi-tile-value">
+              {{ po.currency.symbol|default:'$' }} {{ grand_total|default:po.total_amount|format_num:2 }}
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-coins"></i>
           </div>
         </div>
 
-        <div class="col-md-3 mb-2">
-          <div class="p-3 border rounded bg-light h-100">
-            <small class="text-muted d-block text-uppercase font-weight-bold" style="font-size: 0.75rem;">Total Nilai PO (Header)</small>
-            <h4 class="mb-0 font-weight-bold text-success">
-              {{ po.currency.symbol|default:"" }} {{ po.total_amount|format_num:2 }}
-              {% if po.currency %}<small class="text-muted" style="font-size: 0.75rem;">({{ po.currency.code }})</small>{% endif %}
-            </h4>
+        <!-- 4. Destination Country -->
+        <div class="kpi-tile kpi-purple">
+          <div>
+            <div class="kpi-tile-title">{{ t.field_country|default:'Destination Country' }}</div>
+            <div class="kpi-tile-value">
+              {{ po.country.name|default:'-' }}
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-globe-asia"></i>
           </div>
         </div>
+
+      </div>
+    </div>
+
+    <!-- 3. Main Detail Content -->
+    <div class="po-detail-content">
+
+      <!-- Header Information Grid (2 Columns - Symmetrical & Flush) -->
+      <div class="po-info-grid">
+
+        <!-- Column 1: PO Header Information -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-primary-subtle text-primary mr-2.5">
+                <i class="fas fa-file-invoice"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{
+                  t.card_po_header_info|default:'PO Header Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_header_sub|default:'Core identifiers,
+                  dates, customer, and currency' }}</small>
+              </div>
+            </div>
+          </div>
+          <div class="po-section-body p-0">
+            <table class="po-info-table">
+              <tbody>
+                <tr>
+                  <td class="po-info-label">{{ t.field_po_no|default:'PO Number' }}</td>
+                  <td class="po-info-val"><strong class="text-primary font-mono" style="font-size: 0.95rem;">{{ po.po_no
+                      }}</strong></td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_po_id|default:'PO ID / External Ref' }}</td>
+                  <td class="po-info-val">
+                    {% if po.po_id %}
+                    <span class="badge badge-light border font-mono px-2 py-1" style="font-size: 0.82rem;">{{ po.po_id
+                      }}</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_customer|default:'Customer / Company' }}</td>
+                  <td class="po-info-val"><strong>{{ po.customer.name|default:po.company_name|default:'-' }}</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_purchase_date|default:'Purchase Date / PO' }}</td>
+                  <td class="po-info-val">{{ po.purchase_date|date:"d F Y"|default:'-' }}</td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_currency|default:'Transaction Currency' }}</td>
+                  <td class="po-info-val">
+                    {% if po.currency %}
+                    <span class="badge badge-light border font-weight-bold mr-1">{{ po.currency.code }}</span> {{
+                    po.currency.name }} ({{ po.currency.symbol }})
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_incoterms|default:'Incoterms' }}</td>
+                  <td class="po-info-val">
+                    <span class="badge badge-warning px-2 py-0.5"
+                      style="background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 700;">
+                      {{ po.incoterm.code|default:po.incoterms|default:'-' }}
+                    </span>
+                    {% if po.incoterm.name %}
+                    <span class="text-muted ml-1" style="font-size: 0.8rem;">({{ po.incoterm.name }})</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Column 2: Shipping & COO Information -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-info-subtle text-info mr-2.5">
+                <i class="fas fa-shipping-fast"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{
+                  t.card_po_shipping_coo|default:'Shipping & COO Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.coo_no_auto_help|default:'Certificate of
+                  Origin numbering and logistics milestones' }}</small>
+              </div>
+            </div>
+          </div>
+          <div class="po-section-body p-0">
+            <table class="po-info-table">
+              <tbody>
+                <tr>
+                  <td class="po-info-label">{{ t.field_country|default:'Destination Country' }}</td>
+                  <td class="po-info-val">
+                    <i class="fas fa-globe mr-1 text-primary"></i>
+                    <strong>{{ po.country.name|default:'-' }}</strong>
+                    {% if po.country.code %}
+                    <span class="badge badge-light border ml-1 font-mono" style="font-size: 0.75rem;">{{ po.country.code
+                      }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_coo_no|default:'COO Number' }}</td>
+                  <td class="po-info-val">
+                    {% if po.coo_no %}
+                    <span class="badge badge-light border font-mono font-weight-bold px-2 py-1"
+                      style="font-size: 0.85rem;">{{ po.coo_no|format_coo }}</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_coo_date|default:'COO Date' }}</td>
+                  <td class="po-info-val">{{ po.coo_date|date:"d F Y"|default:'-' }}</td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_eta_requested|default:'Requested ETA' }}</td>
+                  <td class="po-info-val">
+                    {% if po.eta_requested %}
+                    <span class="font-weight-bold text-dark">{{ po.eta_requested|date:"d F Y" }}</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_status|default:'Record Status' }}</td>
+                  <td class="po-info-val">
+                    {% if po.status == 1 %}
+                    <span class="badge-status-pill badge-status-active">
+                      <i class="fas fa-check-circle mr-1"></i> {{ t.status_active|default:'Active' }}
+                    </span>
+                    {% else %}
+                    <span class="badge-status-pill badge-status-inactive">
+                      <i class="fas fa-times-circle mr-1"></i> {{ t.status_inactive|default:'Inactive' }}
+                    </span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.field_remarks|default:'Header Remarks' }}</td>
+                  <td class="po-info-val">
+                    {% if po.remarks %}
+                    <span class="text-dark">{{ po.remarks|linebreaksbr }}</span>
+                    {% else %}
+                    <span class="text-muted font-italic">{{ t.no_remarks|default:'No remarks provided.' }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Header Information Grid -->
-      <div class="row mb-4">
-        <!-- Left Column: PO Header Details -->
-        <div class="col-md-6 mb-3">
-          <div class="card border shadow-none h-100">
-            <div class="card-header bg-light py-2">
-              <strong class="text-primary"><i class="fas fa-file-invoice mr-1"></i> Informasi Header PO</strong>
+      <!-- Line Items Detail Table -->
+      <div class="po-section-card mb-0">
+        <div class="po-section-header d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center">
+            <div class="po-section-icon bg-success-subtle text-success mr-2.5">
+              <i class="fas fa-boxes"></i>
             </div>
-            <div class="card-body">
-              <table class="table table-sm table-borderless mb-0">
-                <tbody>
-                  <tr>
-                    <td class="text-muted" style="width: 40%;">Nomor PO</td>
-                    <td><strong>{{ po.po_no }}</strong></td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">PO ID / External Ref</td>
-                    <td>{{ po.po_id|default:"-" }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">Tanggal Pembelian</td>
-                    <td>{{ po.purchase_date|date:"d F Y"|default:"-" }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">Mata Uang (Currency)</td>
-                    <td>
-                      {% if po.currency %}
-                        {{ po.currency.name }} ({{ po.currency.code }}) - {{ po.currency.symbol }}
-                      {% else %}
-                        -
-                      {% endif %}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">Incoterms</td>
-                    <td>{{ po.get_incoterms_display|default:po.incoterms }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div>
+              <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{
+                t.table_items_heading|default:'PO Export Line Items Detail' }}</h6>
+              <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_items_sub|default:'Breakdown of distributor
+                products, quantities, prices, and line totals' }}</small>
             </div>
           </div>
+          <span class="badge badge-light border px-2.5 py-1 font-weight-bold"
+            style="font-size: 0.8rem; border-radius: 20px;">
+            <i class="fas fa-list-ol mr-1 text-primary"></i> {{ details.count }} {{ t.registered_records|default:'Items'
+            }}
+          </span>
         </div>
-
-        <!-- Right Column: Shipping & COO Details -->
-        <div class="col-md-6 mb-3">
-          <div class="card border shadow-none h-100">
-            <div class="card-header bg-light py-2">
-              <strong class="text-info"><i class="fas fa-shipping-fast mr-1"></i> Pengiriman & COO</strong>
-            </div>
-            <div class="card-body">
-              <table class="table table-sm table-borderless mb-0">
-                <tbody>
-                  <tr>
-                    <td class="text-muted" style="width: 40%;">Nomor COO</td>
-                    <td>{{ po.coo_no|default:"-" }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">Tanggal COO</td>
-                    <td>{{ po.coo_date|date:"d F Y"|default:"-" }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">ETA Requested</td>
-                    <td>{{ po.eta_requested|date:"d F Y"|default:"-" }}</td>
-                  </tr>
-                  <tr>
-                    <td class="text-muted">Catatan (Remarks)</td>
-                    <td>{{ po.remarks|linebreaksbr|default:"-" }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Line Items Detail Table (supplychain_po_export_detail) -->
-      <div class="card border shadow-none mb-4">
-        <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
-          <strong class="text-dark"><i class="fas fa-boxes mr-1"></i> Rincian Barang (PO Export Detail)</strong>
-          <span class="badge badge-primary px-2 py-1">{{ po.details.count }} Item(s)</span>
-        </div>
-        <div class="card-body p-0">
+        <div class="po-section-body p-0">
           <div class="table-responsive">
-            <table class="table table-striped table-bordered table-hover mb-0">
-              <thead class="bg-light">
+            <table class="table table-po-detail mb-0">
+              <thead>
                 <tr>
                   <th style="width: 45px;" class="text-center">#</th>
-                  <th>Distributor Item</th>
-                  <th>Deskripsi Item</th>
-                  <th class="text-right" style="width: 120px;">Quantity</th>
-                  <th class="text-right" style="width: 140px;">Harga Satuan</th>
-                  <th class="text-right" style="width: 160px;">Total Amount</th>
-                  <th class="text-center" style="width: 90px;">Currency</th>
-                  <th>Catatan</th>
+                  <th style="min-width: 240px;">{{ t.col_item|default:'Distributor Item' }}</th>
+                  <th style="min-width: 180px;">{{ t.col_item_desc|default:'Item Description' }}</th>
+                  <th class="text-right" style="width: 130px;">{{ t.col_qty|default:'Quantity' }}</th>
+                  <th class="text-right" style="width: 140px;">{{ t.col_unit_price|default:'Unit Price' }}</th>
+                  <th class="text-right" style="width: 160px;">{{ t.col_total|default:'Total Amount' }}</th>
+                  <th class="text-center" style="width: 100px;">{{ t.col_currency|default:'Currency' }}</th>
+                  <th style="min-width: 140px;">{{ t.col_remarks|default:'Remarks' }}</th>
                 </tr>
               </thead>
               <tbody>
-                {% for detail in po.details.all %}
-                  {% if not detail.deleted %}
-                    <tr>
-                      <td class="text-center font-weight-bold text-muted">{{ forloop.counter }}</td>
-                      <td>
-                        <strong>{{ detail.distributoritem.name }}</strong>
-                        {% if detail.distributoritem.code %}
-                          <br><span class="badge badge-secondary py-0 px-1" style="font-size: 0.75em;">{{ detail.distributoritem.code }}</span>
-                        {% endif %}
-                      </td>
-                      <td>{{ detail.item_description|default:"-" }}</td>
-                      <td class="text-right font-weight-bold text-dark">{{ detail.qty|format_qty }}</td>
-                      <td class="text-right">{{ detail.currency.symbol|default:"" }} {{ detail.unit_price|format_num:4 }}</td>
-                      <td class="text-right font-weight-bold text-success">{{ detail.currency.symbol|default:"" }} {{ detail.total|format_num:2 }}</td>
-                      <td class="text-center">
-                        <span class="badge badge-light border">{{ detail.currency.code|default:po.currency.code|default:"USD" }}</span>
-                      </td>
-                      <td>{{ detail.remarks|default:"-" }}</td>
-                    </tr>
-                  {% endif %}
+                {% for detail in details %}
+                <tr>
+                  <td class="text-center font-weight-bold text-muted" style="font-size: 0.8rem;">{{ forloop.counter }}
+                  </td>
+                  <td>
+                    <strong class="text-dark">{{ detail.distributoritem.name }}</strong>
+                    {% if detail.distributoritem.code %}
+                    <br><span class="badge badge-light border text-muted px-1.5 py-0.5 mt-0.5 font-mono"
+                      style="font-size: 0.72rem;">{{ detail.distributoritem.code }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {{ detail.item_description|default:'-' }}
+                  </td>
+                  <td class="text-right font-weight-bold text-dark">
+                    {{ detail.qty|format_qty }}
+                  </td>
+                  <td class="text-right">
+                    {{ detail.currency.symbol|default:po.currency.symbol|default:'' }} {{ detail.unit_price|format_num:4
+                    }}
+                  </td>
+                  <td class="text-right font-weight-bold text-success" style="font-size: 0.95rem;">
+                    {{ detail.currency.symbol|default:po.currency.symbol|default:'' }} {{ detail.total|format_num:2 }}
+                  </td>
+                  <td class="text-center">
+                    <span class="badge badge-light border px-2 py-0.5 font-mono" style="font-size: 0.75rem;">
+                      {{ detail.currency.code|default:po.currency.code|default:'USD' }}
+                    </span>
+                  </td>
+                  <td>
+                    {{ detail.remarks|default:'-' }}
+                  </td>
+                </tr>
                 {% empty %}
-                  <tr>
-                    <td colspan="8" class="text-center py-3 text-muted">
-                      Belum ada rincian item untuk Purchase Order ini.
-                    </td>
-                  </tr>
+                <tr>
+                  <td colspan="8" class="text-center py-4 text-muted">
+                    <i class="fas fa-box-open fa-2x d-block mb-2 text-muted" style="opacity: 0.4;"></i>
+                    <span>{{ t.empty_items_message|default:'No line items recorded for this Purchase Order.' }}</span>
+                  </td>
+                </tr>
                 {% endfor %}
               </tbody>
               <tfoot>
-                <tr class="bg-light font-weight-bold">
-                  <td colspan="3" class="text-right text-uppercase">Total Keseluruhan:</td>
-                  <td class="text-right text-dark">{{ po.total_qty|format_qty }}</td>
+                <tr class="po-tfoot-total font-weight-bold">
+                  <td colspan="3" class="text-right text-uppercase" style="letter-spacing: 0.5px; color: #475569;">
+                    {{ t.total_overall|default:'Grand Total:' }}
+                  </td>
+                  <td class="text-right text-dark" style="font-size: 1rem;">
+                    {{ total_qty|default:po.total_qty|format_qty }}
+                  </td>
                   <td></td>
-                  <td class="text-right text-success" style="font-size: 1.05rem;">
-                    {{ po.currency.symbol|default:"" }} {{ po.total_amount|format_num:2 }}
+                  <td class="text-right text-success" style="font-size: 1.15rem;">
+                    {{ po.currency.symbol|default:'$' }} {{ grand_total|default:po.total_amount|format_num:2 }}
                   </td>
                   <td colspan="2"></td>
                 </tr>
@@ -209,21 +817,24 @@
         </div>
       </div>
 
-      <!-- Audit Information Footer -->
-      <div class="card bg-light border-0 mt-3">
-        <div class="card-body py-2 px-3">
-          <div class="row small text-muted">
-            <div class="col-md-6">
-              <span><i class="far fa-clock mr-1"></i> Dibuat pada: <strong>{{ po.cat|date:"d M Y H:i"|default:"-" }}</strong> oleh <strong>{{ po.cby.username|default:"System" }}</strong></span>
-            </div>
-            <div class="col-md-6 text-md-right">
-              <span><i class="fas fa-history mr-1"></i> Terakhir diubah: <strong>{{ po.uat|date:"d M Y H:i"|default:"-" }}</strong> oleh <strong>{{ po.uby.username|default:"System" }}</strong></span>
-            </div>
-          </div>
-        </div>
-      </div>
-
     </div>
+
+    <!-- 4. System Audit Stamps Footer -->
+    <div class="po-audit-footer d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <i class="far fa-clock mr-1 text-primary"></i> {{ t.created_at|default:'Created at:' }}
+        <strong>{{ po.cat|date:"d M Y H:i"|default:'-' }}</strong>
+        {{ t.label_by|default:'by' }}
+        <strong class="text-dark">{{ po.cby.username|default:'System' }}</strong>
+      </div>
+      <div>
+        <i class="fas fa-history mr-1 text-info"></i> {{ t.updated_at|default:'Last updated:' }}
+        <strong>{{ po.uat|date:"d M Y H:i"|default:'-' }}</strong>
+        {{ t.label_by|default:'by' }}
+        <strong class="text-dark">{{ po.uby.username|default:'System' }}</strong>
+      </div>
+    </div>
+
   </div>
 </div>
 {% endblock %}

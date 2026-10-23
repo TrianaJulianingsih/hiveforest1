@@ -11,7 +11,7 @@ from django.views.generic import CreateView, DetailView, UpdateView
 
 from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.mixins import ModelMetadataMixin
-from apps.base.models.utils import get_nested_attr, toggle_status
+from apps.base.models.utils_models import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.crm.forms.kpdm_title_form import KPDMTitleForm
 from apps.crm.models.kpdm_models import KPDMTitle

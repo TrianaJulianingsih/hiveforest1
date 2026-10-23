@@ -361,6 +361,7 @@ def menu_group_open(context, *groups):
     if not request:
         return ""
     current = request.get_full_path()
+    menu_access = context.get("menu_access") or {}
     for group in groups:
         if not group:
             continue
@@ -372,6 +373,12 @@ def menu_group_open(context, *groups):
             for url in _collect_all_urls(menu):
                 if _matches_path(current, url):
                     return "menu-open"
+            menu_id = getattr(menu, "id", None)
+            if menu_id and menu_id in menu_access:
+                for sub_menu in menu_access[menu_id]:
+                    for url in _collect_all_urls(sub_menu):
+                        if _matches_path(current, url):
+                            return "menu-open"
     return ""
 
 
@@ -381,6 +388,7 @@ def menu_group_active(context, *groups):
     if not request:
         return ""
     current = request.get_full_path()
+    menu_access = context.get("menu_access") or {}
     for group in groups:
         if not group:
             continue
@@ -392,6 +400,12 @@ def menu_group_active(context, *groups):
             for url in _collect_all_urls(menu):
                 if _matches_path(current, url):
                     return "active"
+            menu_id = getattr(menu, "id", None)
+            if menu_id and menu_id in menu_access:
+                for sub_menu in menu_access[menu_id]:
+                    for url in _collect_all_urls(sub_menu):
+                        if _matches_path(current, url):
+                            return "active"
     return ""
 
 
@@ -480,6 +494,26 @@ def format_qty(value):
         return value
 
 
+@register.filter(name="safe_url")
+def safe_url(url):
+    """Ensures internal menu and module URLs start with '/' so browsers
+    do not treat them as relative paths to the current active page
+    (e.g., resolving 'admin' as '/en/base/users/admin').
+    """
+    if not url or url == "#":
+        return "#"
+    url_str = str(url).strip()
+    if (
+        url_str.startswith("/")
+        or url_str.startswith("http://")
+        or url_str.startswith("https://")
+        or url_str.startswith("#")
+        or url_str.startswith("javascript:")
+    ):
+        return url_str
+    return f"/{url_str}"
+
+
 __all__ = [
     "dict_key",
     "dotformat",
@@ -496,5 +530,6 @@ __all__ = [
     "format_num",
     "format_coo",
     "format_qty",
+    "safe_url",
 ]
 

@@ -1,0 +1,164 @@
+{% load static custom_filters_tags translation_tags %}
+{% get_translations 'regulatory_affairs' as t %}
+
+<!-- Table Container -->
+<div data-table-scroll class="border border-[#c9ccd3] rounded-lg overflow-auto max-h-[70vh]">
+  <table class="w-full text-left border-separate border-spacing-0 table-fixed">
+    <thead>
+      <tr class="bg-[#F2F2FD]">
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[4%] shadow-[0_1px_0_0_#dcdcfa] rounded-tl-lg">{{ t.col_no|default:'NO' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider whitespace-normal w-[16%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_brand|default:'PRODUCT BRAND' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[8%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_product_id|default:'PRODUCT ID' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[8%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_strength|default:'STRENGTH' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[8%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_pack_size|default:'PACK SIZE' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[9%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_dosage_form|default:'DOSAGE FORM' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[12%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_license_no|default:'LICENSE NO. (NIE)' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[9%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_regulatory_status|default:'REG STATUS' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[9%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_commercial_status|default:'COMM STATUS' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider whitespace-normal w-[13%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_manufacturer|default:'MANUFACTURER' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[7%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_validity|default:'VALIDITY' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[6%] shadow-[0_1px_0_0_#dcdcfa]">{{ t.col_status|default:'STATUS' }}</th>
+        <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[5%] shadow-[0_1px_0_0_#dcdcfa] rounded-tr-lg">{{ t.col_actions|default:'ACTION' }}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-[#eceef1]">
+      {% for pm in product_masters %}
+      <tr class="table-row-hover {% cycle '' 'bg-[#FAFBFD]' %}">
+        <td class="py-3 px-2 text-sm text-[#6F7787] text-center whitespace-normal break-words">
+          {{ forloop.counter0|add:page_obj.start_index }}
+        </td>
+        <td class="py-3 px-2 text-sm whitespace-normal break-words">
+          <div class="font-semibold text-[#171a1f]">
+            {{ pm.product.product_name.name|default:pm.name }}
+          </div>
+          {% if pm.product.name and pm.product.name != pm.product.product_name.name %}
+          <div class="text-xs text-[#6F7787] mt-0.5 line-clamp-1" title="{{ pm.product.name }}">
+            {{ pm.product.name }}
+          </div>
+          {% endif %}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#3F4451] text-center font-mono whitespace-normal break-words">
+          {{ pm.product.product_id|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#3F4451] text-center whitespace-normal break-words">
+          {{ pm.strength.name|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#3F4451] text-center whitespace-normal break-words">
+          {{ pm.pack_size.name|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#3F4451] text-center whitespace-normal break-words">
+          {{ pm.product.dosage_form.name|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#171a1f] font-medium text-center whitespace-normal break-words">
+          {{ pm.registration.license_no|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-center whitespace-normal break-words">
+          {% if pm.registration.regulatory_status %}
+            {% with rname=pm.registration.regulatory_status.name|lower %}
+              {% if "approved" in rname or "registered" in rname %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0]">{{ pm.registration.regulatory_status.name }}</span>
+              {% elif "process" in rname or "submitted" in rname %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#eff6ff] text-[#2563eb] border border-[#bfdbfe]">{{ pm.registration.regulatory_status.name }}</span>
+              {% elif "expired" in rname or "discontinued" in rname %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#fef2f2] text-[#dc2626] border border-[#fecaca]">{{ pm.registration.regulatory_status.name }}</span>
+              {% else %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#f1f5f9] text-[#475569] border border-[#e2e8f0]">{{ pm.registration.regulatory_status.name }}</span>
+              {% endif %}
+            {% endwith %}
+          {% else %}
+            <span class="text-xs text-[#9095a1]">-</span>
+          {% endif %}
+        </td>
+        <td class="py-3 px-2 text-center whitespace-normal break-words">
+          {% if pm.product.commercial_status %}
+            {% with cname=pm.product.commercial_status.name|lower %}
+              {% if "commercial" in cname and not "non" in cname %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#eef2ff] text-[#4f46e5] border border-[#c7d2fe]">{{ pm.product.commercial_status.name }}</span>
+              {% else %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#f8fafc] text-[#64748b] border border-[#e2e8f0]">{{ pm.product.commercial_status.name }}</span>
+              {% endif %}
+            {% endwith %}
+          {% else %}
+            <span class="text-xs text-[#9095a1]">-</span>
+          {% endif %}
+        </td>
+        <td class="py-3 px-2 text-sm text-[#3F4451] whitespace-normal break-words">
+          <div class="line-clamp-1 font-medium" title="{{ pm.drug_product_manufacturer.company.name|default:'-' }}">
+            {{ pm.drug_product_manufacturer.company.name|default:"-" }}
+          </div>
+          {% if pm.drug_product_manufacturer.site %}
+          <div class="text-xs text-[#6F7787] mt-0.5 line-clamp-1" title="{{ pm.drug_product_manufacturer.site.name }}">
+            <i class="fas fa-warehouse text-[10px] mr-1 text-[#9095a1]"></i>{{ pm.drug_product_manufacturer.site.name }}
+          </div>
+          {% endif %}
+        </td>
+        <td class="py-3 px-2 text-xs text-[#3F4451] text-center whitespace-normal break-words font-mono">
+          {{ pm.license_validity|date:"Y-m-d"|default:"-" }}
+        </td>
+        <td class="py-3 px-2 text-center">
+          {% if pm.status == 1 %}
+          <span class="status-active inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold">{{ t.status_active|default:'Active' }}</span>
+          {% else %}
+          <span class="status-inactive inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold">{{ t.status_inactive|default:'Inactive' }}</span>
+          {% endif %}
+        </td>
+        <td class="py-3 px-2 text-center">
+          <button type="button"
+                  data-view-detail
+                  data-detail-url="{% url 'regulatory:product_master_detail' pm.pk %}"
+                  class="w-7 h-7 inline-flex items-center justify-center rounded-md bg-[#eff6ff] hover:bg-[#2563eb] text-[#2563eb] hover:text-white transition-all shadow-sm"
+                  title="{{ t.btn_detail|default:'View Details' }}">
+            <i class="fas fa-eye text-xs"></i>
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td class="p-8 text-sm text-center text-[#6F7787]" colspan="13">
+          <div class="flex flex-col items-center justify-center">
+            <i class="fas fa-folder-open text-3xl text-[#9095a1] mb-2"></i>
+            <span>{{ t.empty_state|default:'No regulatory product master records found.' }}</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Pagination (Server-Side Loaded) -->
+<div data-pagination class="mt-5 flex flex-col md:flex-row items-center justify-between gap-4">
+  <div class="text-sm text-[#9095a1]">
+    {{ t.label_show|default:'Show' }} <span class="text-[#323743] font-semibold">{{ page_obj.start_index|dotformat }}</span> {{ t.label_to|default:'to' }} <span class="text-[#323743] font-semibold">{{ page_obj.end_index|dotformat }}</span> {{ t.label_of|default:'of' }} <span class="text-[#171A1F] font-bold">{{ paginator.count|dotformat }}</span> {{ t.label_results|default:'results' }}
+  </div>
+
+  <div class="flex items-center gap-1">
+    {% if page_obj.has_previous %}
+    <a href="{% querystring page=page_obj.previous_page_number %}" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#424856]" aria-label="Previous">
+      <img src="{% static 'custom/crm/hcp_list/assets/IMG_8.svg' %}" alt="prev" class="w-4 h-4">
+    </a>
+    {% endif %}
+
+    {% for num in elided_page_range %}
+      {% if num == paginator.ELLIPSIS %}
+      <span class="w-9 h-9 flex items-center justify-center text-[#9095a1]">&hellip;</span>
+      {% elif num == page_obj.number %}
+      <span class="w-9 h-9 flex items-center justify-center rounded-full pagination-active">{{ num|dotformat }}</span>
+      {% else %}
+      <a href="{% querystring page=num %}" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#424856]">{{ num|dotformat }}</a>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+    <a href="{% querystring page=page_obj.next_page_number %}" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-[#424856]" aria-label="Next">
+      <img src="{% static 'custom/crm/hcp_list/assets/IMG_9.svg' %}" alt="next" class="w-4 h-4">
+    </a>
+    {% endif %}
+
+    {% if page_size >= 50 %}
+    <button type="button" id="back-to-top-btn" aria-label="Back to top" class="ml-2 w-9 h-9 bg-[#636AE8] hover:bg-[#5259d6] text-white rounded-full flex items-center justify-center shadow">
+      <i class="fas fa-arrow-up text-sm" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+  </div>
+</div>

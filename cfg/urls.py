@@ -4,6 +4,7 @@ from django.contrib.auth.views import LogoutView
 
 from apps.base import apps
 from apps.base.views.version_views import admin_version_history
+from apps.supplychain.views.qad_sync_views import admin_qad_sync
 from . import views
 from apps.base.views.profile_views import profile_view
 from apps.base.views.user_views import CustomPasswordChangeView
@@ -50,6 +51,7 @@ urlpatterns = [
     path("humancapital/position/ajax/", PositionAjax.as_view(), name="position-ajax-fallback"),
     path("humancapital/employee/ajax/", EmployeeAjax.as_view(), name="employee-ajax-fallback"),
     path("humancapital/organogram/", OrganogramView, name="organogram-fallback"),
+    # <!-- Akram | Regulatory Affairs - SharePoint Feed (deprecated in favor of regulatory_sp_* DB views) -->
 ]
 urlpatterns += i18n_patterns(
     path("admin/login/", AuthenticationAdminLoginView.as_view(), name="admin_login"),
@@ -58,6 +60,11 @@ urlpatterns += i18n_patterns(
         admin_version_history,
         name="admin_version_history",
     ),  # FaisalS | Version History App
+    path(
+        "admin/supplychain/manufacturing/qad-sync/",
+        admin_qad_sync,
+        name="admin_qad_sync",
+    ),
     path("admin/", admin.site.urls),
     path("admin_redirect/", admin_redirect),
     path("", include("apps.base.urls.authentication_urls")),
@@ -88,7 +95,7 @@ urlpatterns += i18n_patterns(
     path("crm/", include("apps.crm.urls.crm_urls")),
     path("sales/", include(("apps.sales.urls.sales_urls", "sales"), namespace="sales")),
     path("humancapital/", include(("apps.humancapital.urls.humancapital_urls", "humancapital"), namespace="humancapital")),
-    path("performance/", include("apps.performance.urls")),
+    path("performance/", include("apps.humancapital.urls.performance_urls")),
     # <!-- Akram | IQVIA Report Module URLs -->
     path("analytics/", include("apps.analytics.urls.analytics_urls")),
     # <!-- // Akram | IQVIA Report Module URLs -->
@@ -99,6 +106,8 @@ urlpatterns += i18n_patterns(
     path(
         "cms/", include("apps.cms.urls.dashboard_urls")
     ),  # FaisalS | HF-77 - Master Dashboard Iframe
+    # <!-- Regulatory Affairs Frontend URLs -->
+    path("regulatory/", include("apps.regulatory.urls")),
 )
 
 if settings.DEBUG:

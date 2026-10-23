@@ -12,7 +12,7 @@
   >
   <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 
-  {{  messages|json_script:"django-messages"  }}
+  <script id="django-messages" type="application/json">[{% for msg in messages %}"{{ msg|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]</script>
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {

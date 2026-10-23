@@ -1,6 +1,7 @@
 import os
 import tempfile
 import datetime
+from io import StringIO
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.management import call_command
@@ -10,6 +11,7 @@ from django.http import JsonResponse
 from django.db import connection
 import datetime
 from apps.base.services.system_log_service import SystemLogService
+from apps.sales.management.commands.load_rawappso import Command as LoadRawAPPSOCommand
 from apps.base.models.system_log_models import LogAction
 
 
@@ -140,11 +142,14 @@ def import_rawappso(request):
         if extension in {'.xlsx', '.xls'}:
             command_options['sheet'] = sheet
 
-        summary = call_command('load_rawappso', **command_options)
+        command = LoadRawAPPSOCommand()
+        call_command(command, stdout=StringIO(), no_color=True, **command_options)
         return JsonResponse(
             {
                 'status': 'success',
-                'message': summary or 'APP Selling Out import completed.',
+                'dry_run': dry_run,
+                'summary': command.summary,
+                'message': 'APP Selling Out import completed.',
             }
         )
     except CommandError as error:

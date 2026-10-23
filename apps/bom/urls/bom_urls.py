@@ -57,5 +57,8 @@ urlpatterns = [
             namespace="best_estimate",
         ),
     ),
-
+    path(
+        "stock/branch-stock/",
+        include("apps.bom.urls.branch_stock_urls"),
+    ),
 ]

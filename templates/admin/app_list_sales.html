@@ -75,6 +75,10 @@
     <a href="{% url 'admin:sales_rawappso_changelist' %}" class="track-click" data-feature="Raw APP-SO Link"
       data-description="Clicked Raw APP-SO list link"
       data-metadata='{"target": "{% url "admin:sales_rawappso_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Raw APP-SO</a> |
+    <button type="button" id="btn-import-rawappso" class="btn btn-primary track-click"
+      data-url="{% url 'sales:import_rawappso' %}"
+      data-feature="Import APP-SO Button" data-description="Clicked Import APP-SO button"
+      data-metadata='{"target": "{% url "sales:import_rawappso" %}"}'>Import APP-SO</button>
     <button type="button" class="btn btn-primary track-click" data-toggle="modal" data-target="#syncModal"
       data-feature="Open Sync Modal Button" data-description="Clicked Open Sync Modal Button"
       data-metadata='{"modal": "#syncModal"}'>Sync</button>
@@ -367,6 +371,56 @@
     const importButton = document.getElementById('btn-import-rawappso');
     if (!importButton) return;
 
+    function renderImportSummary(summary, dryRun) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'text-left';
+      if (!summary.rows) {
+        wrapper.textContent = 'No rows to process. Check the sheet name and the dates in the file.';
+        return wrapper;
+      }
+
+      const emptyColumns = summary.empty_columns || [];
+      const rows = [
+        ['Rows in file', summary.rows],
+        [dryRun ? 'New rows (would be added)' : 'New rows added', dryRun ? summary.new : summary.created],
+        [dryRun ? 'Existing rows (would be updated)' : 'Existing rows updated', dryRun ? summary.update : summary.updated],
+        ['Duplicate rows in file', summary.duplicate_codes],
+        ['Rows without HJP price (saved empty)', summary.missing_hjp],
+        ['Codes with unclear OI mapping (left empty)', summary.ambiguous_keys],
+      ];
+
+      const table = document.createElement('table');
+      table.className = 'table table-sm table-bordered mb-2';
+      table.style.tableLayout = 'fixed';
+      table.style.width = '100%';
+      rows.forEach(function (row) {
+        const tr = table.insertRow();
+        const label = tr.insertCell();
+        const value = tr.insertCell();
+        label.textContent = row[0];
+        value.textContent = row[1];
+        value.className = 'text-right font-weight-bold';
+        value.style.width = '25%';
+      });
+      wrapper.appendChild(table);
+
+      if (emptyColumns.length) {
+        const columns = document.createElement('p');
+        columns.className = 'mb-2 small';
+        columns.style.overflowWrap = 'anywhere';
+        columns.textContent = 'OI columns empty on some rows: ' + emptyColumns.join(', ');
+        wrapper.appendChild(columns);
+      }
+
+      const note = document.createElement('p');
+      note.className = 'mb-0 small text-muted';
+      note.textContent = dryRun
+        ? 'Nothing was saved. Untick Dry-run and upload again to save.'
+        : 'Data saved to Raw APP-SO. Run Sync to move it into Selling Out.';
+      wrapper.appendChild(note);
+      return wrapper;
+    }
+
     importButton.addEventListener('click', function () {
       const importUrl = this.dataset.url;
 
@@ -420,11 +474,19 @@
           })
           .then(function (result) {
             const succeeded = result.ok && result.data.status === 'success';
-            Swal.fire({
-              icon: succeeded ? 'success' : 'error',
-              title: succeeded ? 'Success' : 'Failed',
-              text: result.data.message || 'Something happened.',
-            });
+            const summary = result.data.summary;
+            const dryRun = Boolean(result.data.dry_run);
+            const options = {
+              icon: succeeded ? (dryRun ? 'info' : 'success') : 'error',
+              title: succeeded ? (dryRun ? 'Dry-run (nothing saved)' : 'Import saved') : 'Failed',
+              width: 600,
+            };
+            if (succeeded && summary) {
+              options.html = renderImportSummary(summary, dryRun);
+            } else {
+              options.text = result.data.message || 'Something happened.';
+            }
+            Swal.fire(options);
           })
           .catch(function () {
             Swal.fire({

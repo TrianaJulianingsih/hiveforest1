@@ -1,0 +1,216 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags custom_filters_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'customer' as t %}
+
+<style>
+  .form-card {
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+  .form-section-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-section-title i { color: #2563eb; }
+  .form-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.3rem;
+  }
+  .form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.86rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  .required-asterisk { color: #ef4444; font-weight: bold; }
+</style>
+
+<div class="content-header p-0 mb-3">
+  <div class="container-fluid p-0">
+    <div class="d-flex align-items-center mb-2" style="font-size: 0.82rem; color: #64748b;">
+      <a href="/" class="text-secondary"><i class="fas fa-home mr-1"></i> HiveForest</a>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.app_name|default:'Supply Chain' }}</span>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.module_name|default:'Export' }}</span>
+      <span class="mx-2">/</span>
+      <a href="{% url 'supplychain:customer_address_list' %}" class="text-secondary">{{ t.address_page_title|default:'Customer Address' }}</a>
+      <span class="mx-2">/</span>
+      <span class="font-weight-bold text-dark">
+        {% if object %}{{ t.edit_address|default:'Edit Address' }}{% else %}{{ t.add_address|default:'Add Address' }}{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid p-0">
+  <div class="form-card">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <div class="mr-3" style="width: 40px; height: 40px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; border: 1px solid #bfdbfe;">
+          <i class="fas fa-map-marked-alt"></i>
+        </div>
+        <div>
+          <h5 class="mb-0 font-weight-bold text-dark">
+            {% if object %}{{ t.edit_address|default:'Edit Address' }}: {{ object.addressee }}{% else %}{{ t.add_address|default:'Add Customer Address' }}{% endif %}
+          </h5>
+          <small class="text-muted">{{ t.addr_form_subtitle|default:'Manage shipping destination, consignee, notify and billing address details' }}</small>
+        </div>
+      </div>
+      <div>
+        <a href="{% url 'supplychain:customer_address_list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;">
+          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Back to List' }}
+        </a>
+      </div>
+    </div>
+
+    <form method="post" novalidate class="px-4 py-4">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <i class="fas fa-exclamation-triangle mr-1"></i>
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endif %}
+
+      <div class="form-section-title">
+        <i class="fas fa-building"></i> {{ t.sec_customer_target|default:'Customer & Address Type' }}
+      </div>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.customer.id_for_label }}">
+            {{ t.field_customer|default:'Customer' }} <span class="required-asterisk">*</span>
+          </label>
+          {{ form.customer }}
+          {% if form.customer.errors %}<div class="text-danger small mt-1">{{ form.customer.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.type.id_for_label }}">
+            {{ t.field_type|default:'Address Type' }} <span class="required-asterisk">*</span>
+          </label>
+          {{ form.type }}
+          {% if form.type.errors %}<div class="text-danger small mt-1">{{ form.type.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-2 mb-3">
+          <label class="form-label" for="{{ form.status.id_for_label }}">
+            {{ t.field_status|default:'Status' }}
+          </label>
+          {{ form.status }}
+        </div>
+        <div class="col-md-8 mb-3">
+          <label class="form-label" for="{{ form.addressee.id_for_label }}">
+            {{ t.field_addressee|default:'Addressee (Recipient / Entity on Documents)' }} <span class="required-asterisk">*</span>
+          </label>
+          {{ form.addressee }}
+          {% if form.addressee.errors %}<div class="text-danger small mt-1">{{ form.addressee.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4 mb-3 d-flex align-items-center pt-3">
+          <div class="custom-control custom-checkbox">
+            {{ form.is_default }}
+            <label class="custom-control-label font-weight-bold" for="{{ form.is_default.id_for_label }}">
+              {{ t.field_is_default|default:'Set as Default Address' }}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section-title mt-3">
+        <i class="fas fa-map-marker-alt"></i> {{ t.sec_address_details|default:'Full Address Details' }}
+      </div>
+      <div class="row">
+        <div class="col-md-9 mb-3">
+          <label class="form-label" for="{{ form.full_address.id_for_label }}">
+            {{ t.field_full_address|default:'Complete Address (Alamat Lengkap)' }} <span class="required-asterisk">*</span>
+          </label>
+          {{ form.full_address }}
+          {% if form.full_address.errors %}<div class="text-danger small mt-1">{{ form.full_address.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.postal_code.id_for_label }}">
+            {{ t.field_postal_code|default:'Postal Code' }}
+          </label>
+          {{ form.postal_code }}
+        </div>
+      </div>
+
+      <div class="form-section-title mt-3">
+        <i class="fas fa-phone"></i> {{ t.sec_telecom|default:'Telecommunication & Online Presence' }}
+      </div>
+      <div class="row">
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.phone_1.id_for_label }}">
+            {{ t.field_phone_1|default:'Phone 1' }}
+          </label>
+          {{ form.phone_1 }}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.phone_2.id_for_label }}">
+            {{ t.field_phone_2|default:'Phone 2' }}
+          </label>
+          {{ form.phone_2 }}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.fax.id_for_label }}">
+            {{ t.field_fax|default:'Fax' }}
+          </label>
+          {{ form.fax }}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.email.id_for_label }}">
+            {{ t.field_email|default:'Email' }}
+          </label>
+          {{ form.email }}
+        </div>
+        <div class="col-md-12 mb-3">
+          <label class="form-label" for="{{ form.website.id_for_label }}">
+            {{ t.field_website|default:'Website' }}
+          </label>
+          {{ form.website }}
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-4">
+        <a href="{% url 'supplychain:customer_address_list' %}" class="btn btn-secondary px-4 mr-2" style="border-radius: 8px;">
+          {{ t.btn_cancel|default:'Cancel' }}
+        </a>
+        <button type="submit" class="btn btn-primary px-4 track-click shadow-sm" style="border-radius: 8px; font-weight: 600;" data-feature="Save Address" data-description="User saved Customer Address">
+          <i class="fas fa-save mr-1"></i> {{ t.btn_save|default:'Save Address' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if ($.fn.select2) {
+      $('.select2').select2({ width: '100%', theme: 'bootstrap4' });
+    }
+  });
+</script>
+{% endblock %}

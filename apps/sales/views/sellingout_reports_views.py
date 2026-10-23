@@ -1322,7 +1322,7 @@ def sellingout_reports(request):
     ]
 
     base_context = {
-        "title": "Sellingout Reports",
+        # "title": "Sellingout Reports",
         "model_choices": model_choices,
         "selected_model": selected_model,
         "report_ready": False,

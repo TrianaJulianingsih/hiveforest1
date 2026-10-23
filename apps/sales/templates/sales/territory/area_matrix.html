@@ -971,7 +971,7 @@
                 // For new mappings, default to today when empty
                 postData.effective = new Date().toISOString().slice(0, 10);
             }
-            if (terminatedVal) postData.terminated = terminatedVal;
+            postData.terminated = terminatedVal;
         }
 
         $.ajax({
@@ -1076,7 +1076,11 @@
             success: function (data) {
                 const $org = $('#organizationFilter');
                 refillOptionsPreservingSelection($org, data, 'id', 'shortname');
+                const orgHasValue = ($org.val() || []).length > 0;
                 autoSelectIfSingleOption($org);
+                if (orgHasValue) {
+                    $org.trigger('change');
+                }
             }
         });
     });

@@ -1,0 +1,103 @@
+/* QAD Sales & Distribution: header rows that expand into their detail lines. */
+.qad-sd-toggle {
+  border: 0;
+  background: transparent;
+  color: #1a472a;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.qad-sd-toggle:hover { background: #e2ece5; }
+.qad-sd-toggle i { transition: transform 0.15s ease-in-out; }
+.qad-sd-toggle[aria-expanded="true"] i { transform: rotate(90deg); }
+.qad-sd-count { margin-left: 4px; }
+.qad-sd-toggle-cell { white-space: nowrap; }
+
+table tbody tr.qad-sd-open > td { background: #eef6f1 !important; }
+table tbody tr.qad-sd-child > td {
+  background: #f8fafc !important;
+  padding: 6px 12px 12px 36px !important;
+}
+
+.qad-sd-toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
+.qad-sd-toolbar button.qad-sd-tool,
+#changelist .qad-sd-toolbar button.qad-sd-tool {
+  color: #1a472a !important;
+  background: #fff !important;
+  border: 1px solid #1a472a !important;
+  border-radius: 4px;
+  padding: 3px 10px !important;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.qad-sd-toolbar button.qad-sd-tool i,
+#changelist .qad-sd-toolbar button.qad-sd-tool i { color: inherit !important; }
+.qad-sd-toolbar button.qad-sd-tool:hover,
+#changelist .qad-sd-toolbar button.qad-sd-tool:hover {
+  color: #fff !important;
+  background: #1a472a !important;
+}
+
+.qad-sd-detail {
+  border: 1px solid #dbe4ee;
+  border-left: 4px solid #1a472a;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+  text-align: left;
+}
+.qad-sd-detail-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #eaf1fb;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.qad-sd-detail-sep { color: #94a3b8; }
+.qad-sd-detail-ref { font-family: monospace; color: #1d4ed8; }
+.qad-sd-detail-badge {
+  background: #d1fae5;
+  color: #047857;
+  border-radius: 4px;
+  padding: 1px 8px;
+  text-transform: none;
+}
+.qad-sd-detail-scroll { overflow-x: auto; }
+.qad-sd-detail-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.qad-sd-detail-table th {
+  padding: 6px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: #64748b;
+  white-space: nowrap;
+}
+.qad-sd-detail-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+}
+.qad-sd-detail-table tbody tr:hover td { background: #f8fafc; }
+.qad-sd-detail-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.qad-sd-detail-empty { padding: 10px 12px; color: #64748b; }
+.qad-sd-detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+.qad-sd-detail-open { margin-left: auto; }

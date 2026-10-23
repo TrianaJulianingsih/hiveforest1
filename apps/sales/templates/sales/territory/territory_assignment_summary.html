@@ -1,0 +1,702 @@
+{% extends 'main.html' %}
+{% load static translation_tags %}
+
+{% comment %}
+Labels come from the DB translation module 'territory_assignment_summary'.
+Seed it with `manage.py seed_territory_assignment_summary_translations` —
+without those rows every {{ t.x }} renders its own key name, because
+SafeTranslationDict falls back to the key. Do NOT add `|default:"..."` as a
+safety net: `default` only fires on a falsy value and a key name is a
+non-empty string, so it never runs.
+{% endcomment %}
+
+{% block datatable_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
+<style>
+  /* Scrollable body with a header that stays put — a superadmin sees every
+       assignment in the system here, so the page must not grow unbounded. */
+  .assignment-summary-scroll {
+    max-height: 65vh;
+    overflow-x: auto;
+    overflow-y: auto;
+  }
+
+  .assignment-summary-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    box-shadow: inset 0 -2px 0 #d5dbe0;
+  }
+
+  /* Multiselect widgets sized to the filter row, matching Area Matrix. */
+  .assignment-summary-filter .btn-group,
+  .assignment-summary-filter .multiselect {
+    width: 100% !important;
+  }
+
+  .assignment-summary-filter .multiselect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .assignment-summary-filter .multiselect-selected-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .assignment-summary-filter .multiselect-container {
+    min-width: 100%;
+  }
+</style>
+<style>
+  .assignment-summary-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .assignment-summary-heading h1 {
+    margin-bottom: 2px;
+  }
+
+  .assignment-summary-heading p {
+    margin: 0;
+    color: #6c757d;
+  }
+
+  .assignment-summary-heading-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .assignment-summary-filter {
+    margin-bottom: 18px;
+    border: 1px solid #e1e5ea;
+    box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
+  }
+
+  .assignment-summary-filter .card-header {
+    padding: 10px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #edf0f2;
+  }
+
+  /* No overflow here on purpose. Setting overflow on one axis forces the
+       other to auto as well, which produced a stray vertical scrollbar AND
+       clipped the multiselect dropdowns inside the card. The fields shrink
+       to fit instead, and wrap only when the window is genuinely too narrow. */
+  .assignment-summary-filter .card-body {
+    padding: 12px 14px 14px;
+  }
+
+  .assignment-summary-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .assignment-summary-filter .form-group {
+    flex: 1 1 160px;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .assignment-summary-filter .filter-search {
+    flex: 2 1 220px;
+  }
+
+  .assignment-summary-filter .filter-medrep {
+    flex: 1 1 190px;
+  }
+
+  .assignment-summary-filter .filter-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .assignment-summary-filter label {
+    display: block;
+    margin-bottom: 4px;
+    color: #343a40;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .assignment-summary-filter .form-control,
+  .assignment-summary-filter .custom-select,
+  .assignment-summary-filter .btn {
+    min-height: 36px;
+  }
+
+  .assignment-summary-card {
+    border: 1px solid #dfe3e7;
+    box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
+  }
+
+  .assignment-summary-card>.card-header {
+    padding: 10px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #e6e9ec;
+  }
+
+  .assignment-summary-meta {
+    color: #6c757d;
+    font-size: 12px;
+  }
+
+  .assignment-summary-table th {
+    border-top: 0;
+    background: #f3f5f7;
+    color: #4b545c;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .assignment-summary-table td {
+    vertical-align: middle;
+  }
+
+  .assignment-customer-name {
+    color: #2f363d;
+    font-weight: 600;
+  }
+
+  .assignment-customer-code {
+    color: #6c757d;
+    font-size: 11.5px;
+  }
+
+  .assignment-period {
+    white-space: nowrap;
+  }
+
+  .assignment-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .assignment-status-active {
+    background: #e8f5ec;
+    color: #23763c;
+  }
+
+  .assignment-status-upcoming {
+    background: #fff4d6;
+    color: #8a6200;
+  }
+
+  .assignment-status-ended {
+    background: #eef0f2;
+    color: #646d75;
+  }
+
+  .assignment-detail-row td {
+    padding: 13px 44px;
+    background: #f8fbfd;
+    border-top: 0;
+  }
+
+  .assignment-detail-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 18px;
+  }
+
+  .assignment-detail-label {
+    margin-bottom: 2px;
+    color: #6c757d;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  .assignment-detail-value {
+    color: #343a40;
+    font-size: 12.5px;
+  }
+
+  .assignment-summary-pager {
+    padding: 10px 14px;
+    background: #fafbfc;
+    border-top: 1px solid #e6e9ec;
+  }
+
+  .assignment-readonly-note {
+    margin-top: 10px;
+    color: #6c757d;
+    font-size: 12px;
+  }
+
+  @media (max-width: 991.98px) {
+    .assignment-summary-heading {
+      align-items: flex-start;
+    }
+
+    .assignment-detail-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    .assignment-summary-heading {
+      display: block;
+    }
+
+    .assignment-summary-heading-actions {
+      margin-top: 10px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% get_translations 'territory_assignment_summary' as t %}
+
+  <div class="assignment-summary-heading">
+    <div>
+      {% if is_personal_view %}
+        <h1>{{ t.page_title_personal }}</h1>
+        <p>{{ t.page_subtitle_personal }} {{ employee_name }} &middot; {{ position_name }}</p>
+      {% else %}
+        <h1>{{ t.page_title_overview }}</h1>
+        <p>{{ t.page_subtitle_overview }}</p>
+      {% endif %}
+    </div>
+    <div class="assignment-summary-heading-actions">
+      {% if can_manage %}
+        <a href="{% url 'sales:territory_assignment' %}" class="btn btn-primary">
+          <i class="fas fa-th mr-1"></i> {{ t.btn_manage }}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="assignment-summary-heading-actions">
+    {% if can_manage %}
+    <a href="{% url 'sales:territory_assignment' %}" class="btn btn-primary">
+      <i class="fas fa-th mr-1"></i> {{ t.btn_manage }}
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+  <div class="card assignment-summary-filter">
+    <div class="card-header">
+      <strong><i class="fas fa-filter text-muted mr-2"></i>{{ t.lbl_filter_card }}</strong>
+    </div>
+    <div class="card-body">
+      {% comment %}
+        POST, not GET: the multiselects emit one query pair per value, and
+        "Select All" on MedRep/Regency overflows the web server's request-line
+        limit. Filters live in the session; the URL only ever carries ?page=N.
+      {% endcomment %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="assignment-summary-filter-row">
+          <div class="form-group filter-search">
+            <label for="assignmentSearch">{{ t.lbl_customer }}</label>
+            <input type="search" id="assignmentSearch" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="{{ t.ph_search_customer }}">
+          </div>
+          <div class="form-group">
+            <label for="assignmentCusttype">{{ t.lbl_custtype }}</label>
+            <select id="assignmentCusttype" name="custtype" class="custom-select custom-select-sm" multiple>
+              {% for option in custtype_options %}
+                <option value="{{  option.customer__custtype_id  }}" {% if option.customer__custtype_id|stringformat:'s' in selected_custtype_ids %}selected{% endif %}>{{  option.customer__custtype__name|default:'-'  }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="assignmentRegency">{{ t.lbl_regency }}</label>
+            <select id="assignmentRegency" name="regency" class="custom-select custom-select-sm" multiple>
+              {% for option in regency_options %}
+                <option value="{{  option.customer__regency_id  }}" {% if option.customer__regency_id|stringformat:'s' in selected_regency_ids %}selected{% endif %}>{{  option.customer__regency__name|default:'-'  }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if show_medrep %}
+            <div class="form-group filter-medrep">
+              <label for="assignmentMedrep">{{ t.lbl_medrep }}</label>
+              <select id="assignmentMedrep" name="position" class="custom-select custom-select-sm" multiple>
+                {% for option in medrep_options %}
+                  <option value="{{  option.id  }}" {% if option.id|stringformat:'s' in selected_position_ids %}selected{% endif %}>{{  option.name  }} — {{  option.position  }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <div class="form-group">
+            <label for="assignmentStatus">{{ t.lbl_status }}</label>
+            <select id="assignmentStatus" name="status" class="custom-select custom-select-sm">
+              <option value="active" {% if selected_status == 'active' %}selected{% endif %}>{{ t.opt_status_active }}</option>
+              <option value="upcoming" {% if selected_status == 'upcoming' %}selected{% endif %}>{{ t.opt_status_upcoming }}</option>
+              <option value="ended" {% if selected_status == 'ended' %}selected{% endif %}>{{ t.opt_status_ended }}</option>
+              <option value="all" {% if selected_status == 'all' %}selected{% endif %}>{{ t.opt_status_all }}</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-sm btn-primary px-3"><i class="fas fa-search mr-1"></i> {{ t.btn_apply }}</button>
+            <button type="submit" name="reset" value="1" class="btn btn-sm btn-light">{{ t.btn_reset }}</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card assignment-summary-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong>{{ t.card_title }}</strong>
+      {% comment %}
+        No |pluralize: it is an English-only rule and Indonesian does not
+        inflect nouns for number. meta_assignments is already plural-neutral.
+      {% endcomment %}
+      <span class="assignment-summary-meta">
+        {{ page_obj.paginator.count }} {{ t.meta_assignments }}
+      </span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive assignment-summary-scroll">
+        <table class="table table-hover mb-0 assignment-summary-table">
+          <thead>
+            <tr>
+              <th>{{ t.col_customer }}</th>
+              <th>{{ t.col_custtype }}</th>
+              <th>{{ t.col_regency }}</th>
+              {% if show_medrep %}
+                <th>{{ t.col_medrep }}</th>
+              {% endif %}
+              <th>{{ t.col_period }}</th>
+              <th>{{ t.col_status }}</th>
+              <th class="text-right">{{ t.col_details }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>
+                  <div class="assignment-customer-name">{{ row.customer.name|default:'-' }}</div>
+                  <div class="assignment-customer-code">{{ row.customer.code|default:t.lbl_no_customer_code }}</div>
+                </td>
+                <td>{{  row.customer.custtype.name|default:'-'  }}</td>
+                <td>{{  row.customer.regency.name|default:'-'  }}</td>
+                {% if show_medrep %}
+                  <td>
+                    <div class="assignment-customer-name">{{  row.display_assignment.employee.name|default:row.display_assignment.name|default:'-'  }}</div>
+                    <div class="assignment-customer-code">{{  row.display_assignment.position.name|default:'-'  }}</div>
+                  </td>
+                {% endif %}
+                <td class="assignment-period">
+                  {{  row.record.effective|date:'d M Y'|default:'-'  }}
+                  &ndash;
+                  {% if row.record.terminated %}{{ row.record.terminated|date:'d M Y' }}{% else %}{{ t.lbl_ongoing }}{% endif %}
+                </td>
+                <td>
+                  {% comment %}
+                    row.status is a machine value ('active'/'upcoming'/'ended').
+                    It used to be shown with |title, which is not translatable —
+                    map it to a key explicitly instead.
+                  {% endcomment %}
+                  <span class="assignment-status assignment-status-{{ row.status }}">
+                    {% if row.status == 'active' %}{{ t.status_active }}
+                    {% elif row.status == 'upcoming' %}{{ t.status_upcoming }}
+                    {% else %}{{ t.status_ended }}{% endif %}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="btn btn-sm btn-link assignment-detail-toggle" data-target="#assignmentDetail{{ row.record.id }}" aria-expanded="false">
+                    {{ t.btn_view_details }}
+                  </button>
+                </td>
+              </tr>
+              <tr id="assignmentDetail{{  row.record.id  }}" class="assignment-detail-row" style="display:none;">
+                <td colspan="{% if show_medrep %}7{% else %}6{% endif %}">
+                  <div class="assignment-detail-grid">
+                    <div>
+                      <div class="assignment-detail-label">{{ t.lbl_full_address }}</div>
+                      <div class="assignment-detail-value">{{ row.address }}</div>
+                    </div>
+                    <div>
+                      <div class="assignment-detail-label">{{ t.lbl_province_regency }}</div>
+                      <div class="assignment-detail-value">{{ row.customer.province.name|default:'-' }} / {{ row.customer.regency.name|default:'-' }}</div>
+                    </div>
+                    <div>
+                      <div class="assignment-detail-label">{{ t.lbl_position }}</div>
+                      <div class="assignment-detail-value">{{ row.display_assignment.position.name|default:'-' }}</div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="{% if show_medrep %}7{% else %}6{% endif %}" class="text-center text-muted py-5">
+                  {{ t.msg_no_records }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="assignment-summary-pager d-flex justify-content-between align-items-center">
+          <span class="assignment-summary-meta">
+            {{ t.lbl_showing }} {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} {{ t.lbl_of }} {{ page_obj.paginator.count }} {{ t.meta_assignments }}
+          </span>
+          <nav aria-label="Assignment summary pages">
+            <ul class="pagination pagination-sm mb-0">
+              {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">{{ t.btn_previous }}</a></li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">{{ t.btn_previous }}</span></li>
+              {% endif %}
+              <li class="page-item disabled"><span class="page-link">{{ t.lbl_page }} {{ page_obj.number }} {{ t.lbl_of }} {{ page_obj.paginator.num_pages }}</span></li>
+              {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">{{ t.btn_next }}</a></li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">{{ t.btn_next }}</span></li>
+              {% endif %}
+            </ul>
+          </nav>
+        </div>
+        <div class="form-group">
+          <label for="assignmentRegency">{{ t.lbl_regency }}</label>
+          <select id="assignmentRegency" name="regency" class="custom-select custom-select-sm" multiple>
+            {% for option in regency_options %}
+            <option value="{{  option.customer__regency_id  }}" {% if option.customer__regency_id|stringformat:'s' in selected_regency_ids %}selected{% endif %}>{{ option.customer__regency__name|default:'-' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if show_medrep %}
+        <div class="form-group filter-medrep">
+          <label for="assignmentMedrep">{{ t.lbl_medrep }}</label>
+          <select id="assignmentMedrep" name="position" class="custom-select custom-select-sm" multiple>
+            {% for option in medrep_options %}
+            <option value="{{  option.id  }}" {% if option.id|stringformat:'s' in selected_position_ids %}selected{% endif %}>{{ option.name }} — {{ option.position }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-group">
+          <label for="assignmentStatus">{{ t.lbl_status }}</label>
+          <select id="assignmentStatus" name="status" class="custom-select custom-select-sm">
+            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>{{ t.opt_status_active }}
+            </option>
+            <option value="upcoming" {% if selected_status == 'upcoming' %}selected{% endif %}>{{ t.opt_status_upcoming }}
+            </option>
+            <option value="ended" {% if selected_status == 'ended' %}selected{% endif %}>{{ t.opt_status_ended }}</option>
+            <option value="all" {% if selected_status == 'all' %}selected{% endif %}>{{ t.opt_status_all }}</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-sm btn-primary px-3"><i class="fas fa-search mr-1"></i> {{ t.btn_apply
+            }}</button>
+          <button type="submit" name="reset" value="1" class="btn btn-sm btn-light">{{ t.btn_reset }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card assignment-summary-card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <strong>{{ t.card_title }}</strong>
+    {% comment %}
+    No |pluralize: it is an English-only rule and Indonesian does not
+    inflect nouns for number. meta_assignments is already plural-neutral.
+    {% endcomment %}
+    <span class="assignment-summary-meta">
+      {{ page_obj.paginator.count }} {{ t.meta_assignments }}
+    </span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive assignment-summary-scroll">
+      <table class="table table-hover mb-0 assignment-summary-table">
+        <thead>
+          <tr>
+            <th>{{ t.col_customer }}</th>
+            <th>{{ t.col_custtype }}</th>
+            <th>{{ t.col_regency }}</th>
+            {% if show_medrep %}
+            <th>{{ t.col_medrep }}</th>
+            {% endif %}
+            <th>{{ t.col_period }}</th>
+            <th>{{ t.col_status }}</th>
+            <th class="text-right">{{ t.col_details }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <div class="assignment-customer-name">{{ row.customer.name|default:'-' }}</div>
+              <div class="assignment-customer-code">{{ row.customer.code|default:t.lbl_no_customer_code }}</div>
+            </td>
+            <td>{{ row.customer.custtype.name|default:'-' }}</td>
+            <td>{{ row.customer.regency.name|default:'-' }}</td>
+            {% if show_medrep %}
+            <td>
+              <div class="assignment-customer-name">{{
+                row.display_assignment.employee.name|default:row.display_assignment.name|default:'-' }}</div>
+              <div class="assignment-customer-code">{{ row.display_assignment.position.name|default:'-' }}</div>
+            </td>
+            {% endif %}
+            <td class="assignment-period">
+              {{ row.record.effective|date:'d M Y'|default:'-' }}
+              &ndash;
+              {% if row.record.terminated %}{{ row.record.terminated|date:'d M Y' }}{% else %}{{ t.lbl_ongoing }}{% endif %}
+            </td>
+            <td>
+              {% comment %}
+              row.status is a machine value ('active'/'upcoming'/'ended').
+              It used to be shown with |title, which is not translatable —
+              map it to a key explicitly instead.
+              {% endcomment %}
+              <span class="assignment-status assignment-status-{{ row.status }}">
+                {% if row.status == 'active' %}{{ t.status_active }}
+                {% elif row.status == 'upcoming' %}{{ t.status_upcoming }}
+                {% else %}{{ t.status_ended }}{% endif %}
+              </span>
+            </td>
+            <td class="text-right">
+              <button type="button" class="btn btn-sm btn-link assignment-detail-toggle"
+                data-target="#assignmentDetail{{ row.record.id }}" aria-expanded="false">
+                {{ t.btn_view_details }}
+              </button>
+            </td>
+          </tr>
+          <tr id="assignmentDetail{{  row.record.id  }}" class="assignment-detail-row" style="display:none;">
+            <td colspan="{% if show_medrep %}7{% else %}6{% endif %}">
+              <div class="assignment-detail-grid">
+                <div>
+                  <div class="assignment-detail-label">{{ t.lbl_full_address }}</div>
+                  <div class="assignment-detail-value">{{ row.address }}</div>
+                </div>
+                <div>
+                  <div class="assignment-detail-label">{{ t.lbl_province_regency }}</div>
+                  <div class="assignment-detail-value">{{ row.customer.province.name|default:'-' }} / {{
+                    row.customer.regency.name|default:'-' }}</div>
+                </div>
+                <div>
+                  <div class="assignment-detail-label">{{ t.lbl_position }}</div>
+                  <div class="assignment-detail-value">{{ row.display_assignment.position.name|default:'-' }}</div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="{% if show_medrep %}7{% else %}6{% endif %}" class="text-center text-muted py-5">
+              {{ t.msg_no_records }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="assignment-summary-pager d-flex justify-content-between align-items-center">
+      <span class="assignment-summary-meta">
+        {{ t.lbl_showing }} {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} {{ t.lbl_of }} {{
+        page_obj.paginator.count }} {{ t.meta_assignments }}
+      </span>
+      <nav aria-label="Assignment summary pages">
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">{{ t.btn_previous
+              }}</a></li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">{{ t.btn_previous }}</span></li>
+          {% endif %}
+          <li class="page-item disabled"><span class="page-link">{{ t.lbl_page }} {{ page_obj.number }} {{ t.lbl_of }}
+              {{ page_obj.paginator.num_pages }}</span></li>
+          {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">{{ t.btn_next }}</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">{{ t.btn_next }}</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="assignment-readonly-note">
+  <i class="fas fa-lock mr-1"></i>
+  {{ t.msg_readonly_note }}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% comment %}
+    Repeated because a {% block %} pushes its own context layer — the `t` from
+    {% block content %} is not visible here. The lookup is cached.
+  {% endcomment %}
+  {% get_translations 'territory_assignment_summary' as t %}
+  <script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
+  <script>
+    const T = {
+      allCusttypes: '{{ t.ph_all_custtypes|escapejs }}',
+      allRegencies: '{{ t.ph_all_regencies|escapejs }}',
+      allMedreps:   '{{ t.ph_all_medreps|escapejs }}',
+      viewDetails:  '{{ t.btn_view_details|escapejs }}',
+      hideDetails:  '{{ t.btn_hide_details|escapejs }}',
+    };
+
+  $(document).ready(function () {
+    // Filters are posted and kept in the session, so the address bar should
+    // only ever show ?page=N. Strip anything else (old bookmarked links).
+    if (window.location.search) {
+      const page = new URLSearchParams(window.location.search).get('page');
+      const clean = window.location.pathname + (page ? '?page=' + encodeURIComponent(page) : '');
+      if (clean !== window.location.pathname + window.location.search) {
+        window.history.replaceState({}, document.title, clean);
+      }
+    }
+
+    // Same searchable multiselect widgets as Area Matrix and the assignment
+    // matrix. The view already reads these with getlist(), so multiple
+    // values work without any backend change.
+    const initMultiselect = (id, allText) => {
+      const $el = $(id);
+      if (!$el.length) { return; }
+      $el.multiselect({
+        includeSelectAllOption: true,
+        enableFiltering: true,
+        enableCaseInsensitiveFiltering: true,
+        buttonWidth: '100%',
+        maxHeight: 300,
+        nonSelectedText: allText,
+        allSelectedText: allText,
+        numberDisplayed: 1,
+      });
+    };
+    initMultiselect('#assignmentCusttype', T.allCusttypes);
+    initMultiselect('#assignmentRegency', T.allRegencies);
+    initMultiselect('#assignmentMedrep', T.allMedreps);
+
+    $('.assignment-detail-toggle').on('click', function () {
+      const $button = $(this);
+      const $detail = $($button.data('target'));
+      const isOpen = $button.attr('aria-expanded') === 'true';
+      $button.attr('aria-expanded', isOpen ? 'false' : 'true');
+      $button.text(isOpen ? T.viewDetails : T.hideDetails);
+      $detail.toggle(!isOpen);
+    });
+  });
+</script>
+{% endblock %}

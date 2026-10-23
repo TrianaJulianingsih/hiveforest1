@@ -38,7 +38,7 @@ XLS_HEADER_FILL = PatternFill("solid", fgColor="1A472A")
 @login_required
 def iqvia_marketshare(request):
     context = {
-        "title": "IQVIA Market Share",
+        # "title": "IQVIA Market Share",
         "dimension_groups": get_dimension_groups(),
         "years": get_available_years(),
         "top_limits": [5, 10, 15, 20],

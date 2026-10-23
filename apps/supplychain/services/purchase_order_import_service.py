@@ -20,6 +20,7 @@ from apps.supplychain.models import (
     POExportHeader,
     POExportDetail,
     DistributorItem,
+    Customer,
     Incoterms,
 )
 from apps.base.models.location_models import Country
@@ -142,7 +143,7 @@ class PurchaseOrderImportService:
             ("po_id", "Header (POExportHeader)", "Tidak", "Kode / Ref PO Eksternal (contoh: 2026-001-TL)"),
             ("country", "Header (POExportHeader)", "Tidak", "Nama Negara tujuan/asal (contoh: THAILAND, VIETNAM, INDONESIA)"),
             ("country_code", "Header (POExportHeader)", "Tidak", "Kode Negara 2 huruf (contoh: TL, VN, ID)"),
-            ("company_name", "Header (POExportHeader)", "Tidak", "Nama Perusahaan Customer (otomatis dicatat ke Remarks)"),
+            ("company_name", "Header (POExportHeader)", "Tidak", "Nama Perusahaan Customer (otomatis dipetakan ke Master Customer supplychain_customer)"),
             ("purchase_date", "Header (POExportHeader)", "Tidak", "Tanggal PO (format: YYYY-MM-DD, 1-Oct-25, atau 01/10/2025)"),
             ("coo_no", "Header (POExportHeader)", "Tidak", "Nomor COO (Certificate of Origin)"),
             ("coo_date", "Header (POExportHeader)", "Tidak", "Tanggal COO (format: YYYY-MM-DD atau 10-Oct-25)"),
@@ -352,6 +353,7 @@ class PurchaseOrderImportService:
         countries_cache = {c.name.strip().casefold(): c for c in Country.objects.all()}
         currencies_cache = {c.code.strip().casefold(): c for c in Currency.objects.all()}
         items_cache = {item.name.strip().casefold(): item for item in DistributorItem.objects.all()}
+        customers_cache = {c.name.strip().casefold(): c for c in Customer.objects.all()}
         for item in DistributorItem.objects.filter(code__isnull=False):
             if item.code:
                 items_cache[item.code.strip().casefold()] = item
@@ -365,6 +367,7 @@ class PurchaseOrderImportService:
         last_po_id = ""
         last_country = None
         last_company = ""
+        last_customer = None
         last_po_no = ""
         last_purchase_date = None
         last_coo_no = ""
@@ -421,6 +424,18 @@ class PurchaseOrderImportService:
             company_raw = cls._clean_str(row.get("company_name"))
             if company_raw:
                 last_company = company_raw
+                cust_obj = customers_cache.get(company_raw.casefold())
+                if not cust_obj:
+                    cust_obj, _ = Customer.objects.get_or_create(
+                        name=company_raw,
+                        defaults={
+                            "code": re.sub(r"[^A-Z0-9]", "", company_raw.upper())[:20] or f"CUST-{idx:04d}",
+                            "country": last_country,
+                            "status": 1,
+                        }
+                    )
+                    customers_cache[company_raw.casefold()] = cust_obj
+                last_customer = cust_obj
 
             p_date_parsed = cls._parse_date(row.get("purchase_date"))
             if p_date_parsed:
@@ -490,6 +505,7 @@ class PurchaseOrderImportService:
                 "po_no": po_number,
                 "po_id": po_id_raw or last_po_id or "",
                 "country": last_country,
+                "customer": last_customer,
                 "purchase_date": p_date_parsed or last_purchase_date or date.today(),
                 "coo_no": coo_no_raw or last_coo_no or "",
                 "coo_date": coo_date_parsed or last_coo_date,
@@ -529,6 +545,8 @@ class PurchaseOrderImportService:
 
                         header.po_id = item_data["po_id"] or header.po_id or ""
                         header.country = item_data["country"] or header.country
+                        if item_data.get("customer"):
+                            header.customer = item_data["customer"]
                         header.purchase_date = item_data["purchase_date"] or header.purchase_date
                         header.coo_no = item_data["coo_no"] or header.coo_no or ""
                         header.coo_date = item_data["coo_date"] or header.coo_date

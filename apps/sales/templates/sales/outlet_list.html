@@ -1,77 +1,141 @@
 {% extends "main.html" %}
-{% load i18n static %}
+{% load i18n static translation_tags %}
 {% block datatable_css %}
-    {{  block.super  }}
+    {{ block.super }}
     <!-- CSS -->
     <link href="{% static 'custom/css/select2.min.css' %}" rel="stylesheet" />
 {% endblock %}
 {% block content %}
-<h1>Outlet List</h1>
-<div class="row mb-2">
-    <div class="col-auto">
-      <button id="apply-filters" class="btn btn-sm btn-primary track-click" data-feature="Apply Outlet Filter Button" data-description="User clicked Apply Filter on Outlet List" data-metadata='{"action": "apply_filter"}'>Filter</button>
-      <button id="reset-filters" class="btn btn-sm btn-secondary track-click" data-feature="Reset Outlet Filter Button" data-description="User clicked Reset Filter on Outlet List" data-metadata='{"action": "reset_filter"}'>Reset</button>
+{{ block.super }}
+{% get_translations 'outlet' as t %}
+
+{% if messages %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script>
+    $(document).ready(function() {
+      {% for message in messages %}
+        toastr.success("{{ message|escapejs }}");
+      {% endfor %}
+    });
+  </script>
+{% endif %}
+
+<div class="card card-primary card-outline hiveforest pb-2">
+  <div class="card-header ui-sortable-handle">
+    <h1 class="card-title"><b>{{ t.page_title|default:'Outlet List' }}</b></h1>
+    <div class="card-tools">
+      <ul class="nav nav-pills ml-auto align-items-center">
+        <li class="nav-item text-muted mr-3 d-none d-md-inline-block">
+            {{ t.sync_latest_data|default:'Sync latest data:' }}
+            {% if last_sync %}
+              <b>{{ last_sync|date:"d M Y H:i:s" }} WIB</b>
+            {% else %}
+              <span class="text-danger">{{ t.never_synced|default:'Never synced' }}</span>
+            {% endif %}
+        </li>
+        <li class="nav-item mr-1">
+          <button id="apply-filters" class="btn btn-sm btn-primary track-click" data-feature="Apply Outlet Filter Button" data-description="User clicked Apply Filter on Outlet List" data-metadata='{"action": "apply_filter"}'>
+            <i class="fas fa-filter mr-1"></i> {{ t.btn_filter|default:'Filter' }}
+          </button>
+        </li>
+        <li class="nav-item">
+          <button id="reset-filters" class="btn btn-sm btn-secondary track-click" data-feature="Reset Outlet Filter Button" data-description="User clicked Reset Filter on Outlet List" data-metadata='{"action": "reset_filter"}'>
+            <i class="fas fa-undo mr-1"></i> {{ t.btn_reset|default:'Reset' }}
+          </button>
+        </li>
+      </ul>
     </div>
   </div>
-<table id="outlet_table" class="table table-striped table-bordered">
-  <thead>
-    <tr>
-        <th class="hv-lefted"><input type="checkbox" id="action-toggle" class="track-click" data-feature="Toggle All Outlets Checkbox" data-description="User toggled Select All Outlets"></th>
-        <th class="hv-lefted">ID</th>
-        <th class="hv-lefted">Code</th>
-        <th class="hv-lefted">Name</th>
-        <th class="hv-lefted">Distributor</th>
-        <th class="hv-lefted">Branch</th>
-        <th class="hv-lefted">Type</th>
-        <th class="hv-lefted">Customer</th>
-        <th class="hv-lefted">Group</th>
-        <th class="hv-lefted">Code1</th>
-        <th class="hv-lefted">Code2</th>
-        <th class="hv-lefted">Address</th>
-        <th class="hv-lefted">Actions</th>
-    </tr>
-    <tr>
-        <th></th>
-        <th></th>
-        <th></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="3" placeholder="e.g. apotek | apotik | apt" /></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="4" placeholder="e.g. MUP | APL | APP" /></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="5" placeholder="e.g. Medan | Jambi" /></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="6" placeholder="e.g. RS | DK" /></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="7" placeholder="Use | for split-filter" /></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="8" placeholder="Use | for split-filter" /></th>
-        <th></th>
-        <th></th>
-        <th><input type="text" class="form-control form-control-sm column-filter" data-column="11" placeholder="Use | for split-filter" /></th>
-        <th></th>
-    </tr>
-</thead>
-  <tbody id="outlet-list-body">
-    <!-- You'll use JavaScript (DataTables) to load data -->
-    {% for outlet in outlet_list %}
-    <tr>
-        <td class="hv-centered">
-            <input type="checkbox" name="_selected_action" value="9" class="action-select" aria-label="Select this object for an action">
-        </td>
-        <td class="hv-lefted">{{  outlet.id  }}</td>
-        <td class="hv-lefted">{{  outlet.code  }}</td>
-        <td class="hv-lefted">{{  outlet.name  }}</td>
-        <td class="hv-lefted">{{  outlet.distributor.initial  }}</td>
-        <td class="hv-lefted">{{  outlet.branch  }}</td>
-        <td class="hv-lefted">{{  outlet.custtype.code  }}</td>
-        <td class="hv-lefted">{{  outlet.customer.name  }}</td>
-        <td class="hv-lefted">{{  outlet.outletgroup.name  }}</td>
-        <td class="hv-lefted">{{  outlet.code1  }}</td>
-        <td class="hv-lefted">{{  outlet.code2  }}</td>
-        <td class="hv-lefted">{{  outlet.address  }}</td>
-        <td><a href="#" class="track-click" data-feature="Edit Outlet Action" data-description="User clicked Edit on Outlet row" data-metadata='{"outlet_id": "{{  outlet.id  }}", "outlet_code": "{{  outlet.code  }}"}'>Edit</a></td>
-    </tr>
-    {% endfor %}
-</tbody>
-</table>
+
+  <div class="card-body">
+    <table id="outlet_table" class="table table-striped table-bordered" style="width:100%">
+      <thead>
+        <tr>
+            <th class="hv-lefted"><input type="checkbox" id="action-toggle" class="track-click" data-feature="Toggle All Outlets Checkbox" data-description="User toggled Select All Outlets"></th>
+            <th class="hv-lefted">{{ t.col_id|default:'ID' }}</th>
+            <th class="hv-lefted">{{ t.col_code|default:'Code' }}</th>
+            <th class="hv-lefted">{{ t.col_name|default:'Name' }}</th>
+            <th class="hv-lefted">{{ t.col_distributor|default:'Distributor' }}</th>
+            <th class="hv-lefted">{{ t.col_branch|default:'Branch' }}</th>
+            <th class="hv-lefted">{{ t.col_type|default:'Type' }}</th>
+            <th class="hv-lefted">{{ t.col_customer|default:'Customer' }}</th>
+            <th class="hv-lefted">{{ t.col_group|default:'Group' }}</th>
+            <th class="hv-lefted">{{ t.col_code1|default:'Code 1' }}</th>
+            <th class="hv-lefted">{{ t.col_code2|default:'Code 2' }}</th>
+            <th class="hv-lefted">{{ t.col_address|default:'Address' }}</th>
+            <th class="hv-lefted text-center">{{ t.col_actions|default:'Actions' }}</th>
+        </tr>
+        <tr>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="3" placeholder="{{ t.ph_name_filter|default:'e.g. apotek | apotik | apt' }}" /></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="4" placeholder="{{ t.ph_distributor_filter|default:'e.g. MUP | APL | APP' }}" /></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="5" placeholder="{{ t.ph_branch_filter|default:'e.g. Medan | Jambi' }}" /></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="6" placeholder="{{ t.ph_type_filter|default:'e.g. RS | DK' }}" /></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="7" placeholder="{{ t.ph_split_filter|default:'Use | for split-filter' }}" /></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="8" placeholder="{{ t.ph_split_filter|default:'Use | for split-filter' }}" /></th>
+            <th></th>
+            <th></th>
+            <th><input type="text" class="form-control form-control-sm column-filter" data-column="11" placeholder="{{ t.ph_split_filter|default:'Use | for split-filter' }}" /></th>
+            <th></th>
+        </tr>
+      </thead>
+      <tbody id="outlet-list-body">
+        {% for outlet in outlet_list %}
+        <tr>
+            <td class="hv-centered">
+                <input type="checkbox" name="_selected_action" value="{{ outlet.id }}" class="action-select" aria-label="Select this object for an action">
+            </td>
+            <td class="hv-lefted">{{ outlet.id }}</td>
+            <td class="hv-lefted">{{ outlet.code }}</td>
+            <td class="hv-lefted">{{ outlet.name }}</td>
+            <td class="hv-lefted">{{ outlet.distributor.initial|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.branch|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.custtype.code|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.customer.name|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.outletgroup.name|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.code1|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.code2|default:'' }}</td>
+            <td class="hv-lefted">{{ outlet.address|default:'' }}</td>
+            <td class="hv-centered text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <a href="{% url 'sales:outlet_edit' outlet.id %}" class="btn btn-sm btn-warning text-dark track-click mr-1 shadow-sm" title="{{ t.btn_edit|default:'Edit' }}" data-feature="Edit Outlet Action" data-description="User clicked Edit on Outlet row" data-metadata='{"outlet_id": "{{ outlet.id }}", "outlet_code": "{{ outlet.code }}"}'>
+                  <i class="fas fa-edit mr-1"></i> {{ t.btn_edit|default:'Edit' }}
+                </a>
+                <button type="button" class="btn btn-sm btn-danger btn-delete-outlet track-click shadow-sm" title="{{ t.btn_delete|default:'Delete' }}" data-id="{{ outlet.id }}" data-name="{{ outlet.name|escapejs }}" data-feature="Delete Outlet Action" data-description="User clicked Delete on Outlet row" data-metadata='{"outlet_id": "{{ outlet.id }}", "outlet_code": "{{ outlet.code }}"}'>
+                  <i class="fas fa-trash-alt mr-1"></i> {{ t.btn_delete|default:'Delete' }}
+                </button>
+              </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="13" class="text-center text-muted py-3">{{ t.no_data|default:'No outlets found.' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}
+
 {% block datatable_js %}
-    {{  block.super  }}
+    {{ block.super }}
+    <script>
+      window.csrfToken = '{{ csrf_token }}';
+      window.outletTranslations = {
+        btn_edit: '{{ t.btn_edit|default:"Edit"|escapejs }}',
+        btn_delete: '{{ t.btn_delete|default:"Delete"|escapejs }}',
+        confirm_delete_title: '{{ t.confirm_delete_title|default:"Delete Outlet?"|escapejs }}',
+        confirm_delete_text: '{{ t.confirm_delete_text|default:"Are you sure you want to delete outlet"|escapejs }}',
+        confirm_btn_delete: '{{ t.confirm_btn_delete|default:"Yes, Delete"|escapejs }}',
+        btn_cancel: '{{ t.btn_cancel|default:"Cancel"|escapejs }}',
+        delete_success: '{{ t.delete_success|default:"Outlet successfully deleted."|escapejs }}',
+        no_data: '{{ t.no_data|default:"No outlets found."|escapejs }}'
+      };
+    </script>
     <script src="{% static 'custom/js/outlet_list_datatable.js' %}"></script>
     <!-- JS (after jQuery) -->
     <script src="{% static 'custom/js/select2.min.js' %}"></script>
@@ -90,7 +154,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': '{{  csrf_token  }}'
+            'X-CSRFToken': '{{ csrf_token }}'
           },
           body: body,
           keepalive: true

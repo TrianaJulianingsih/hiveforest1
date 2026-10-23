@@ -1,0 +1,238 @@
+{% load static translation_tags %}
+{% get_translations 'regulatory_affairs' as t %}
+<div id="filter-popover" class="hidden absolute left-0 top-full mt-2 w-[300px] bg-white border border-[#E1E4EA] rounded-[10px] dropdown-shadow z-30 overflow-hidden" data-filter-options-url="{% url 'regulatory:product_master_filter_options' %}">
+
+  <!-- Root panel -->
+  <div id="filter-panel-root" class="p-4">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-bold text-[#171a1f]">{{ t.filter_by|default:'Filter By' }}</span>
+      <a href="{% querystring brand=None product_type=None dosage_form=None commercial_status=None regulatory_status=None status=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+
+    <button type="button" class="filter-nav-row w-full flex items-center justify-between py-2 px-2 rounded-md hover:bg-gray-50" data-target="brand">
+      <span class="text-sm text-[#323743]">{{ t.field_product_brand|default:'Brand Name' }}</span>
+      <span class="flex items-center gap-2">
+        <span id="brand-count" class="text-xs text-[#636AE8] font-semibold {% if not selected_brands %}hidden{% endif %}">{{ selected_brands|length }} {{ t.lbl_selected|default:'selected' }}</span>
+        <span class="text-[#9095a1]">&#8250;</span>
+      </span>
+    </button>
+
+    <button type="button" class="filter-nav-row w-full flex items-center justify-between py-2 px-2 rounded-md hover:bg-gray-50" data-target="product_type">
+      <span class="text-sm text-[#323743]">{{ t.menu_product_types|default:'Product Type' }}</span>
+      <span class="flex items-center gap-2">
+        <span id="product_type-count" class="text-xs text-[#636AE8] font-semibold {% if not selected_product_types %}hidden{% endif %}">{{ selected_product_types|length }} {{ t.lbl_selected|default:'selected' }}</span>
+        <span class="text-[#9095a1]">&#8250;</span>
+      </span>
+    </button>
+
+    <button type="button" class="filter-nav-row w-full flex items-center justify-between py-2 px-2 rounded-md hover:bg-gray-50" data-target="dosage_form">
+      <span class="text-sm text-[#323743]">{{ t.field_dosage_form|default:'Dosage Form' }}</span>
+      <span class="flex items-center gap-2">
+        <span id="dosage_form-count" class="text-xs text-[#636AE8] font-semibold {% if not selected_dosage_forms %}hidden{% endif %}">{{ selected_dosage_forms|length }} {{ t.lbl_selected|default:'selected' }}</span>
+        <span class="text-[#9095a1]">&#8250;</span>
+      </span>
+    </button>
+
+    <button type="button" class="filter-nav-row w-full flex items-center justify-between py-2 px-2 rounded-md hover:bg-gray-50" data-target="commercial_status">
+      <span class="text-sm text-[#323743]">{{ t.field_commercial_status|default:'Commercial Status' }}</span>
+      <span class="flex items-center gap-2">
+        <span id="commercial_status-count" class="text-xs text-[#636AE8] font-semibold {% if not selected_commercial_statuses %}hidden{% endif %}">{{ selected_commercial_statuses|length }} {{ t.lbl_selected|default:'selected' }}</span>
+        <span class="text-[#9095a1]">&#8250;</span>
+      </span>
+    </button>
+
+    <button type="button" class="filter-nav-row w-full flex items-center justify-between py-2 px-2 rounded-md hover:bg-gray-50" data-target="regulatory_status">
+      <span class="text-sm text-[#323743]">{{ t.field_regulatory_status|default:'Regulatory Status' }}</span>
+      <span class="flex items-center gap-2">
+        <span id="regulatory_status-count" class="text-xs text-[#636AE8] font-semibold {% if not selected_regulatory_statuses %}hidden{% endif %}">{{ selected_regulatory_statuses|length }} {{ t.lbl_selected|default:'selected' }}</span>
+        <span class="text-[#9095a1]">&#8250;</span>
+      </span>
+    </button>
+
+    <button type="submit" id="filter-confirm-btn" class="mt-3 w-full h-10 rounded-md bg-[#636AE8] text-white text-sm font-medium hover:bg-[#5259d6]">{{ t.btn_confirm|default:'Confirm' }}</button>
+  </div>
+
+  <!-- Brand sub-panel -->
+  <div id="filter-panel-brand" class="hidden p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button type="button" class="filter-back flex items-center gap-1 text-sm font-bold text-[#171a1f]">
+        <span>&#8249;</span> {{ t.field_product_brand|default:'Brand Name' }}
+      </button>
+      <a href="{% querystring brand=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+    <input type="text" class="filter-search w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{{ t.search_placeholder|default:'Search' }}" data-list="brand-options">
+    <div id="brand-options" class="max-h-[200px] overflow-y-auto space-y-1">
+      {% for b in brands %}
+      <label class="filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+        <span class="text-sm text-[#323743]">{{ b }}</span>
+        <input type="checkbox" name="brand" value="{{ b }}" {% if b in selected_brands %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+      </label>
+      {% endfor %}
+    </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="brand-options">{{ t.btn_select_all|default:'Select All' }}</button>
+  </div>
+
+  <!-- Product Type sub-panel -->
+  <div id="filter-panel-product_type" class="hidden p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button type="button" class="filter-back flex items-center gap-1 text-sm font-bold text-[#171a1f]">
+        <span>&#8249;</span> {{ t.menu_product_types|default:'Product Type' }}
+      </button>
+      <a href="{% querystring product_type=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+    <input type="text" class="filter-search w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{{ t.search_placeholder|default:'Search' }}" data-list="product_type-options">
+    <div id="product_type-options" class="max-h-[200px] overflow-y-auto space-y-1">
+      {% for pt in product_types %}
+      <label class="filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+        <span class="text-sm text-[#323743]">{{ pt }}</span>
+        <input type="checkbox" name="product_type" value="{{ pt }}" {% if pt in selected_product_types %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+      </label>
+      {% endfor %}
+    </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="product_type-options">{{ t.btn_select_all|default:'Select All' }}</button>
+  </div>
+
+  <!-- Dosage Form sub-panel -->
+  <div id="filter-panel-dosage_form" class="hidden p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button type="button" class="filter-back flex items-center gap-1 text-sm font-bold text-[#171a1f]">
+        <span>&#8249;</span> {{ t.field_dosage_form|default:'Dosage Form' }}
+      </button>
+      <a href="{% querystring dosage_form=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+    <input type="text" class="filter-search w-full h-9 px-3 mb-2 bg-[#f3f4f6] rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#636AE8]" placeholder="{{ t.search_placeholder|default:'Search' }}" data-list="dosage_form-options">
+    <div id="dosage_form-options" class="max-h-[200px] overflow-y-auto space-y-1">
+      {% for df in dosage_forms %}
+      <label class="filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+        <span class="text-sm text-[#323743]">{{ df }}</span>
+        <input type="checkbox" name="dosage_form" value="{{ df }}" {% if df in selected_dosage_forms %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+      </label>
+      {% endfor %}
+    </div>
+    <button type="button" class="select-all-btn mt-2 w-full text-center text-xs font-medium text-[#636AE8] hover:underline" data-target="dosage_form-options">{{ t.btn_select_all|default:'Select All' }}</button>
+  </div>
+
+  <!-- Commercial Status sub-panel -->
+  <div id="filter-panel-commercial_status" class="hidden p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button type="button" class="filter-back flex items-center gap-1 text-sm font-bold text-[#171a1f]">
+        <span>&#8249;</span> {{ t.field_commercial_status|default:'Commercial Status' }}
+      </button>
+      <a href="{% querystring commercial_status=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+    <div id="commercial_status-options" class="max-h-[200px] overflow-y-auto space-y-1">
+      {% for cs in commercial_statuses %}
+      <label class="filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+        <span class="text-sm text-[#323743]">{{ cs }}</span>
+        <input type="checkbox" name="commercial_status" value="{{ cs }}" {% if cs in selected_commercial_statuses %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Regulatory Status sub-panel -->
+  <div id="filter-panel-regulatory_status" class="hidden p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button type="button" class="filter-back flex items-center gap-1 text-sm font-bold text-[#171a1f]">
+        <span>&#8249;</span> {{ t.field_regulatory_status|default:'Regulatory Status' }}
+      </button>
+      <a href="{% querystring regulatory_status=None page=None %}" class="text-xs font-medium text-[#636AE8] hover:underline">{{ t.btn_reset|default:'Reset' }}</a>
+    </div>
+    <div id="regulatory_status-options" class="max-h-[200px] overflow-y-auto space-y-1">
+      {% for rs in regulatory_statuses %}
+      <label class="filter-option font-normal flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-gray-50 cursor-pointer">
+        <span class="text-sm text-[#323743]">{{ rs }}</span>
+        <input type="checkbox" name="regulatory_status" value="{{ rs }}" {% if rs in selected_regulatory_statuses %}checked{% endif %} class="w-4 h-4 rounded accent-[#636AE8]">
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('filter-root');
+  if (!root) return;
+  var toggleBtn = document.getElementById('filter-toggle-btn');
+  var popover = document.getElementById('filter-popover');
+  var rootPanel = document.getElementById('filter-panel-root');
+  var subPanels = popover.querySelectorAll('[id^="filter-panel-"]:not(#filter-panel-root)');
+
+  toggleBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    popover.classList.toggle('hidden');
+    showRootPanel();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!root.contains(e.target)) {
+      popover.classList.add('hidden');
+    }
+  });
+
+  function showRootPanel() {
+    rootPanel.classList.remove('hidden');
+    subPanels.forEach(function (p) { p.classList.add('hidden'); });
+  }
+
+  popover.querySelectorAll('.filter-nav-row').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.dataset.target;
+      var panel = document.getElementById('filter-panel-' + target);
+      if (panel) {
+        rootPanel.classList.add('hidden');
+        panel.classList.remove('hidden');
+      }
+    });
+  });
+
+  popover.querySelectorAll('.filter-back').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showRootPanel();
+      updateCounts();
+    });
+  });
+
+  popover.querySelectorAll('.filter-search').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var query = input.value.toLowerCase();
+      var listId = input.dataset.list;
+      var list = document.getElementById(listId);
+      if (!list) return;
+      list.querySelectorAll('.filter-option').forEach(function (opt) {
+        var text = opt.querySelector('span').textContent.toLowerCase();
+        opt.style.display = text.indexOf(query) !== -1 ? '' : 'none';
+      });
+    });
+  });
+
+  popover.querySelectorAll('.select-all-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var targetId = btn.dataset.target;
+      var list = document.getElementById(targetId);
+      if (!list) return;
+      var boxes = list.querySelectorAll('input[type="checkbox"]');
+      var allChecked = Array.from(boxes).every(function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !allChecked; });
+      updateCounts();
+    });
+  });
+
+  function updateCounts() {
+    ['brand', 'product_type', 'dosage_form', 'commercial_status', 'regulatory_status'].forEach(function (key) {
+      var panel = document.getElementById('filter-panel-' + key);
+      var badge = document.getElementById(key + '-count');
+      if (!panel || !badge) return;
+      var count = panel.querySelectorAll('input[type="checkbox"]:checked').length;
+      if (count > 0) {
+        badge.textContent = count + ' selected';
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    });
+  }
+})();
+</script>

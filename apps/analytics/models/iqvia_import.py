@@ -3,7 +3,7 @@ import uuid
 from django.db import models
 
 from apps.base.models.abstract_models import GenericAbstract
-from apps.base.models.utils import EncryptedUploadTo
+from apps.base.models.utils_models import EncryptedUploadTo
 
 # Commit result state
 STATE_SUCCESS = "success"

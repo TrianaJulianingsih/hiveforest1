@@ -1,12 +1,12 @@
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
 
+from apps.base.mixins import ConsoleStaffRequiredMixin
 from apps.base.models import CMSPermission, Role
-from apps.base.utils.console_i18n import ct
+from apps.base.utils.console_i18n_utils import ct
 from apps.cms.models import ApplicationList, MenuItem, ModuleList
 
 
-class AccessMatrix(LoginRequiredMixin, TemplateView):
+class AccessMatrix(ConsoleStaffRequiredMixin, TemplateView):
     """Read-only Application -> Module -> Menu tree showing which active
     roles currently grant each menu. Editing access still happens on the
     Role screen (Role.save -> RoleAccessForm) — this is an audit/overview

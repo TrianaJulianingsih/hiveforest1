@@ -2,7 +2,7 @@ from django.views import View
 from django.http import JsonResponse
 from django.db.models import F, Q
 from django.utils.module_loading import import_string
-from apps.base.models.utils import build_or_filter
+from apps.base.models.utils_models import build_or_filter
 from django.core.exceptions import FieldError, ValidationError
 
 NULL_KEYWORDS = {"__blank__", "blank", "empty", "null", "none", "n/a"}

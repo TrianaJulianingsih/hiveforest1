@@ -33,7 +33,7 @@ from apps.base.models.authentication_models import (
     AuthenticationSetting,
     UserAuthentication,
 )
-from apps.base.models.utils import (
+from apps.base.models.utils_models import (
     get_permitted_distributors,
     get_filtered_model,
     get_permitted_branches,

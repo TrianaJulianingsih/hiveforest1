@@ -1,0 +1,64 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">{% trans "Organization Management" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Positions" %}</span></nav>
+
+<div class="hf-page-head">
+    <div>
+        <h2>{% trans "Positions" %}</h2>
+        <p>{% trans "Every seat in the structure, who it reports to and who holds it today." %}</p>
+    </div>
+    {% url 'humancapital:orgm-position-add' as add_url %}{% url 'humancapital:orgm-position-export' as export_url %}
+    {% trans "Add Position" as add_label %}
+    {% include "orgm/_list_actions.html" with table="#orgm_table" %}
+</div>
+
+<div class="hf-stats-grid">
+    <div class="hf-stat-card"><div><p class="label">{% trans "Total Positions" %}</p><h3 class="value">{{ total }}</h3></div><div class="icon"><i class="far fa-id-badge"></i></div></div>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Filled" %}</p><h3 class="value">{{ filled }}</h3></div><div class="icon orgm-ic-green"><i class="fas fa-user-check"></i></div></div>
+    <button type="button" class="hf-stat-card orgm-stat-btn" data-orgm-chip="vacant" title="{% trans 'Show only vacant positions' %}"><div><p class="label">{% trans "Vacant" %}</p><h3 class="value">{{ vacant }}</h3></div><div class="icon orgm-ic-amber"><i class="fas fa-user-slash"></i></div></button>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Shared seats" %}</p><h3 class="value">{{ multi }}</h3></div><div class="icon orgm-ic-violet"><i class="fas fa-user-friends"></i></div></div>
+</div>
+
+<div class="hf-list-panel">
+    <div class="hf-filter-bar">
+        <div class="hf-search-input"><i class="fas fa-search"></i><input type="text" id="orgm-search" placeholder="{% trans 'Search position, code, organization or holder...' %}"></div>
+        <select class="orgm-select" data-orgm-param="organization" aria-label="{% trans 'Organization' %}">
+            <option value="">{% trans "All organizations" %}</option>
+            {% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+        </select>
+        <div class="hf-status-toggle" id="orgm-status-toggle" data-column="5">
+            <button type="button" class="active" data-value="">{% trans "All Status" %}</button>
+            <button type="button" data-value="Active">{% trans "Active" %}</button>
+            <button type="button" data-value="Inactive">{% trans "Inactive" %}</button>
+        </div>
+        <button type="button" class="hf-filter-chip" data-orgm-chip="vacant" aria-pressed="false"><i class="fas fa-user-slash"></i> {% trans "Vacant only" %}</button>
+    </div>
+    <div class="hf-table-wrap">
+        <table id="orgm_table" class="display" style="width:100%"
+               data-orgm-list="position"
+               data-ajax="{% url 'humancapital:orgm-position-ajax' %}"
+               data-detail="{% url 'humancapital:orgm-position-detail' 0 %}"
+               data-edit="{% url 'humancapital:orgm-position-edit' 0 %}"
+               data-delete="{% url 'humancapital:orgm-position-delete' 0 %}"
+               data-toggle="{% url 'humancapital:orgm-position-toggle' 0 %}"
+               data-link-organization="{% url 'humancapital:orgm-organization-detail' 0 %}"
+               data-link-employee="{% url 'humancapital:orgm-employee-detail' 0 %}"
+               data-link-assign="{% url 'humancapital:orgm-assignment-add' %}">
+            <thead><tr>
+                <th>{% trans "Position" %}</th><th>{% trans "Organization" %}</th><th>{% trans "Reports to" %}</th>
+                <th>{% trans "Level" %}</th><th>{% trans "Held by" %}</th><th>{% trans "Status" %}</th><th>{% trans "Actions" %}</th>
+            </tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% csrf_token %}
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/orgm_list.js' %}"></script>
+<script src="{% static_v 'custom/js/console_transfer.js' %}"></script>
+{% endblock %}

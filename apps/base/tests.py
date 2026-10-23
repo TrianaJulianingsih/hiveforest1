@@ -571,8 +571,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import translation
 from apps.base.models import Role
 from apps.base.user_models import ForcePasswordStatus
-from apps.base.utils.console_i18n import MODULE_CODE, ct, key_for
-from apps.base.utils.console_nav import safe_next
+from apps.base.utils.console_i18n_utils import MODULE_CODE, ct, key_for
+from apps.base.utils.console_nav_utils import safe_next
 from apps.base.utils.translation_utils import clear_translation_cache
 
 
@@ -744,7 +744,7 @@ import io
 from django.core.cache import cache
 from django.http import QueryDict
 from apps.base.models import DataPermission
-from apps.base.utils.data_scope_filter import acting_as, resolve_scope
+from apps.base.utils.data_scope_filter_utils import acting_as, resolve_scope
 from apps.base.utils.data_scope_utils import UNSET, role_business_scope, role_scope_summary, role_scopes, save_role_scopes
 from apps.humancapital.models.business_models import Business
 from apps.sales.models.product_models import Product, ProductGroup, ProductSubgroup
@@ -908,6 +908,18 @@ class AccessDataScopeTests(TestCase):
         self.assertEqual(log.new_data["data_scopes"]["business"], {"state": "allow", "ids": [self.cibg.pk]})
         self.assertEqual(log.new_data["data_scopes"]["product"]["product_subgroup"], [self.s_c.pk])
 
+    def test_apply_saves_and_stays_on_the_form(self):
+        self.login_admin()
+        data = {"name": "CIBG Sales", "initial": "CIBGS", "shortname": "CIBG S", "status": "1",
+                "scope_business_state": "allow_all", "next": "/en/base/roles/"}
+        response = self.client.post(reverse("role_edit", args=[self.role.pk]), {**data, "action": "apply"})
+        self.assertRedirects(response, reverse("role_edit", args=[self.role.pk]) + "?next=%2Fen%2Fbase%2Froles%2F",
+                             fetch_redirect_response=False)
+        self.assertEqual(DataPermission.objects.get(role=self.role).business_state, "allow_all")
+        self.assertTrue(SystemLog.objects.filter(module="BASE", feature="Roles", action=LogAction.UPDATE).exists())
+        response = self.client.post(reverse("role_edit", args=[self.role.pk]), {**data, "action": "save"})
+        self.assertRedirects(response, "/en/base/roles/", fetch_redirect_response=False)
+
     def test_role_form_renders_the_product_tree(self):
         self.login_admin()
         response = self.client.get(reverse("role_edit", args=[self.role.pk]))
@@ -935,3 +947,98 @@ class AccessDataScopeTests(TestCase):
         row = dict(zip(rows[0], next(r for r in rows[1:] if r[1] == "scopeuser")))
         self.assertEqual(row["Roles"], "")  # direct only, so the file stays re-importable
         self.assertEqual(row["Roles via Group"], "CIBG Sales (Scope Team)")
+
+
+# --- User Access: who may use the console, and which roles/groups really grant access ---
+from apps.base.context_processors import clear_has_access_cache, has_access
+from apps.base.models import CMSPermission, GroupProfile
+from apps.cms.models import ApplicationList, MenuItem
+
+
+@override_settings(SYSTEM_LOG_SYNC=True)
+class ConsoleAccessGuardTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_superuser(username="guardadmin", email="ga@example.com", password="x" * 12)
+        self.staff = User.objects.create_user(username="guardstaff", email="gs@example.com", is_staff=True)
+        self.member = User.objects.create_user(username="guardmember", email="gm@example.com")
+        ForcePasswordStatus.objects.filter(user__in=[self.admin, self.staff, self.member]).update(must_change_password=False)
+        app = ApplicationList.objects.create(name="Guard App", code="GAPP", status=1)
+        self.menu = MenuItem.objects.create(application=app, name="Guard Menu", code="GMENU", url="/guard/", status=1)
+        self.role = Role.objects.create(name="Guard Role", code="GR")
+        CMSPermission.objects.create(role=self.role, apps_state="allow_all", mods_state="allow_all", menu_state="allow").menu.add(self.menu)
+
+    def menu_ids(self, user):
+        request = RequestFactory().get("/")
+        request.user = user
+        return {m.pk for menus in has_access(request)["menu_access"].values() for m in menus}
+
+    def test_console_pages_are_staff_only(self):
+        self.client.force_login(self.member)
+        for name in ("user_list", "role_list", "group_list", "access_matrix", "user_create", "user_export"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+        self.assertEqual(self.client.post(reverse("user_toggle_active", args=[self.admin.pk])).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse("user_list")).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("user_list")).status_code, 302)
+
+    def test_deleted_or_inactive_roles_and_inactive_groups_grant_nothing(self):
+        self.role.user.add(self.member)
+        self.assertTrue(CMSPermission.has_permission(self.member, menu=self.menu))
+        Role.objects.filter(pk=self.role.pk).update(deleted=True)
+        self.assertFalse(CMSPermission.has_permission(self.member, menu=self.menu))
+        Role.objects.filter(pk=self.role.pk).update(deleted=False, status=0)
+        self.assertFalse(CMSPermission.has_permission(self.member, menu=self.menu))
+
+        Role.objects.filter(pk=self.role.pk).update(status=1)
+        self.role.user.remove(self.member)
+        group = Group.objects.create(name="Guard Group")
+        group.user_set.add(self.member)
+        self.role.group.add(group)
+        self.assertTrue(CMSPermission.has_permission(self.member, menu=self.menu))
+        GroupProfile.objects.create(group=group, status=0)
+        self.assertFalse(CMSPermission.has_permission(self.member, menu=self.menu))
+        self.assertNotIn(self.menu.pk, self.menu_ids(self.member))
+
+    def test_console_change_refreshes_cached_sidebar(self):
+        self.assertNotIn(self.menu.pk, self.menu_ids(self.member))  # cached now
+        self.role.user.add(self.member)
+        self.assertNotIn(self.menu.pk, self.menu_ids(self.member))  # still the cached sidebar
+        self.client.force_login(self.admin)
+        self.client.post(reverse("group_quick_create"), {"name": "Any change"})
+        self.assertIn(self.menu.pk, self.menu_ids(self.member))
+        self.role.user.remove(self.member)
+        clear_has_access_cache(self.member.pk)
+        self.assertNotIn(self.menu.pk, self.menu_ids(self.member))
+
+    def test_own_account_and_superusers_are_protected(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("user_toggle_active", args=[self.staff.pk]))
+        self.client.post(reverse("user_delete", args=[self.staff.pk]))
+        self.client.post(reverse("user_delete", args=[self.admin.pk]))
+        self.assertTrue(User.objects.get(pk=self.staff.pk).is_active)
+        self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
+        self.assertEqual(self.client.get(reverse("user_edit", args=[self.admin.pk])).status_code, 403)
+        self.client.post(reverse("user_toggle_active", args=[self.member.pk]))
+        self.assertFalse(User.objects.get(pk=self.member.pk).is_active)
+
+    def edit_member(self, **extra):
+        data = {"username": self.member.username, "email": self.member.email, "first_name": "Guard",
+                "last_name": "Member", "is_active": "True"} | extra
+        return self.client.post(reverse("user_edit", args=[self.member.pk]), data)
+
+    def test_edit_keeps_roles_the_form_does_not_offer(self):
+        inactive = Role.objects.create(name="Old Role", code="OLD", status=0)
+        self.member.role.add(inactive, self.role)
+        self.client.force_login(self.admin)
+        self.edit_member(role=[])
+        self.assertEqual(list(self.member.role.all()), [inactive])
+
+    def test_admin_set_password_must_meet_the_rules(self):
+        self.client.force_login(self.admin)
+        response = self.edit_member(password="123")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.get(pk=self.member.pk).check_password("123"))
+        self.assertEqual(self.edit_member(password="Str0ng-Passphrase!").status_code, 302)
+        self.assertTrue(User.objects.get(pk=self.member.pk).check_password("Str0ng-Passphrase!"))

@@ -1,3 +1,12 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: purchase_order/form.html                           ║ #}
+{# ║  Type: Django Template                                    ║ #}
+{# ║  Purpose: Purchase Order Create/Edit Form (Console Design)║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/supplychain/templates/purchase_order/form.html ║ #}
+{# ║  Created: 2026-10-21 by HiveForest                        ║ #}
+{# ║  Updates: 2026-10-21 - Standardized UI/UX & Formset Fix   ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends 'main.html' %}
 {% load i18n static translation_tags %}
 
@@ -5,277 +14,784 @@
 {{ block.super }}
 {% get_translations 'purchase_order' as t %}
 
+<style>
+  /* UNIFIED PO CARD CONTAINER (Matching list.html & HiveForest Console Standard) */
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+
+  /* 1. Header Section */
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .po-header-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+    flex-shrink: 0;
+  }
+
+  .btn-po-back-header {
+    height: 38px;
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 1rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+
+  .btn-po-back-header:hover {
+    background-color: #f8fafc;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+
+  /* 2. Structured Section Cards */
+  .po-section-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    margin-bottom: 1.5rem;
+  }
+
+  .po-section-header {
+    background-color: #f8fafc;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .po-section-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  .bg-primary-subtle {
+    background-color: #eff6ff !important;
+    border: 1px solid #dbeafe !important;
+  }
+
+  .bg-success-subtle {
+    background-color: #f0fdf4 !important;
+    border: 1px solid #dcfce7 !important;
+  }
+
+  .po-section-body {
+    padding: 1.25rem;
+  }
+
+  /* 3. Form Labels & Inputs */
+  .po-form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .po-unified-card .form-control {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.85rem;
+    color: #1e293b;
+    background-color: #ffffff;
+    padding: 0.45rem 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .po-unified-card .form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    outline: none;
+  }
+
+  .po-unified-card textarea.form-control {
+    height: auto;
+    min-height: 80px;
+  }
+
+  .badge-auto {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Input group auto-gen styling */
+  .po-input-group {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .po-input-group .form-control {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  .po-input-group .btn-auto-gen-numbers {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: none !important;
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+    padding: 0 0.85rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+  }
+
+  .po-input-group .btn-auto-gen-numbers:hover {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border-color: #bfdbfe !important;
+  }
+
+  /* Select2 in Form Container */
+  .po-unified-card .select2-container--bootstrap4 .select2-selection--single {
+    height: 38px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background-color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 0.75rem !important;
+  }
+
+  .po-unified-card .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    font-size: 0.85rem !important;
+    padding-left: 0 !important;
+    line-height: normal !important;
+  }
+
+  .po-unified-card .select2-container--bootstrap4.select2-container--focus .select2-selection--single {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+  }
+
+  /* Table Items Formset Styling */
+  .table-po-form {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .table-po-form thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.75rem 0.65rem;
+    border-top: none;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+
+  .table-po-form tbody td {
+    padding: 0.65rem 0.65rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .table-po-form tbody tr:hover td {
+    background-color: #f8fafc;
+  }
+
+  .table-po-form tbody tr.row-deleted td {
+    background-color: #fef2f2 !important;
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
+
+  .table-po-form .form-control {
+    height: 36px;
+    font-size: 0.825rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+  }
+
+  .table-po-form .select2-container--bootstrap4 .select2-selection--single {
+    height: 36px !important;
+    border-radius: 6px !important;
+    padding: 0 0.6rem !important;
+  }
+
+  .table-po-form .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    font-size: 0.825rem !important;
+  }
+
+  .btn-delete-item-row {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #fecdd3;
+    background-color: #fef2f2;
+    color: #dc2626;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-delete-item-row:hover {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+  }
+
+  .btn-undo-item-row {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #bbf7d0;
+    background-color: #f0fdf4;
+    color: #16a34a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-undo-item-row:hover {
+    background-color: #dcfce7;
+    color: #15803d;
+  }
+
+  /* Table Footer Total Bar */
+  .po-tfoot-total {
+    background-color: #f8fafc;
+    border-top: 2px solid #e2e8f0;
+  }
+
+  .po-tfoot-total td {
+    padding: 0.85rem 0.65rem !important;
+    font-size: 0.88rem;
+    vertical-align: middle;
+  }
+
+  /* Form Actions Footer */
+  .po-form-footer {
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .btn-po-create {
+    height: 38px;
+    background-color: #059669;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px;
+    padding: 0 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+
+  .btn-po-create:hover {
+    background-color: #047857;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(5, 150, 105, 0.25);
+  }
+
+  .btn-po-outline {
+    height: 38px;
+    background-color: #ffffff;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 1.15rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+
+  .btn-po-outline:hover {
+    background-color: #f8fafc;
+    color: #0f172a !important;
+    border-color: #94a3b8;
+  }
+</style>
+
 <div class="container-fluid py-3 px-3">
-  <div class="card card-primary card-outline shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
-    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-      <h3 class="card-title font-weight-bold text-primary mb-0" style="font-size: 1.25rem;">
-        <i class="fas fa-file-invoice mr-2"></i>
-        {% if form.instance.pk %}
-          {{ t.page_edit|default:'Ubah Pesanan Pembelian' }} #{{ form.instance.po_no }}
-        {% else %}
-          {{ t.page_add|default:'Tambah Pesanan Pembelian' }}
-        {% endif %}
-      </h3>
+  <!-- UNIFIED MASTER CONTAINER -->
+  <div class="po-unified-card">
+
+    <!-- 1. Header with Title & Action Link -->
+    <div class="po-header-section d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center">
+        <div class="po-header-avatar mr-3">
+          <i class="fas fa-file-invoice"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="m-0 font-weight-bold text-dark" style="font-size: 1.15rem;">
+              {% if form.instance.pk %}
+                {{ t.page_edit|default:'Edit Purchase Order' }} <span class="text-primary font-mono ml-1">#{{ form.instance.po_no }}</span>
+              {% else %}
+                {{ t.page_add|default:'New Purchase Order' }}
+              {% endif %}
+            </h5>
+            <span class="badge badge-primary px-2 py-0.5 ml-2 font-weight-bold" style="font-size: 0.72rem; background-color: #2563eb;">{{ t.badge_po_export|default:'PO EXPORT' }}</span>
+          </div>
+          <small class="text-muted d-block mt-0.5">{{ t.form_subtitle|default:'Input PO header parameters and configure export line items' }}</small>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="po-actions-group">
+        <a href="{% url 'supplychain:purchase_order_list' %}" class="btn-po-back-header track-click"
+          title="{{ t.btn_back|default:'Back to List' }}" data-feature="Back to PO List"
+          data-description="User clicked Back to List button in PO form header">
+          <i class="fas fa-arrow-left mr-1"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
+        </a>
+      </div>
     </div>
 
-    <form method="post" class="track-form" data-feature="Purchase Order Form Submit" data-description="User submitted Purchase Order form">
+    <!-- Main Form Element -->
+    <form method="post" id="po-main-form" class="track-form" data-feature="Purchase Order Form Submit" data-description="User submitted Purchase Order form">
       {% csrf_token %}
 
+      <!-- Error Validation Notification Alert -->
       {% if form.errors or formset.errors %}
-        <div class="alert alert-danger mx-3 mt-3 shadow-sm">
-          <h5 class="alert-heading font-weight-bold"><i class="fas fa-exclamation-triangle mr-2"></i> Mohon periksa kembali form berikut:</h5>
-          <ul class="mb-0">
-            {% for field, errors in form.errors.items %}
-              <li><strong>Header - {{ field|title }}:</strong> {{ errors|striptags }}</li>
-            {% endfor %}
-            {% for f_err in formset.errors %}
-              {% for field, errors in f_err.items %}
-                <li><strong>Item Detail - {{ field|title }}:</strong> {{ errors|striptags }}</li>
+      <div class="alert alert-danger mx-4 mt-3 mb-0 shadow-sm border-0" style="border-radius: 8px; background-color: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444 !important;">
+        <div class="d-flex align-items-start">
+          <i class="fas fa-exclamation-circle fa-lg mr-2.5 mt-0.5 text-danger"></i>
+          <div>
+            <h6 class="font-weight-bold mb-1" style="font-size: 0.9rem;">{{ t.form_check_errors|default:'Please check the following form errors:' }}</h6>
+            <ul class="mb-0 pl-3 small">
+              {% for field, errors in form.errors.items %}
+                <li><strong>{{ field|title }}:</strong> {{ errors|striptags }}</li>
               {% endfor %}
-            {% endfor %}
-          </ul>
+              {% for f_err in formset.errors %}
+                {% for field, errors in f_err.items %}
+                  <li><strong>Item Detail - {{ field|title }}:</strong> {{ errors|striptags }}</li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+          </div>
         </div>
+      </div>
       {% endif %}
 
-      <div class="card-body p-4">
-        <!-- Section 1: PO Header Information -->
-        <div class="border rounded p-3 mb-4 bg-light shadow-sm">
-          <h5 class="text-primary font-weight-bold mb-3 border-bottom pb-2">
-            <i class="fas fa-info-circle mr-1"></i> Informasi Header PO & Pengiriman
-          </h5>
-          <div class="row">
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.po_no.id_for_label }}" class="form-label font-weight-bold">
-                Nomor PO <span class="text-danger">*</span>
-              </label>
-              {{ form.po_no }}
-              {% if form.po_no.help_text %}
-                <small class="form-text text-muted">{{ form.po_no.help_text }}</small>
-              {% endif %}
-            </div>
+      <div class="p-4">
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.po_id.id_for_label }}" class="form-label font-weight-bold">
-                PO ID / Referensi Eksternal
-              </label>
-              {{ form.po_id }}
-              {% if form.po_id.help_text %}
-                <small class="form-text text-muted">{{ form.po_id.help_text }}</small>
-              {% endif %}
+        <!-- SECTION 1: PO Header Information Grid -->
+        <div class="po-section-card">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-primary-subtle text-primary mr-2.5">
+                <i class="fas fa-info-circle"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.sec_header_info|default:'PO Header & Shipping Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_header_sub|default:'Destination country, auto-numbering, customer, and trade terms' }}</small>
+              </div>
             </div>
+          </div>
+          <div class="po-section-body">
+            <div class="row">
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.purchase_date.id_for_label }}" class="form-label font-weight-bold">
-                Tanggal Pembelian / PO
-              </label>
-              {{ form.purchase_date }}
-            </div>
+              <!-- Destination Country (Triggers Auto-Numbering) -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.country.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_country|default:'Destination Country' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ form.country }}
+                <small class="form-text text-muted mt-1"><i class="fas fa-globe mr-1 text-primary"></i> {{ t.help_country_select|default:'Triggers auto PO & COO numbering' }}</small>
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.country.id_for_label }}" class="form-label font-weight-bold">
-                Negara Asal / Tujuan
-              </label>
-              {{ form.country }}
-            </div>
+              <!-- PO Number (Auto Generated with manual refresh) -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.po_no.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_po_no|default:'PO Number' }}</span>
+                  <span class="badge badge-auto">Auto</span>
+                </label>
+                <div class="po-input-group">
+                  {{ form.po_no }}
+                  <button type="button" class="btn-auto-gen-numbers" title="{{ t.btn_refresh_numbers|default:'Refresh Auto Numbers' }}">
+                    <i class="fas fa-sync-alt"></i>
+                  </button>
+                </div>
+                <small class="form-text text-muted mt-1" id="po-no-helper">
+                  <i class="fas fa-info-circle mr-1"></i> {{ t.po_no_auto_help|default:'Auto format: YYYY-COO-COUNTRYCODE (e.g. 2026-009-AL)' }}
+                </small>
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.currency.id_for_label }}" class="form-label font-weight-bold">
-                Mata Uang Transaksi (Currency)
-              </label>
-              {{ form.currency }}
-            </div>
+              <!-- COO Number (Auto incremented per country) -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.coo_no.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_coo_no|default:'COO Number' }}</span>
+                  <span class="badge badge-auto">Auto</span>
+                </label>
+                {{ form.coo_no }}
+                <small class="form-text text-muted mt-1">
+                  <i class="fas fa-info-circle mr-1"></i> {{ t.coo_no_auto_help|default:'Auto-incremented per destination country' }}
+                </small>
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.incoterms.id_for_label }}" class="form-label font-weight-bold">
-                Incoterms
-              </label>
-              {{ form.incoterms }}
-            </div>
+              <!-- Customer / Company -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.customer.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_customer|default:'Customer / Company' }}</span>
+                </label>
+                {{ form.customer }}
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.coo_no.id_for_label }}" class="form-label font-weight-bold">
-                Nomor COO
-              </label>
-              {{ form.coo_no }}
-            </div>
+              <!-- PO ID / External Ref -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.po_id.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_po_id|default:'PO ID / External Ref' }}</span>
+                </label>
+                {{ form.po_id }}
+                {% if form.po_id.help_text %}
+                  <small class="form-text text-muted mt-1">{{ form.po_id.help_text }}</small>
+                {% endif %}
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.coo_date.id_for_label }}" class="form-label font-weight-bold">
-                Tanggal COO
-              </label>
-              {{ form.coo_date }}
-            </div>
+              <!-- Purchase Date / PO -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.purchase_date.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_purchase_date|default:'Purchase Date / PO' }}</span>
+                </label>
+                {{ form.purchase_date }}
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.eta_requested.id_for_label }}" class="form-label font-weight-bold">
-                ETA Requested
-              </label>
-              {{ form.eta_requested }}
-            </div>
+              <!-- Incoterms -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="id_incoterm" class="po-form-label">
+                  <span>{{ t.field_incoterms|default:'Incoterms' }}</span>
+                </label>
+                {% if form.incoterm %}
+                  {{ form.incoterm }}
+                {% else %}
+                  {{ form.incoterms }}
+                {% endif %}
+                <small class="form-text text-muted mt-1"><i class="fas fa-file-contract mr-1"></i> {{ t.help_incoterm|default:'Master data from supplychain_incoterm' }}</small>
+              </div>
 
-            <div class="col-md-8 mb-3">
-              <label for="{{ form.remarks.id_for_label }}" class="form-label font-weight-bold">
-                Catatan Header (Remarks)
-              </label>
-              {{ form.remarks }}
-            </div>
+              <!-- Transaction Currency -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.currency.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_currency|default:'Transaction Currency' }}</span>
+                </label>
+                {{ form.currency }}
+              </div>
 
-            <div class="col-md-4 mb-3">
-              <label for="{{ form.status.id_for_label }}" class="form-label font-weight-bold">
-                Status Record
-              </label>
-              {{ form.status }}
+              <!-- Requested ETA -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.eta_requested.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_eta_requested|default:'Requested ETA' }}</span>
+                </label>
+                {{ form.eta_requested }}
+              </div>
+
+              <!-- COO Date -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.coo_date.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_coo_date|default:'COO Date' }}</span>
+                </label>
+                {{ form.coo_date }}
+              </div>
+
+              <!-- Record Status -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ form.status.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_status|default:'Record Status' }}</span>
+                </label>
+                {{ form.status }}
+              </div>
+
+              <!-- Empty space for balanced 3-col layout -->
+              <div class="col-lg-4 col-md-6 mb-3 d-none d-lg-block"></div>
+
+              <!-- Header Remarks -->
+              <div class="col-12 mb-1">
+                <label for="{{ form.remarks.id_for_label }}" class="po-form-label">
+                  <span>{{ t.field_remarks|default:'Header Remarks' }}</span>
+                </label>
+                {{ form.remarks }}
+              </div>
+
             </div>
           </div>
         </div>
 
-        <!-- Section 2: Line Items Formset (supplychain_po_export_detail) -->
-        <div class="border rounded p-3 mb-4 bg-white shadow-sm">
-          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-            <h5 class="text-success font-weight-bold mb-0">
-              <i class="fas fa-boxes mr-1"></i> Rincian Barang (PO Export Detail)
-            </h5>
-            <button type="button" class="btn btn-sm btn-success font-weight-bold shadow-sm" id="add-item-btn" style="border-radius: 6px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
-              <i class="fas fa-plus"></i> <span>Tambah Item</span>
+        <!-- SECTION 2: Item Details Formset -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-success-subtle text-success mr-2.5">
+                <i class="fas fa-boxes"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.sec_items_detail|default:'Item Details (PO Export Detail)' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_items_sub|default:'Configure distributor products, quantities, unit prices, and line amounts' }}</small>
+              </div>
+            </div>
+            <button type="button" class="btn-po-create btn-sm track-click shadow-sm" id="add-item-btn"
+              data-feature="Add Line Item" data-description="User added new row to PO items formset"
+              style="height: 34px; padding: 0 0.9rem; font-size: 0.8125rem;">
+              <i class="fas fa-plus mr-1"></i>
+              <span>{{ t.btn_add_item|default:'Add Item' }}</span>
             </button>
           </div>
 
           {{ formset.management_form }}
 
-          <div class="table-responsive">
-            <table class="table table-bordered table-hover" id="items-table">
-              <thead class="bg-light">
-                <tr>
-                  <th style="min-width: 220px;">Distributor Item <span class="text-danger">*</span></th>
-                  <th style="min-width: 180px;">Deskripsi Item</th>
-                  <th style="width: 130px;" class="text-right">Qty <span class="text-danger">*</span></th>
-                  <th style="width: 150px;" class="text-right">Unit Price <span class="text-danger">*</span></th>
-                  <th style="width: 160px;" class="text-right">Total</th>
-                  <th style="width: 130px;">Currency</th>
-                  <th style="min-width: 150px;">Catatan</th>
-                  <th style="width: 70px;" class="text-center">Hapus</th>
-                </tr>
-              </thead>
-              <tbody id="items-tbody">
-                {% for item_form in formset %}
-                  <tr class="item-row">
-                    <td>
-                      {% for hidden in item_form.hidden_fields %}
-                        {{ hidden }}
-                      {% endfor %}
-                      {{ item_form.distributoritem }}
-                      {% if item_form.distributoritem.errors %}
-                        <small class="text-danger d-block">{{ item_form.distributoritem.errors|striptags }}</small>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {{ item_form.item_description }}
-                    </td>
-                    <td>
-                      {{ item_form.qty }}
-                      {% if item_form.qty.errors %}
-                        <small class="text-danger d-block">{{ item_form.qty.errors|striptags }}</small>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {{ item_form.unit_price }}
-                      {% if item_form.unit_price.errors %}
-                        <small class="text-danger d-block">{{ item_form.unit_price.errors|striptags }}</small>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {{ item_form.total }}
-                    </td>
-                    <td>
-                      {{ item_form.currency }}
-                    </td>
-                    <td>
-                      {{ item_form.remarks }}
-                    </td>
-                    <td class="text-center align-middle" style="vertical-align: middle;">
-                      {% if item_form.instance.pk %}
-                        <div class="custom-control custom-checkbox d-flex justify-content-center align-items-center">
-                          {{ item_form.DELETE }}
-                          <label class="custom-control-label" for="{{ item_form.DELETE.id_for_label }}"></label>
-                        </div>
-                      {% else %}
-                        <button type="button" class="btn btn-sm btn-danger remove-row-btn shadow-sm" title="Hapus baris" style="border-radius: 6px; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
-                          <i class="fas fa-trash-alt"></i>
-                        </button>
-                      {% endif %}
-                    </td>
+          <div class="po-section-body p-0">
+            <div class="table-responsive">
+              <table class="table table-po-form mb-0" id="items-table">
+                <thead>
+                  <tr>
+                    <th style="min-width: 250px;">{{ t.col_item|default:'Distributor Item' }} <span class="text-danger">*</span></th>
+                    <th style="min-width: 170px;">{{ t.col_item_desc|default:'Item Description' }}</th>
+                    <th style="width: 115px;" class="text-right">{{ t.col_qty|default:'Qty' }} <span class="text-danger">*</span></th>
+                    <th style="width: 130px;" class="text-right">{{ t.col_unit_price|default:'Unit Price' }} <span class="text-danger">*</span></th>
+                    <th style="width: 140px;" class="text-right">{{ t.col_total|default:'Total' }}</th>
+                    <th style="width: 120px;" class="text-center">{{ t.col_currency|default:'Currency' }}</th>
+                    <th style="min-width: 130px;">{{ t.col_remarks|default:'Remarks' }}</th>
+                    <th style="width: 60px;" class="text-center">{{ t.col_delete|default:'Action' }}</th>
                   </tr>
-                {% endfor %}
-              </tbody>
-              <tfoot>
-                <tr class="bg-light font-weight-bold">
-                  <td colspan="2" class="text-right text-uppercase">Total Keseluruhan:</td>
-                  <td class="text-right" id="grand-total-qty">0</td>
-                  <td></td>
-                  <td class="text-right text-success" id="grand-total-amount" style="font-size: 1.05rem;">0.00</td>
-                  <td colspan="3"></td>
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody id="items-tbody">
+                  {% for item_form in formset %}
+                    <tr class="item-row" data-row-idx="{{ forloop.counter0 }}">
+                      <td>
+                        {% for hidden in item_form.hidden_fields %}
+                          {{ hidden }}
+                        {% endfor %}
+                        {{ item_form.distributoritem }}
+                        {% if item_form.distributoritem.errors %}
+                          <small class="text-danger d-block mt-0.5">{{ item_form.distributoritem.errors|striptags }}</small>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {{ item_form.item_description }}
+                      </td>
+                      <td>
+                        {{ item_form.qty }}
+                        {% if item_form.qty.errors %}
+                          <small class="text-danger d-block mt-0.5">{{ item_form.qty.errors|striptags }}</small>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {{ item_form.unit_price }}
+                        {% if item_form.unit_price.errors %}
+                          <small class="text-danger d-block mt-0.5">{{ item_form.unit_price.errors|striptags }}</small>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {{ item_form.total }}
+                      </td>
+                      <td>
+                        {{ item_form.currency }}
+                      </td>
+                      <td>
+                        {{ item_form.remarks }}
+                      </td>
+                      <td class="text-center" style="vertical-align: middle;">
+                        {% if item_form.instance.pk %}
+                          {# Existing row: use toggle delete button coupled to hidden DELETE checkbox #}
+                          <div style="display:none;">
+                            {{ item_form.DELETE }}
+                          </div>
+                          <button type="button" class="btn-delete-item-row toggle-delete-btn shadow-sm" title="{{ t.col_delete|default:'Delete' }}">
+                            <i class="fas fa-trash-alt"></i>
+                          </button>
+                        {% else %}
+                          {# New row: permanent removal button #}
+                          <button type="button" class="btn-delete-item-row remove-row-btn shadow-sm" title="{{ t.col_delete|default:'Delete' }}">
+                            <i class="fas fa-trash-alt"></i>
+                          </button>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+                <tfoot>
+                  <tr class="po-tfoot-total">
+                    <td colspan="2" class="text-right text-uppercase font-weight-bold">{{ t.total_overall|default:'Grand Total:' }}</td>
+                    <td class="text-right font-weight-bold text-dark" id="grand-total-qty">0</td>
+                    <td></td>
+                    <td class="text-right font-weight-bold text-success" id="grand-total-amount" style="font-size: 1.05rem;">0.00</td>
+                    <td colspan="3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
         </div>
 
       </div>
 
-      <div class="card-footer bg-white d-flex justify-content-between py-3 border-top">
+      <!-- Form Footer Actions Toolbar -->
+      <div class="po-form-footer">
         <a href="{% url 'supplychain:purchase_order_list' %}"
-           class="btn btn-secondary track-click shadow-sm"
-           style="border-radius: 8px; font-weight: 600; padding: 8px 18px; color: #ffffff !important; background-color: #6c757d !important; border-color: #6c757d !important; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fas fa-arrow-left"></i> {{ t.btn_back|default:'Kembali ke Daftar' }}
+           class="btn-po-outline track-click"
+           data-feature="Back to PO List"
+           data-description="User clicked Back to List button in footer">
+          <i class="fas fa-arrow-left mr-1.5"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
         </a>
         <button type="submit"
-                class="btn btn-success font-weight-bold px-4 track-click shadow-sm"
-                style="border-radius: 8px; font-weight: 600; padding: 8px 22px; color: #ffffff !important; background-color: #28a745 !important; border-color: #28a745 !important; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fas fa-save"></i> {{ t.btn_save|default:'Simpan Data' }}
+                class="btn-po-create px-4 track-click shadow-sm"
+                id="btn-submit-po"
+                data-feature="Save Purchase Order"
+                data-description="User clicked Save Purchase Order button">
+          <i class="fas fa-save mr-1.5"></i>
+          <span>{{ t.btn_save_po|default:'Save Purchase Order' }}</span>
         </button>
       </div>
+
     </form>
   </div>
 </div>
 
+{# Clean Hidden Empty Form Template (Rendered natively via Django formset.empty_form) #}
+<script type="text/template" id="empty-item-template">
+  <tr class="item-row new-item-row" data-row-idx="__prefix__">
+    <td>
+      <input type="hidden" name="details-__prefix__-id" id="id_details-__prefix__-id">
+      <input type="hidden" name="details-__prefix__-header" id="id_details-__prefix__-header">
+      {{ formset.empty_form.distributoritem }}
+    </td>
+    <td>
+      {{ formset.empty_form.item_description }}
+    </td>
+    <td>
+      {{ formset.empty_form.qty }}
+    </td>
+    <td>
+      {{ formset.empty_form.unit_price }}
+    </td>
+    <td>
+      {{ formset.empty_form.total }}
+    </td>
+    <td>
+      {{ formset.empty_form.currency }}
+    </td>
+    <td>
+      {{ formset.empty_form.remarks }}
+    </td>
+    <td class="text-center" style="vertical-align: middle;">
+      <button type="button" class="btn-delete-item-row remove-row-btn shadow-sm" title="{{ t.col_delete|default:'Delete' }}">
+        <i class="fas fa-trash-alt"></i>
+      </button>
+    </td>
+  </tr>
+</script>
+{% endblock content %}
+
 {% block extra_js %}
 <script>
   $(document).ready(function () {
-    // Initialize select2
-    function initSelect2() {
-      if ($.fn.select2) {
-        $('.select2').each(function() {
-          if (!$(this).hasClass('select2-hidden-accessible')) {
-            $(this).select2({
-              theme: 'bootstrap4',
-              width: '100%'
-            });
-          }
-        });
-      }
+    // 1. Safe Select2 Initializer (Only targets uninitialized dropdowns)
+    function initSelect2(context) {
+      const scope = context ? $(context).find('.select2') : $('.select2');
+      scope.each(function() {
+        const el = $(this);
+        if (!el.hasClass('select2-hidden-accessible')) {
+          el.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            dropdownAutoWidth: true
+          });
+        }
+      });
     }
+
+    // Run initial Select2 on page load
     initSelect2();
 
-    // Auto-calculate row total and grand total
+    // 2. Real-time Calculations for Row Totals & Grand Total
     function updateCalculations() {
       let grandQty = 0;
       let grandTotal = 0;
 
-      $('.item-row').each(function() {
+      $('#items-tbody tr.item-row').each(function() {
         const row = $(this);
-        const isDeleted = row.find('input[type="checkbox"][name$="-DELETE"]').is(':checked');
+        const isDeleted = row.hasClass('row-deleted') || row.find('input[name$="-DELETE"]').is(':checked');
+
         if (isDeleted) {
-          row.addClass('table-danger text-muted');
           return;
-        } else {
-          row.removeClass('table-danger text-muted');
         }
 
-        const qty = parseFloat(row.find('.detail-qty').val()) || 0;
-        const price = parseFloat(row.find('.detail-unit-price').val()) || 0;
+        const qtyInput = row.find('.detail-qty');
+        const priceInput = row.find('.detail-unit-price');
+        const totalInput = row.find('.detail-total');
+
+        const qty = parseFloat(qtyInput.val()) || 0;
+        const price = parseFloat(priceInput.val()) || 0;
         const total = qty * price;
 
-        row.find('.detail-total').val(total.toFixed(4));
+        totalInput.val(total.toFixed(4));
 
         grandQty += qty;
         grandTotal += total;
@@ -285,71 +801,183 @@
       $('#grand-total-amount').text(grandTotal.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     }
 
-    $(document).on('input change keyup', '.detail-qty, .detail-unit-price, input[name$="-DELETE"]', function () {
+    $(document).off('input change keyup', '.detail-qty, .detail-unit-price').on('input change keyup', '.detail-qty, .detail-unit-price', function () {
       updateCalculations();
     });
 
-    // Remove row button (for newly added rows)
-    $(document).on('click', '.remove-row-btn', function() {
-      const row = $(this).closest('.item-row');
-      row.remove();
-      updateCalculations();
-    });
+    // 3. Formset Re-indexing Function (Guarantees contiguous indices details-0-, details-1- and synchronizes TOTAL_FORMS)
+    function reindexFormset() {
+      const rows = $('#items-tbody tr.item-row');
+      rows.each(function(index) {
+        const row = $(this);
+        row.attr('data-row-idx', index);
 
-    // Add item button (dynamic formset cloning)
-    $('#add-item-btn').on('click', function() {
-      const totalFormsInput = $('#id_details-TOTAL_FORMS');
-      let currentFormCount = parseInt(totalFormsInput.val()) || 0;
-
-      const firstRow = $('.item-row').last();
-      let newRow;
-
-      if (firstRow.length > 0) {
-        // Destroy select2 on cloned element before cloning
-        if (firstRow.find('.select2').length) {
-          firstRow.find('.select2').select2('destroy');
-        }
-
-        newRow = firstRow.clone();
-
-        // Re-init select2 on original row
-        initSelect2();
-
-        // Update indices in the new row
-        newRow.find(':input').each(function() {
-          const name = $(this).attr('name');
+        // Update all input, select, and textarea names and IDs
+        row.find('input, select, textarea').each(function() {
+          const el = $(this);
+          const name = el.attr('name');
           if (name) {
-            const newName = name.replace(/details-\d+-/, 'details-' + currentFormCount + '-');
-            const newId = 'id_' + newName;
-            $(this).attr({'name': newName, 'id': newId});
-            if ($(this).attr('type') !== 'hidden' || name.indexOf('-id') === -1) {
-              if ($(this).is(':checkbox')) {
-                $(this).prop('checked', false);
-              } else {
-                $(this).val('');
-              }
-            } else {
-              $(this).val('');
+            const newName = name.replace(/details-(\d+|__prefix__)-/, 'details-' + index + '-');
+            el.attr('name', newName);
+
+            const id = el.attr('id');
+            if (id) {
+              const newId = id.replace(/id_details-(\d+|__prefix__)-/, 'id_details-' + index + '-');
+              el.attr('id', newId);
             }
           }
         });
 
-        // Replace delete column with delete button if cloned from an existing instance
-        const deleteCell = newRow.find('td:last-child');
-        deleteCell.html('<button type="button" class="btn btn-sm btn-danger remove-row-btn shadow-sm" title="Hapus baris" style="border-radius: 6px; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-trash-alt"></i></button>');
+        // Update label `for` attributes if present
+        row.find('label').each(function() {
+          const lbl = $(this);
+          const forAttr = lbl.attr('for');
+          if (forAttr) {
+            lbl.attr('for', forAttr.replace(/id_details-(\d+|__prefix__)-/, 'id_details-' + index + '-'));
+          }
+        });
+      });
 
-        newRow.removeClass('table-danger text-muted');
-        $('#items-tbody').append(newRow);
+      // Synchronize TOTAL_FORMS with exact number of rows
+      $('#id_details-TOTAL_FORMS').val(rows.length);
+    }
 
-        totalFormsInput.val(currentFormCount + 1);
-        initSelect2();
-        updateCalculations();
+    // 4. Add Item Function (Using clean empty_form template)
+    function addBlankRow() {
+      const template = $('#empty-item-template').html();
+      const currentCount = $('#items-tbody tr.item-row').length;
+      const newRowHtml = template.replace(/__prefix__/g, currentCount);
+      const newRow = $(newRowHtml);
+
+      // Pre-fill currency from header if header currency is selected
+      const headerCurrency = $('#id_currency').val();
+      if (headerCurrency) {
+        newRow.find('.detail-currency').val(headerCurrency);
       }
+
+      $('#items-tbody').append(newRow);
+
+      // Reindex and init Select2 only on newly appended row
+      reindexFormset();
+      initSelect2(newRow);
+      updateCalculations();
+    }
+
+    $('#add-item-btn').off('click').on('click', function(e) {
+      e.preventDefault();
+      addBlankRow();
     });
 
-    // Run initial calculation
+    // 5. Remove newly added row (permanent removal)
+    $(document).off('click', '.remove-row-btn').on('click', '.remove-row-btn', function(e) {
+      e.preventDefault();
+      const row = $(this).closest('tr.item-row');
+      
+      // Destroy select2 before removing to prevent memory leaks
+      row.find('.select2').each(function() {
+        if ($(this).hasClass('select2-hidden-accessible')) {
+          $(this).select2('destroy');
+        }
+      });
+
+      row.remove();
+      reindexFormset();
+      updateCalculations();
+    });
+
+    // 6. Toggle delete for existing database rows (Soft delete mark)
+    $(document).off('click', '.toggle-delete-btn').on('click', '.toggle-delete-btn', function(e) {
+      e.preventDefault();
+      const btn = $(this);
+      const row = btn.closest('tr.item-row');
+      const deleteCheckbox = row.find('input[name$="-DELETE"]');
+
+      if (deleteCheckbox.is(':checked')) {
+        // Undo delete
+        deleteCheckbox.prop('checked', false);
+        row.removeClass('row-deleted');
+        btn.removeClass('btn-undo-item-row').addClass('btn-delete-item-row');
+        btn.html('<i class="fas fa-trash-alt"></i>');
+        btn.attr('title', '{{ t.col_delete|default:"Delete"|escapejs }}');
+      } else {
+        // Mark for deletion
+        deleteCheckbox.prop('checked', true);
+        row.addClass('row-deleted');
+        btn.removeClass('btn-delete-item-row').addClass('btn-undo-item-row');
+        btn.html('<i class="fas fa-undo"></i>');
+        btn.attr('title', 'Batal Hapus');
+      }
+
+      updateCalculations();
+    });
+
+    // If on add page and table is empty, automatically add 1 initial blank row
+    if ($('#items-tbody tr.item-row').length === 0) {
+      addBlankRow();
+    }
+
+    // 7. Auto generation for PO Number & COO Number
+    function fetchNextNumbers() {
+      const countryId = $('#id_country').val();
+      const purchaseDate = $('#id_purchase_date').val();
+      const excludePk = "{% if form.instance.pk %}{{ form.instance.pk }}{% endif %}";
+
+      if (!countryId) return;
+
+      const refreshBtn = $('.btn-auto-gen-numbers');
+      refreshBtn.find('i').addClass('fa-spin');
+
+      $.ajax({
+        url: "{% url 'supplychain:purchase_order_next_numbers' %}",
+        type: "GET",
+        data: {
+          country_id: countryId,
+          purchase_date: purchaseDate,
+          exclude_pk: excludePk
+        },
+        success: function(resp) {
+          if (resp.success) {
+            $('#id_coo_no').val(resp.coo_no);
+            $('#id_po_no').val(resp.po_no);
+            $('#po-no-helper').html(
+              '<i class="fas fa-check-circle text-success mr-1"></i> ' +
+              '{{ t.msg_auto_generated|default:"Auto-calculated for"|escapejs }} ' + resp.country_name +
+              ' (' + resp.country_code + '): <strong>' + resp.po_no + '</strong>'
+            );
+          }
+        },
+        complete: function() {
+          refreshBtn.find('i').removeClass('fa-spin');
+        }
+      });
+    }
+
+    $(document).off('change', '#id_country').on('change', '#id_country', function() {
+      fetchNextNumbers();
+    });
+
+    $(document).off('change', '#id_purchase_date').on('change', '#id_purchase_date', function() {
+      fetchNextNumbers();
+    });
+
+    $('.btn-auto-gen-numbers').off('click').on('click', function(e) {
+      e.preventDefault();
+      fetchNextNumbers();
+    });
+
+    {% if not form.instance.pk %}
+      if ($('#id_country').val()) {
+        fetchNextNumbers();
+      }
+    {% endif %}
+
+    // 8. Final pre-submit validation & reindex
+    $('#po-main-form').off('submit').on('submit', function(e) {
+      reindexFormset();
+    });
+
+    // Run initial calculations
     updateCalculations();
   });
 </script>
-{% endblock %}
-{% endblock %}
+{% endblock extra_js %}

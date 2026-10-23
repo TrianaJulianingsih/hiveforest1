@@ -438,7 +438,8 @@ def region_matrix_update(request):
             new_effective = effective_date
 
         new_terminated = old_terminated
-        if ("terminated" in request.POST and request.POST.get("terminated") != ""):
+        # An emptied field clears the date (re-activates the mapping).
+        if "terminated" in request.POST:
             new_terminated = terminated_date
 
         # New record status: terminated -> 0, else 1
@@ -1108,7 +1109,8 @@ def area_matrix_update(request):
             new_effective = effective_date
 
         new_terminated = mapping.terminated
-        if ("terminated" in request.POST and request.POST.get("terminated") != ""):
+        # An emptied field clears the date (re-activates the mapping).
+        if "terminated" in request.POST:
             new_terminated = terminated_date
 
         new_status = 0 if new_terminated else 1
@@ -1290,6 +1292,14 @@ def territory_assignment_view(request):
     if not can_manage_territory_assignments(request.user):
         return redirect("sales:coverage_overview")
 
+    # Product Group tab is loaded on demand.
+    if request.GET.get("partial") == "product_groups":
+        return render(
+            request,
+            "sales/territory/_product_group_matrix.html",
+            build_product_group_assignment_context(request.user),
+        )
+
     is_full_access = has_full_territory_access(request.user)
     user_assignment = get_user_assignment(request.user)
     scoped_positions = get_user_assignment_position_scope(request.user)
@@ -1406,10 +1416,17 @@ def territory_assignment_view(request):
         valid_regency_ids = {str(r.id) for r in regency_options}
         selected_regency_ids = [v for v in selected_regency_ids if v in valid_regency_ids]
 
-    matrix_ready = bool(
+    filters_ready = bool(
         selected_area_ids
         and selected_regency_ids
         and selected_custtype_ids
+    )
+    # Load rows only after Show Matrix or tab/pager navigation.
+    matrix_ready = filters_ready and (
+        request.method == "POST"
+        or request.GET.get("partial") == "rows"
+        or "page" in request.GET
+        or "regency_tab" in request.GET
     )
 
     # Area filters customers; Business and the login position scope filter MedReps.
@@ -1537,6 +1554,7 @@ def territory_assignment_view(request):
         "selected_regency_ids": selected_regency_ids,
         "selected_custtype_ids": selected_custtype_ids,
         "selected_medrep_ids": selected_medrep_ids,
+        "filters_ready": filters_ready,
         "matrix_ready": matrix_ready,
         "total_customer_count": total_customer_count,
         "customer_page": customer_page,
@@ -1554,7 +1572,7 @@ def territory_assignment_view(request):
     context["active_assignment_tab"] = request.session.pop(
         "territory_assignment_active_tab", "customers"
     )
-    context.update(build_product_group_assignment_context(request.user))
+    context["product_group_save_url"] = reverse("sales:product_group_assignment_save")
     return render(request, "sales/territory/territory_assignment.html", context)
 
 

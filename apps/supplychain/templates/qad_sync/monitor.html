@@ -1,264 +1,718 @@
-{% extends "admin/base_site.html" %}
-{% load static %}
+{# ╔════════════════════════════════════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: QAD SCM Sync Monitor (Frontend Version)                                             ║ #}
+{# ║  Type: Template                                                                            ║ #}
+{# ║  Purpose: Real-time synchronization monitor between QAD ERP and HiveForest Supply Chain   ║ #}
+{# ╟────────────────────────────────────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/supplychain/templates/qad_sync/monitor.html                                    ║ #}
+{# ║  Created: Sep/2026 by dsuherdi                                                             ║ #}
+{# ║  Updates: Oct/2026 - HiveForest Console PO standard redesign, button coloring & icon polish║ #}
+{# ╚════════════════════════════════════════════════════════════════════════════════════════════╝ #}
+{% extends "main.html" %}
+{% load i18n static %}
 
-{% block extrastyle %}
-{{  block.super  }}
+{% block title %}HiveForest | SCM Sync Monitor{% endblock %}
+
+{% block content %}
 <style>
-  .qad-sync-banner {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #f0fbfa;
-    border: 1px solid #c7ece8;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
+  /* Unified Container Card matching Purchase Order reference */
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
   }
-  .qad-sync-banner-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: #1aa39a;
-    color: #fff;
+
+  /* Header Section */
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .po-header-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
   }
-  .qad-sync-banner-title {
+  .badge-record-count {
+    background-color: #f1f5f9;
+    color: #475569;
     font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #1aa39a;
-    margin: 0;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
-  .qad-sync-banner-text {
-    margin: 0;
-    font-size: 0.92rem;
-    color: #334155;
+  .badge-record-count i {
+    font-size: 0.8rem;
+    margin-right: 2px;
   }
-  .qad-sync-banner-text mark {
-    background: #fff3b0;
-    padding: 0 4px;
-    border-radius: 4px;
+
+  /* Button Actions Toolbar */
+  .po-actions-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
   }
-  .qad-monitor-card {
-    border-radius: 10px;
-    padding: 14px 16px;
-    text-align: center;
+  .po-actions-group > * {
+    margin: 0 !important;
   }
-  .qad-monitor-card.new {
-    background: #e8f8ef;
-    color: #1e7e4a;
+
+  /* Header Version Switcher Button */
+  .btn-po-action {
+    background-color: #ffffff;
+    color: #1e293b !important;
+    border: 1.5px solid #cbd5e1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.5rem 1.2rem;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 40px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none !important;
+    cursor: pointer;
   }
-  .qad-monitor-card.updated {
-    background: #e8f1fb;
+  .btn-po-action:hover {
+    background-color: #eff6ff;
+    border-color: #3b82f6;
+    color: #1d4ed8 !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.16);
+    transform: translateY(-1.5px);
+  }
+  .btn-po-action i.fa-tools {
+    color: #2563eb;
+    font-size: 0.95rem;
+    transition: color 0.2s ease;
+  }
+  .btn-po-action:hover i.fa-tools {
     color: #1d4ed8;
   }
-  .qad-monitor-card .label {
+  .btn-po-action i.fa-external-link-alt {
+    color: #94a3b8;
     font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    transition: color 0.2s ease;
   }
-  .qad-monitor-card .value {
-    font-size: 1.6rem;
+  .btn-po-action:hover i.fa-external-link-alt {
+    color: #3b82f6;
+  }
+
+  /* Filter Bar Controls & Spacing */
+  .kpi-filter-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.45rem;
+  }
+  .kpi-filter-label i {
+    font-size: 0.82rem;
+    margin-right: 8px !important;
+    color: #64748b;
+  }
+
+  /* Uniform Form Input Styling */
+  .po-kpi-bar select.form-control,
+  .po-kpi-bar input[type="date"].form-control,
+  .po-kpi-bar input[type="text"].form-control {
+    height: 38px !important;
+    border-radius: 8px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    padding: 0.4rem 0.85rem !important;
+    font-size: 0.86rem !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  }
+  .po-kpi-bar select.form-control:focus,
+  .po-kpi-bar input[type="date"].form-control:focus,
+  .po-kpi-bar input[type="text"].form-control:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+    outline: none !important;
+  }
+
+  /* Premium Buttons for QAD Sync */
+  .btn-qad-apply {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    color: #ffffff !important;
+    border: 1px solid #1e40af;
+    font-weight: 600;
+    font-size: 0.85rem;
+    height: 38px;
+    padding: 0 1.25rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 2px 5px rgba(29, 78, 216, 0.25);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .btn-qad-apply:hover {
+    background: linear-gradient(135deg, #1e40af 0%, #172554 100%);
+    border-color: #172554;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35);
+    transform: translateY(-1px);
+  }
+  .btn-qad-apply i {
+    font-size: 0.85rem;
+    margin-right: 6px !important;
+  }
+
+  .btn-qad-refresh {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff !important;
+    border: 1px solid #047857;
+    font-weight: 600;
+    font-size: 0.85rem;
+    height: 38px;
+    padding: 0 1.25rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 2px 5px rgba(5, 150, 105, 0.25);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .btn-qad-refresh:hover {
+    background: linear-gradient(135deg, #047857 0%, #064e3b 100%);
+    border-color: #064e3b;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+    transform: translateY(-1px);
+  }
+  .btn-qad-refresh i {
+    font-size: 0.85rem;
+    margin-right: 6px !important;
+  }
+
+  .btn-qad-reset {
+    background: #ffffff;
+    color: #475569 !important;
+    border: 1.5px solid #cbd5e1;
+    font-weight: 600;
+    font-size: 0.85rem;
+    height: 38px;
+    padding: 0 1.15rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .btn-qad-reset:hover {
+    background: #f8fafc;
+    color: #0f172a !important;
+    border-color: #94a3b8;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+  }
+  .btn-qad-reset i {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-right: 6px !important;
+    transition: color 0.2s ease;
+  }
+  .btn-qad-reset:hover i {
+    color: #0f172a;
+  }
+
+  .rounded-8 {
+    border-radius: 8px !important;
+  }
+
+  /* Integrated KPI Section */
+  .po-kpi-bar {
+    background-color: #f8fafc;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .kpi-tile {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+  .kpi-tile-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #64748b;
+    margin-bottom: 0.25rem;
+  }
+  .kpi-tile-value {
+    font-size: 1.45rem;
     font-weight: 700;
     line-height: 1.2;
+    letter-spacing: -0.02em;
   }
-  .qad-status-new {
-    background: #d1fae5;
-    color: #047857;
+  .kpi-tile-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
   }
-  .qad-status-updated {
-    background: #dbeafe;
+
+  /* Table styling matching PO reference */
+  .po-table-container {
+    padding: 0;
+    background: #ffffff;
+  }
+  table.table-po {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+  }
+  table.table-po thead th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.9rem 1.15rem;
+    border-top: none;
+    border-bottom: 2px solid #e2e8f0 !important;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  table.table-po tbody td {
+    padding: 0.85rem 1.15rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.875rem;
+  }
+  table.table-po tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  /* Dataset Cell Link with Distinct Icon Box */
+  .qad-dataset-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
     color: #1d4ed8;
+    text-decoration: none !important;
+    transition: color 0.15s ease;
+  }
+  .qad-dataset-link:hover {
+    color: #1e40af;
+    text-decoration: underline !important;
+  }
+  .qad-dataset-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #dbeafe;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  /* Status pills */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.32rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .status-pill.status-completed {
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+  }
+  .status-pill.status-active {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .status-dot.active {
+    background-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  }
+
+  .font-size-xs {
+    font-size: 0.78rem;
+  }
+  .font-weight-500 {
+    font-weight: 500;
   }
   .qad-recent-wrap {
     max-height: 480px;
-    overflow: auto;
+    overflow-y: auto;
   }
 </style>
-{% endblock %}
 
-{% block content_title %}{% endblock %}
-
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">Home</a> &rsaquo; <span>{{  breadcrumbs  }}</span> &gt; <span>{{  title  }}</span>
-</div>
-{% endblock %}
-
-{% block content %}
-<div class="card hiveforest">
-  <div class="card-header">
-    <h3 class="card-title mb-2"><i class="fas fa-sync-alt mr-1"></i> {{  title  }}</h3>
-    <form method="get" action="{% url 'supplychain:qad_sync' %}" class="form-row align-items-end w-100" id="qadSyncForm">
-      <div class="col-md-3 mb-2">
-        <label for="{{  form.dataset.id_for_label  }}" class="mb-1">Dataset</label>
-        {{  form.dataset  }}
-      </div>
-      <div class="col-md-2 mb-2">
-        <label for="{{  form.sync_date.id_for_label  }}" class="mb-1">Sync Date</label>
-        {{  form.sync_date  }}
-      </div>
-      <div class="col-md-3 mb-2">
-        <label for="{{  form.source_file.id_for_label  }}" class="mb-1">Source QAD</label>
-        {{  form.source_file  }}
-      </div>
-      <div class="col-md-4 mb-2">
-        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
-        <button type="button" class="btn btn-success btn-sm" id="qadSyncRefresh" data-url="{% url 'supplychain:qad_sync_data' %}">
-          <i class="fas fa-sync-alt"></i> Refresh
-        </button>
-        <a href="{% url 'supplychain:qad_sync' %}" class="btn btn-secondary btn-sm">Reset</a>
-      </div>
-      <div class="col-12">
-        <small class="text-muted">{{  form.sync_date.help_text  }}</small>
-      </div>
-    </form>
-  </div>
-
-  <div class="card-body">
-    {% if form.errors %}
-    <div class="alert alert-danger">{{  form.non_field_errors  }}{% for field in form %}{{  field.errors  }}{% endfor %}</div>
-    {% endif %}
-
-    {% if summaries %}
-    <div class="qad-sync-banner">
-      <div class="qad-sync-banner-icon"><i class="fas fa-sync-alt"></i></div>
-      <div>
-        <p class="qad-sync-banner-title">QAD SCM SYNC</p>
-        <p class="qad-sync-banner-text" id="qadBannerText">
-          {% if overall_last_display %}
-            Last sync: <strong>{{  overall_last_display  }}</strong> &mdash;
-            <mark>+{{  total_new  }} New & {{  total_updated  }} Updated rows</mark>
-          {% else %}
-            No QAD sync data yet.
-          {% endif %}
-        </p>
-      </div>
-    </div>
-
-    <div class="row mb-3">
-      <div class="col-md-6 mb-2">
-        <div class="qad-monitor-card new">
-          <div class="label">NEW ROWS</div>
-          <div class="value" id="qadTotalNew">+{{  total_new  }}</div>
+<div class="container-fluid px-3 py-3">
+  <!-- Main Unified Card -->
+  <div class="po-unified-card">
+    
+    <!-- 1. Header Section -->
+    <div class="po-header-section d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="po-header-avatar">
+          <i class="fas fa-sync-alt text-primary"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h4 class="mb-0 font-weight-bold text-dark" style="font-size: 1.25rem; letter-spacing: -0.01em;">SCM Sync Monitor</h4>
+            <span class="badge-record-count"><i class="fas fa-link text-primary"></i> QAD ERP Integration</span>
+          </div>
+          <p class="text-muted small mb-0 mt-0.5">Real-time synchronization monitoring between QAD ERP and HiveForest Supply Chain</p>
         </div>
       </div>
-      <div class="col-md-6 mb-2">
-        <div class="qad-monitor-card updated">
-          <div class="label">UPDATED ROWS</div>
-          <div class="value" id="qadTotalUpdated">{{  total_updated  }}</div>
+      <div class="po-actions-group">
+        <a href="/admin/supplychain/manufacturingitem/" class="btn-po-action track-click" data-feature="Switch to QAD Admin" data-description="User navigated to Django Admin SCM Sync Monitor">
+          <i class="fas fa-tools"></i>
+          <span>Open Django Admin Version</span>
+          <i class="fas fa-external-link-alt"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. Filter & Refresh Bar -->
+    <div class="po-kpi-bar" style="border-bottom: 1px solid #edf2f7; background: #f8fafc;">
+      <form method="get" action="{% url 'supplychain:qad_sync' %}" class="w-100" id="qadSyncForm">
+        <div class="row align-items-end">
+          <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
+            <label for="{{ form.dataset.id_for_label }}" class="kpi-filter-label">
+              <i class="fas fa-database"></i>
+              <span>Dataset</span>
+            </label>
+            {{ form.dataset }}
+          </div>
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+            <label for="{{ form.sync_date.id_for_label }}" class="kpi-filter-label">
+              <i class="far fa-calendar-alt"></i>
+              <span>Sync Date</span>
+            </label>
+            {{ form.sync_date }}
+          </div>
+          <div class="col-lg-3 col-md-4 col-sm-6 mb-2">
+            <label for="{{ form.source_file.id_for_label }}" class="kpi-filter-label">
+              <i class="fas fa-file-alt"></i>
+              <span>Source QAD</span>
+            </label>
+            {{ form.source_file }}
+          </div>
+          <div class="col-lg-4 col-md-12 col-sm-6 mb-2 d-flex align-items-center gap-2">
+            <button type="submit" class="btn-qad-apply">
+              <i class="fas fa-filter"></i> Apply
+            </button>
+            <button type="button" class="btn-qad-refresh" id="qadSyncRefresh" data-url="{% url 'supplychain:qad_sync_data' %}">
+              <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+            <a href="{% url 'supplychain:qad_sync' %}" class="btn-qad-reset">
+              <i class="fas fa-redo-alt"></i> Reset
+            </a>
+          </div>
+          <div class="col-12 mt-1">
+            <small class="text-muted d-inline-flex align-items-center">
+              <i class="fas fa-info-circle text-primary" style="margin-right: 8px !important;"></i>
+              <span>{{ form.sync_date.help_text }}</span>
+            </small>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- 3. Integrated KPI Tiles -->
+    <div class="po-kpi-bar">
+      <div class="row">
+        <!-- Tile 1: Status & Last Sync -->
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+          <div class="kpi-tile">
+            <div>
+              <div class="kpi-tile-title">QAD SCM SYNC STATUS</div>
+              <div class="d-flex align-items-center gap-2 mt-1">
+                <span class="status-pill status-completed">
+                  <span class="status-dot active"></span> Live Connected
+                </span>
+              </div>
+              <small class="text-muted d-block mt-2" id="qadBannerLastSync" style="font-size: 0.78rem;">
+                Last sync: <strong>{{ overall_last_display|default:'-' }}</strong>
+              </small>
+            </div>
+            <div class="kpi-tile-icon" style="background: #e0f2fe; color: #0284c7;">
+              <i class="fas fa-satellite-dish"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tile 2: New Rows -->
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+          <div class="kpi-tile">
+            <div>
+              <div class="kpi-tile-title">NEW ROWS</div>
+              <div class="kpi-tile-value text-success" id="qadTotalNew">+{{ total_new|default:0 }}</div>
+              <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">Newly ingested records</small>
+            </div>
+            <div class="kpi-tile-icon" style="background: #ecfdf5; color: #059669;">
+              <i class="fas fa-plus-circle"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tile 3: Updated Rows -->
+        <div class="col-xl-3 col-md-6 mb-3 mb-xl-0">
+          <div class="kpi-tile">
+            <div>
+              <div class="kpi-tile-title">UPDATED ROWS</div>
+              <div class="kpi-tile-value text-primary" id="qadTotalUpdated">{{ total_updated|default:0 }}</div>
+              <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">Synchronized updates</small>
+            </div>
+            <div class="kpi-tile-icon" style="background: #eff6ff; color: #2563eb;">
+              <i class="fas fa-sync-alt"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tile 4: Monitored Datasets -->
+        <div class="col-xl-3 col-md-6">
+          <div class="kpi-tile">
+            <div>
+              <div class="kpi-tile-title">MONITORED DATASETS</div>
+              <div class="kpi-tile-value text-dark">{{ summaries|length }}</div>
+              <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">Active ERP tables</small>
+            </div>
+            <div class="kpi-tile-icon" style="background: #f5f3ff; color: #7c3aed;">
+              <i class="fas fa-layer-group"></i>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="table-responsive">
-      <table class="table table-sm table-bordered table-striped mb-0">
-        <thead class="thead-light">
-          <tr>
-            <th>Dataset</th>
-            <th class="text-right">Total Rows</th>
-            <th>Last Sync</th>
-            <th>Sync Date</th>
-            <th class="text-right">New</th>
-            <th class="text-right">Updated</th>
-            <th>Source QAD</th>
-          </tr>
-        </thead>
-        <tbody id="qadSummaryBody">
-          {% for row in summaries %}
-          <tr>
-            <td>
-              <a href="?dataset={{  row.key  }}&sync_date={{  form.sync_date.value|default_if_none:''  }}&source_file={{  form.source_file.value|default_if_none:''|urlencode  }}">{{  row.label  }}</a>
-            </td>
-            {% if row.error %}
-            <td colspan="6" class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>{{  row.error  }}</td>
-            {% else %}
-            <td class="text-right">{{  row.total  }}</td>
-            <td>{{  row.last_date_display|default:"-"  }}</td>
-            <td>{{  row.sync_date|date:"d M Y"|default:"-"  }}</td>
-            <td class="text-right">{% if row.new_count %}<span class="badge qad-status-new">+{{  row.new_count  }}</span>{% else %}0{% endif %}</td>
-            <td class="text-right">{% if row.updated_count %}<span class="badge qad-status-updated">{{  row.updated_count  }}</span>{% else %}0{% endif %}</td>
-            <td>{{  row.last_source_file|default:"-"  }}</td>
-            {% endif %}
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    {% if detail %}
-    <h5 class="mt-4">
-      {{  detail.label  }} &mdash; Change Details
-      <small class="text-muted" id="qadDetailDate">{% if detail.sync_date %}({{  detail.sync_date|date:"d M Y"  }}, max {{  detail.limit  }} rows){% endif %}</small>
-    </h5>
-    <div id="qadDetailWrap">
-      {% if detail.error %}
-      <div class="alert alert-danger mb-0">{{  detail.error  }}</div>
-      {% elif detail.items %}
-      <div class="table-responsive qad-recent-wrap">
-        <table class="table table-sm table-striped mb-0">
-          <thead class="thead-light">
+    <!-- 4. Table Wrap -->
+    <div class="po-table-container">
+      <div class="table-responsive mb-0">
+        <table class="table-po w-100 mb-0">
+          <thead>
             <tr>
-              <th>ID</th>
-              <th>Reference</th>
-              {% if detail.show_part %}<th>Part / Item</th>{% endif %}
-              <th>Destination</th>
-              {% if detail.show_source_file %}<th>Source QAD</th>{% endif %}
-              <th>QAD Created</th>
-              <th>QAD Updated</th>
-              <th>Status</th>
+              <th style="min-width: 220px;">Dataset</th>
+              <th class="text-right" style="width: 120px;">Total Rows</th>
+              <th style="min-width: 180px;">Last Sync</th>
+              <th style="width: 140px;">Sync Date</th>
+              <th class="text-right" style="width: 110px;">New</th>
+              <th class="text-right" style="width: 110px;">Updated</th>
+              <th style="min-width: 160px;">Source QAD</th>
             </tr>
           </thead>
-          <tbody>
-            {% for row in detail.items %}
+          <tbody id="qadSummaryBody">
+            {% for row in summaries %}
             <tr>
-              <td>{{  row.pk  }}</td>
-              <td>{{  row.reference|default:"-"  }}</td>
-              {% if detail.show_part %}<td>{{  row.part|default:"-"  }}</td>{% endif %}
-              <td>{{  row.destination|default:"-"  }}</td>
-              {% if detail.show_source_file %}<td>{{  row.source_file|default:"-"  }}</td>{% endif %}
-              <td>{{  row.qad_cat|date:"d M Y H:i"|default:"-"  }}</td>
-              <td>{{  row.qad_uat|date:"d M Y H:i"|default:"-"  }}</td>
               <td>
-                {% if row.status == "New" %}
-                <span class="badge qad-status-new">{{  row.status  }}</span>
+                <a href="?dataset={{ row.key }}&sync_date={{ form.sync_date.value|default_if_none:'' }}&source_file={{ form.source_file.value|default_if_none:''|urlencode }}" class="qad-dataset-link">
+                  <div class="qad-dataset-icon">
+                    <i class="fas fa-database"></i>
+                  </div>
+                  <span>{{ row.label }}</span>
+                </a>
+              </td>
+              {% if row.error %}
+              <td colspan="6" class="text-danger font-weight-bold">
+                <i class="fas fa-exclamation-triangle" style="margin-right: 8px !important;"></i>{{ row.error }}
+              </td>
+              {% else %}
+              <td class="text-right font-weight-bold text-dark">{{ row.total }}</td>
+              <td>
+                <span class="text-muted small d-inline-flex align-items-center">
+                  <i class="far fa-clock text-secondary" style="margin-right: 8px !important; font-size: 0.85rem;"></i>
+                  <span>{{ row.last_date_display|default:"-" }}</span>
+                </span>
+              </td>
+              <td><span class="font-weight-500">{{ row.sync_date|date:"d M Y"|default:"-" }}</span></td>
+              <td class="text-right">
+                {% if row.new_count %}
+                <span class="status-pill status-completed">+{{ row.new_count }}</span>
                 {% else %}
-                <span class="badge qad-status-updated">{{  row.status  }}</span>
+                <span class="text-muted font-weight-500">0</span>
                 {% endif %}
+              </td>
+              <td class="text-right">
+                {% if row.updated_count %}
+                <span class="status-pill status-active">{{ row.updated_count }}</span>
+                {% else %}
+                <span class="text-muted font-weight-500">0</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if row.last_source_file %}
+                <code class="px-2 py-1 bg-light rounded text-dark font-size-xs border" style="font-family: monospace;">{{ row.last_source_file }}</code>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox fa-2x mb-2 d-block text-muted"></i>
+                No QAD datasets found.
               </td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
-      {% else %}
-      <div class="alert alert-info mb-0">No QAD changes for {{  detail.label  }}.</div>
-      {% endif %}
+    </div>
+
+    <!-- 5. Change Details (when a dataset is selected) -->
+    {% if detail %}
+    <div class="border-top p-4" style="background-color: #fafbfc;">
+      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <h5 class="mb-0 font-weight-bold text-dark d-inline-flex align-items-center">
+            <i class="fas fa-stream text-primary" style="margin-right: 10px !important;"></i>
+            <span>{{ detail.label }} &mdash; Change Details</span>
+          </h5>
+          <span class="badge-record-count" id="qadDetailDate">
+            {% if detail.sync_date %}{{ detail.sync_date|date:"d M Y" }}{% endif %} (max {{ detail.limit }} rows)
+          </span>
+        </div>
+        <div>
+          <a href="{% url 'supplychain:qad_sync' %}" class="btn-qad-reset" style="height: 34px; padding: 0 1rem; font-size: 0.8rem;">
+            <i class="fas fa-times"></i> Close Details
+          </a>
+        </div>
+      </div>
+
+      <div id="qadDetailWrap">
+        {% if detail.error %}
+        <div class="alert alert-danger mb-0 rounded-8 d-inline-flex align-items-center">
+          <i class="fas fa-exclamation-triangle mr-2" style="margin-right: 8px !important;"></i>{{ detail.error }}
+        </div>
+        {% elif detail.items %}
+        <div class="table-responsive qad-recent-wrap rounded-8 border bg-white">
+          <table class="table-po w-100 mb-0">
+            <thead>
+              <tr>
+                <th style="width: 70px;">ID</th>
+                <th style="min-width: 140px;">Reference</th>
+                {% if detail.show_part %}<th style="min-width: 150px;">Part / Item</th>{% endif %}
+                <th style="min-width: 140px;">Destination</th>
+                {% if detail.show_source_file %}<th style="min-width: 160px;">Source QAD</th>{% endif %}
+                <th style="min-width: 160px;">QAD Created</th>
+                <th style="min-width: 160px;">QAD Updated</th>
+                <th style="width: 100px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in detail.items %}
+              <tr>
+                <td class="font-weight-bold text-muted">{{ row.pk }}</td>
+                <td class="font-weight-bold text-dark">{{ row.reference|default:"-" }}</td>
+                {% if detail.show_part %}<td>{{ row.part|default:"-" }}</td>{% endif %}
+                <td>{{ row.destination|default:"-" }}</td>
+                {% if detail.show_source_file %}<td><code class="px-1.5 py-0.5 bg-light rounded text-dark font-size-xs" style="font-family: monospace;">{{ row.source_file|default:"-" }}</code></td>{% endif %}
+                <td>
+                  <span class="text-muted small d-inline-flex align-items-center">
+                    <i class="far fa-clock" style="margin-right: 6px !important;"></i>{{ row.qad_cat|date:"d M Y H:i"|default:"-" }}
+                  </span>
+                </td>
+                <td>
+                  <span class="text-muted small d-inline-flex align-items-center">
+                    <i class="far fa-clock" style="margin-right: 6px !important;"></i>{{ row.qad_uat|date:"d M Y H:i"|default:"-" }}
+                  </span>
+                </td>
+                <td>
+                  {% if row.status == "New" %}
+                  <span class="status-pill status-completed">{{ row.status }}</span>
+                  {% else %}
+                  <span class="status-pill status-active">{{ row.status }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0 rounded-8 d-inline-flex align-items-center">
+          <i class="fas fa-info-circle mr-2" style="margin-right: 8px !important;"></i>No QAD changes found for {{ detail.label }}.
+        </div>
+        {% endif %}
+      </div>
     </div>
     {% endif %}
-    {% endif %}
+
   </div>
 </div>
 
 <script>
   (function () {
-    const $ = window.jQuery
-    const button = document.getElementById('qadSyncRefresh')
+    const $ = window.jQuery;
+    const button = document.getElementById('qadSyncRefresh');
     if (!$ || !button) {
-      return
+      return;
     }
 
-    const escapeHtml = (value) => $('<div>').text(value == null ? '' : String(value)).html()
+    const escapeHtml = (value) => $('<div>').text(value == null ? '' : String(value)).html();
     const formatDate = (iso) => {
-      if (!iso) return '-'
-      const d = new Date(iso + 'T00:00:00')
-      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    }
-    const badge = (count, cls, prefix) =>
-      count ? `<span class="badge ${cls}">${prefix}${count}</span>` : '0'
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
 
     const renderSummaries = (data, params) => {
       const rows = data.summaries.map((row) => {
@@ -266,88 +720,106 @@
           dataset: row.key,
           sync_date: params.get('sync_date') || '',
           source_file: params.get('source_file') || '',
-        })
-        const label = `<td><a href="?${query.toString()}">${escapeHtml(row.label)}</a></td>`
+        });
+        const label = `<td>
+          <a href="?${query.toString()}" class="qad-dataset-link">
+            <div class="qad-dataset-icon">
+              <i class="fas fa-database"></i>
+            </div>
+            <span>${escapeHtml(row.label)}</span>
+          </a>
+        </td>`;
         if (row.error) {
-          return `<tr>${label}<td colspan="6" class="text-danger"><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(row.error)}</td></tr>`
+          return `<tr>${label}<td colspan="6" class="text-danger font-weight-bold"><i class="fas fa-exclamation-triangle" style="margin-right: 8px !important;"></i>${escapeHtml(row.error)}</td></tr>`;
         }
-        return `<tr>${label}
-          <td class="text-right">${row.total}</td>
-          <td>${escapeHtml(row.last_date_display || '-')}</td>
-          <td>${formatDate(row.sync_date)}</td>
-          <td class="text-right">${badge(row.new_count, 'qad-status-new', '+')}</td>
-          <td class="text-right">${badge(row.updated_count, 'qad-status-updated', '')}</td>
-          <td>${escapeHtml(row.last_source_file || '-')}</td>
-        </tr>`
-      })
-      $('#qadSummaryBody').html(rows.join(''))
-      $('#qadTotalNew').text('+' + data.total_new)
-      $('#qadTotalUpdated').text(data.total_updated)
-      $('#qadBannerText').html(
-        data.overall_last_display
-          ? `Last sync: <strong>${escapeHtml(data.overall_last_display)}</strong> &mdash; <mark>+${data.total_new} New &amp; ${data.total_updated} Updated rows</mark>`
-          : 'No QAD sync data yet.'
-      )
-    }
+        const newBadge = row.new_count ? `<span class="status-pill status-completed">+${row.new_count}</span>` : '<span class="text-muted font-weight-500">0</span>';
+        const updatedBadge = row.updated_count ? `<span class="status-pill status-active">${row.updated_count}</span>` : '<span class="text-muted font-weight-500">0</span>';
+        const srcCode = row.last_source_file ? `<code class="px-2 py-1 bg-light rounded text-dark font-size-xs border" style="font-family: monospace;">${escapeHtml(row.last_source_file)}</code>` : '<span class="text-muted">-</span>';
+
+        return `<tr>
+          ${label}
+          <td class="text-right font-weight-bold text-dark">${row.total}</td>
+          <td><span class="text-muted small d-inline-flex align-items-center"><i class="far fa-clock text-secondary" style="margin-right: 8px !important; font-size: 0.85rem;"></i>${escapeHtml(row.last_date_display || '-')}</span></td>
+          <td><span class="font-weight-500">${formatDate(row.sync_date)}</span></td>
+          <td class="text-right">${newBadge}</td>
+          <td class="text-right">${updatedBadge}</td>
+          <td>${srcCode}</td>
+        </tr>`;
+      });
+      $('#qadSummaryBody').html(rows.join(''));
+      $('#qadTotalNew').text('+' + data.total_new);
+      $('#qadTotalUpdated').text(data.total_updated);
+      if (data.overall_last_display) {
+        $('#qadBannerLastSync').html(`Last sync: <strong>${escapeHtml(data.overall_last_display)}</strong>`);
+      }
+    };
 
     const renderDetail = (detail) => {
-      if (!detail) return
-      $('#qadDetailDate').text(detail.sync_date ? `(${formatDate(detail.sync_date)}, max ${detail.limit} rows)` : '')
+      if (!detail) return;
+      $('#qadDetailDate').text(detail.sync_date ? `${formatDate(detail.sync_date)} (max ${detail.limit} rows)` : '');
       if (detail.error) {
-        $('#qadDetailWrap').html(`<div class="alert alert-danger mb-0">${escapeHtml(detail.error)}</div>`)
-        return
+        $('#qadDetailWrap').html(`<div class="alert alert-danger mb-0 rounded-8 d-inline-flex align-items-center"><i class="fas fa-exclamation-triangle mr-2" style="margin-right: 8px !important;"></i>${escapeHtml(detail.error)}</div>`);
+        return;
       }
       if (!detail.items.length) {
-        $('#qadDetailWrap').html(`<div class="alert alert-info mb-0">No QAD changes for ${escapeHtml(detail.label)}.</div>`)
-        return
+        $('#qadDetailWrap').html(`<div class="alert alert-info mb-0 rounded-8 d-inline-flex align-items-center"><i class="fas fa-info-circle mr-2" style="margin-right: 8px !important;"></i>No QAD changes found for ${escapeHtml(detail.label)}.</div>`);
+        return;
       }
       const head = ['ID', 'Reference']
         .concat(detail.show_part ? ['Part / Item'] : [])
         .concat(['Destination'])
         .concat(detail.show_source_file ? ['Source QAD'] : [])
         .concat(['QAD Created', 'QAD Updated', 'Status'])
-        .map((h) => `<th>${h}</th>`).join('')
+        .map((h) => `<th>${h}</th>`).join('');
       const body = detail.items.map((row) => {
-        const cells = [row.pk, row.reference || '-']
-          .concat(detail.show_part ? [row.part || '-'] : [])
-          .concat([row.destination || '-'])
-          .concat(detail.show_source_file ? [row.source_file || '-'] : [])
-          .concat([row.qad_cat || '-', row.qad_uat || '-'])
-          .map((v) => `<td>${escapeHtml(v)}</td>`).join('')
-        const cls = row.status === 'New' ? 'qad-status-new' : 'qad-status-updated'
-        return `<tr>${cells}<td><span class="badge ${cls}">${row.status}</span></td></tr>`
-      }).join('')
+        const cells = [
+          `<td class="font-weight-bold text-muted">${row.pk}</td>`,
+          `<td class="font-weight-bold text-dark">${escapeHtml(row.reference || '-')}</td>`
+        ]
+          .concat(detail.show_part ? [`<td>${escapeHtml(row.part || '-')}</td>`] : [])
+          .concat([`<td>${escapeHtml(row.destination || '-')}</td>`])
+          .concat(detail.show_source_file ? [`<td><code class="px-1.5 py-0.5 bg-light rounded text-dark font-size-xs" style="font-family: monospace;">${escapeHtml(row.source_file || '-')}</code></td>`] : [])
+          .concat([
+            `<td><span class="text-muted small d-inline-flex align-items-center"><i class="far fa-clock" style="margin-right: 6px !important;"></i>${escapeHtml(row.qad_cat || '-')}</span></td>`,
+            `<td><span class="text-muted small d-inline-flex align-items-center"><i class="far fa-clock" style="margin-right: 6px !important;"></i>${escapeHtml(row.qad_uat || '-')}</span></td>`
+          ])
+          .join('');
+        const statusPill = row.status === 'New'
+          ? `<span class="status-pill status-completed">${row.status}</span>`
+          : `<span class="status-pill status-active">${row.status}</span>`;
+        return `<tr>${cells}<td>${statusPill}</td></tr>`;
+      }).join('');
       $('#qadDetailWrap').html(
-        `<div class="table-responsive qad-recent-wrap"><table class="table table-sm table-striped mb-0"><thead class="thead-light"><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
-      )
-    }
+        `<div class="table-responsive qad-recent-wrap rounded-8 border bg-white"><table class="table-po w-100 mb-0"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+      );
+    };
 
     button.addEventListener('click', () => {
-      const params = new URLSearchParams(new FormData(document.getElementById('qadSyncForm')))
-      const icon = button.querySelector('i')
-      icon.classList.add('fa-spin')
-      button.disabled = true
+      const params = new URLSearchParams(new FormData(document.getElementById('qadSyncForm')));
+      const icon = button.querySelector('i');
+      if (icon) icon.classList.add('fa-spin');
+      button.disabled = true;
       fetch(`${button.dataset.url}?${params.toString()}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
         .then(({ ok, data }) => {
           if (!ok || data.status !== 'success') {
-            throw new Error(data.errors ? JSON.stringify(data.errors) : 'Refresh failed')
+            throw new Error(data.errors ? JSON.stringify(data.errors) : 'Refresh failed');
           }
-          renderSummaries(data, params)
-          renderDetail(data.detail)
+          renderSummaries(data, params);
+          renderDetail(data.detail);
         })
         .catch((error) => {
           if (window.Swal) {
-            Swal.fire({ icon: 'error', title: 'Refresh failed', text: error.message })
+            Swal.fire({ icon: 'error', title: 'Refresh failed', text: error.message });
           } else {
-            alert(error.message)
+            alert(error.message);
           }
         })
         .finally(() => {
-          icon.classList.remove('fa-spin')
-          button.disabled = false
-        })
-    })
-  })()
+          if (icon) icon.classList.remove('fa-spin');
+          button.disabled = false;
+        });
+    });
+  })();
 </script>
 {% endblock %}

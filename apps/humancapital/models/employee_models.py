@@ -2,10 +2,20 @@ from django.db import models, transaction
 from django.conf import settings
 from django.core.mail import send_mail
 from django.contrib.auth import get_user_model
+from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from apps.base.models.abstract_models import GenericAbstract
 from apps.base.models.people_models import Person, Gender
 from apps.base.mixins import SystemLogModelMixin
+
+def log_related_update(obj, feature, description, old, new):
+    """Activity log for a related-record update written without save() (which SystemLogModelMixin logs itself)."""
+    from apps.base.services.system_log_service import SystemLogService, get_changes
+    from apps.base.models.system_log_models import LogAction
+    SystemLogService.log(action=LogAction.UPDATE, module='Human Capital', feature=feature, obj=obj, description=description,
+                         old_data=old, new_data=new, metadata={'changes': get_changes(old, new)}, log_type='SYSTEM')
+
 
 class Employee(SystemLogModelMixin, GenericAbstract):
     EMPLOYMENT_REGULAR = 'regular'
@@ -72,15 +82,83 @@ class Employee(SystemLogModelMixin, GenericAbstract):
                 # create_user_account will set the user field without triggering recursive save
                 self.create_user_account(send_email=True)
         else:
-            super().save(*args, **kwargs)
+            before = type(self).objects.filter(pk=self.pk).values('status', 'terminated', 'email', 'deleted').first()
+            with transaction.atomic():
+                super().save(*args, **kwargs)
+                if before:
+                    self._update_related(before)
 
-    def create_user_account(self, email=None, password="h!v3f0r35t", send_email=True):
+    def _update_related(self, before):
+        """Keep related records in step after an update: leaving ends the seats and switches the login off,
+        rehiring switches it back on, a deleted employee loses the login, a changed email moves to the login,
+        and the assignments' copied name/code follow."""
+        from apps.humancapital.models.structure_models import refresh_assignment_labels
+        today = timezone.localdate()
+        refresh_assignment_labels(self.assignment_set.all())
+        if self.deleted and not before['deleted']:
+            self.set_login_active(False)
+        elif before['status'] != 1 and self.status == 1:  # reactivated (rehired)
+            if self.terminated and self.terminated < today:
+                self.terminated = None
+                self._save_fields(['terminated'])
+            self.set_login_active(True)
+        elif (before['status'] == 1 and self.status != 1) or (self.terminated and self.terminated != before['terminated']):
+            self.apply_leaving(self.terminated or today)
+        if self.email and (self.email or '').lower() != (before['email'] or '').lower():
+            self._move_login_email(before['email'])
+
+    def apply_leaving(self, last_day):
+        """The employee leaves after last_day: their seats end that day (later ones are cancelled). Once the day
+        has passed, or when deactivated, the employee is inactive with that end date and the login is switched off.
+        A future last day is finished by the close_leavers command."""
+        from apps.humancapital.models.structure_models import Assignment
+        for a in Assignment.objects.filter(employee=self, deleted=False, status=1).filter(
+                Q(terminated__isnull=True) | Q(terminated__gt=last_day)):
+            if a.effective and a.effective > last_day:
+                a.status = 0  # hasn't started yet: cancelled
+            else:
+                a.terminated = last_day
+            a.save()
+        if self.status == 1 and last_day >= timezone.localdate():
+            return
+        self.status, self.terminated = 0, self.terminated or last_day
+        self._save_fields(['status', 'terminated'])
+        self.set_login_active(False)
+
+    def _save_fields(self, fields):
+        """Save without re-running the cascade above; SystemLogModelMixin still logs the change."""
+        super(Employee, self).save(update_fields=fields)
+
+    def set_login_active(self, active):
+        if not self.user_id:
+            return
+        if get_user_model().objects.filter(pk=self.user_id).exclude(is_active=active).update(is_active=active):
+            log_related_update(self, 'Employee Login',
+                               f"{'Activated' if active else 'Deactivated'} the login of employee '{self.name}' (user ID {self.user_id}).",
+                               {'is_active': not active}, {'is_active': active})
+
+    def _move_login_email(self, old_email):
+        """The login keeps the employee's email; its username follows when it was the old email (auto-created logins)."""
+        if not self.user_id:
+            return
+        User = get_user_model()
+        user = User.objects.filter(pk=self.user_id).first()
+        if not user or User.objects.filter(username__iexact=self.email).exclude(pk=user.pk).exists():
+            return
+        changes = {'email': self.email}
+        if old_email and user.username.lower() == old_email.lower():
+            changes['username'] = self.email
+        User.objects.filter(pk=user.pk).update(**changes)
+        log_related_update(self, 'Employee Login', f"Moved the login of employee '{self.name}' to the new email.",
+                           {k: getattr(user, k) for k in changes}, changes)
+
+    def create_user_account(self, email=None, password=None, send_email=True):
         """Create linked User and rely on existing UserProfile signal.
 
         This method will:
         - validate email
         - create User with username=email
-        - set password via set_password
+        - set a random first-login password (same generator as User Access) unless one is given
         - link `user` to created user
         - update user.userprofile.person to this.employee.person
         - schedule notification email to be sent after commit
@@ -103,13 +181,17 @@ class Employee(SystemLogModelMixin, GenericAbstract):
             raise ValueError("User with this username/email already exists")
 
         with transaction.atomic():
-            user = User.objects.create(username=email, email=email)
+            user = User.objects.create(username=email, email=email)  # signal: must change password on first login
+            if not password:
+                from apps.base.utils.authentication_utils import generate_initial_password
+                password = generate_initial_password(user)
             user.set_password(password)
             user.save()
 
             # link without invoking Employee.save() to avoid recursion
             if self.pk:
                 type(self).objects.filter(pk=self.pk).update(user=user)
+                self.user = user  # keep this instance in step, or its next save() would unlink the login
             else:
                 # if not saved yet, assign and let caller persist
                 self.user = user

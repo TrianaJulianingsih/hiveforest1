@@ -1,7 +1,7 @@
 from django.http import JsonResponse
 from apps.supplychain.models.distributions_models import Branch, OrderType
 from apps.base.models import SCMPermission
-from apps.base.models.utils import get_permitted_branches, get_permitted_distributors
+from apps.base.models.utils_models import get_permitted_branches, get_permitted_distributors
 from django.contrib.auth.decorators import login_required
 from apps.base.services.system_log_service import SystemLogService
 from apps.base.models.system_log_models import LogAction

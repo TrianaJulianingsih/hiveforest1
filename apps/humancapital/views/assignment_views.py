@@ -13,7 +13,7 @@ from django.utils.dateformat import format as date_format
 from django.utils.translation import gettext as _
 from dal import autocomplete
 import datetime, json
-from apps.base.models.utils import get_nested_attr, toggle_status
+from apps.base.models.utils_models import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.mixins import BatchFieldMixin, ModelMetadataMixin
@@ -262,6 +262,12 @@ def _assignment_is_current_incumbent(assignment):
     return True
 
 
+def _replacement_close_date(assignment, new_start):
+    """Last day of an assignment someone else takes over from new_start: the day before (or new_start if it began later)."""
+    close_date = new_start - datetime.timedelta(days=1)
+    return new_start if assignment.effective and close_date < assignment.effective else close_date
+
+
 def _close_assignment_row(assignment, close_date, user):
     assignment.terminated = close_date
     assignment.uat = timezone.now()
@@ -392,10 +398,7 @@ def quick_relocate(request, pk):
     today = timezone.localdate()
     new_start = effective or today
     if source.terminated is None:
-        close_date = new_start - datetime.timedelta(days=1)
-        if source.effective and close_date < source.effective:
-            close_date = new_start
-        _close_assignment_row(source, close_date, request.user)
+        _close_assignment_row(source, _replacement_close_date(source, new_start), request.user)
 
     employee = source.employee
     new_assignment = _create_successor_assignment(
@@ -488,10 +491,7 @@ def quick_assign(request, pk):
             today = timezone.localdate()
             new_start = effective or today
             if assignment.terminated is None:
-                close_date = new_start - datetime.timedelta(days=1)
-                if assignment.effective and close_date < assignment.effective:
-                    close_date = new_start
-                _close_assignment_row(assignment, close_date, request.user)
+                _close_assignment_row(assignment, _replacement_close_date(assignment, new_start), request.user)
 
             result_assignment = _create_successor_assignment(
                 assignment, employee, new_start, request.user
@@ -504,6 +504,9 @@ def quick_assign(request, pk):
             }, status=400)
         assignment.effective = effective
         assignment.terminated = terminated
+        reason = (request.POST.get('termination_reason') or '').strip()  # optional: the employee is leaving the company
+        if reason in dict(Assignment.TERMINATION_CHOICES):
+            assignment.termination_reason = reason
         assignment.uat = timezone.now()
         assignment.uby = request.user
         assignment.save()

@@ -21,6 +21,7 @@ from apps.sales.views.sellingout_customer_views import (
 
 
 class SellingOutCustomerSyncTests(SimpleTestCase):
+    databases = {"default"}
     @patch("apps.sales.outlet_customer_sync_worker.start_all_customer_sync")
     def test_admin_sync_requires_change_permission_and_starts_background_work(self, start_sync):
         model_admin = SellingOutAdmin(SellingOut, admin.site)

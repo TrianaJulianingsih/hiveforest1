@@ -22,8 +22,14 @@ const BestEstimateRM = {
         const periodFilter = document.getElementById('rm-period-filter');
         if (periodFilter) {
             this.activePeriod = periodFilter.value;
+            this.initMonthPicker();
+
             periodFilter.addEventListener('change', () => {
                 this.activePeriod = periodFilter.value;
+                const periodTitle = document.getElementById('rm-period-title');
+                if (periodTitle) periodTitle.innerText = this.activePeriod;
+                const periodMeta = document.getElementById('rm-period-meta');
+                if (periodMeta) periodMeta.innerText = this.activePeriod;
                 this.loadDashboard();
             });
         }
@@ -88,6 +94,88 @@ const BestEstimateRM = {
             toastr.error('Terjadi kesalahan sistem: ' + (err.message || err));
             console.error(err);
         }
+    },
+
+    initMonthPicker() {
+        const input = document.getElementById('rm-period-filter');
+        const trigger = document.getElementById('rm-period-picker-trigger');
+        const popover = document.getElementById('rm-month-popover');
+        const yearLabel = document.getElementById('rm-year-label');
+        const prevBtn = document.getElementById('rm-year-prev');
+        const nextBtn = document.getElementById('rm-year-next');
+        const monthGrid = document.getElementById('rm-month-grid');
+
+        if (!input || !popover || !yearLabel || !monthGrid) return;
+
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        let [currentYear, currentMonth] = (input.value || new Date().toISOString().slice(0, 7)).split('-').map(Number);
+        let viewingYear = currentYear || new Date().getFullYear();
+
+        const renderGrid = () => {
+            yearLabel.textContent = viewingYear;
+            monthGrid.innerHTML = '';
+            monthNames.forEach((name, idx) => {
+                const monthNum = idx + 1;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hf-month-btn';
+                if (viewingYear === currentYear && monthNum === currentMonth) {
+                    btn.classList.add('active');
+                }
+                btn.textContent = name;
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    currentYear = viewingYear;
+                    currentMonth = monthNum;
+                    const formatted = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+                    input.value = formatted;
+                    popover.style.display = 'none';
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                monthGrid.appendChild(btn);
+            });
+        };
+
+        const togglePopover = (e) => {
+            if (e) e.stopPropagation();
+            const isVisible = popover.style.display !== 'none';
+            if (isVisible) {
+                popover.style.display = 'none';
+            } else {
+                const parts = (input.value || '').split('-').map(Number);
+                if (parts.length === 2 && !isNaN(parts[0])) {
+                    currentYear = parts[0];
+                    currentMonth = parts[1];
+                    viewingYear = currentYear;
+                }
+                renderGrid();
+                popover.style.display = 'block';
+            }
+        };
+
+        if (trigger) {
+            trigger.addEventListener('click', togglePopover);
+        } else {
+            input.addEventListener('click', togglePopover);
+        }
+
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            viewingYear--;
+            renderGrid();
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            viewingYear++;
+            renderGrid();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!popover.contains(e.target) && (!trigger || !trigger.contains(e.target))) {
+                popover.style.display = 'none';
+            }
+        });
     },
 
     adjustStickyHeaderHeights() {

@@ -1,0 +1,83 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags orgm_tags %}
+{% block title %}HiveForest | {{ person|default:a.position.name }}{% endblock %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">
+    <a href="{% url 'humancapital:orgm-assignment-list' %}" class="uf-crumb-link">{% trans "Assignments" %}</a>
+    <i class="fas fa-chevron-right uf-crumb-sep"></i><span class="current">#{{ a.pk }}</span>
+</nav>
+
+<div class="uf-hero orgm-hero">
+    <div class="uf-hero-main">
+        {% if a.employee %}<span class="orgm-avatar lg">{{ person|slice:":1"|upper }}</span>{% else %}<span class="orgm-avatar lg ghost"><i class="fas fa-user-slash"></i></span>{% endif %}
+        <div class="uf-min0">
+            <h2>{{ person|default:_("Vacant seat") }} <i class="fas fa-long-arrow-alt-right orgm-hero-arrow"></i> {{ a.position.name|default:_("No position") }}
+                <span class="orgm-pill state-{{ state }}">{% if state == 'current' %}{% trans "Current" %}{% elif state == 'upcoming' %}{% trans "Upcoming" %}{% else %}{% trans "Ended" %}{% endif %}</span>
+            </h2>
+            <p class="uf-hero-meta">
+                {% if a.position.organization %}<a href="{% url 'humancapital:orgm-organization-detail' a.position.organization.pk %}" class="orgm-link"><span class="orgm-org-dot" style="{{ a.position.organization|org_style }}"></span>{{ a.position.organization.name }}</a><span class="uf-dot-sep">&bull;</span>{% endif %}
+                <span>{{ a.effective|date:"M d, Y"|default:"…" }} <i class="fas fa-long-arrow-alt-right"></i> {% if a.terminated %}{{ a.terminated|date:"M d, Y" }}{% else %}{% trans "Present" %}{% endif %}</span>
+                {% if a.title %}<span class="uf-dot-sep">&bull;</span><span>{{ a.title.name }}</span>{% endif %}
+                {% if a.site %}<span class="uf-dot-sep">&bull;</span><span><i class="fas fa-map-marker-alt"></i> {{ a.site.name }}</span>{% endif %}
+            </p>
+            <p class="uf-hero-meta">
+                {% if movement %}<span class="orgm-move move-{{ a.movement_type }}">{{ movement }}</span>{% endif %}
+                {% if employment %}<span class="orgm-pill">{{ employment }}</span>{% endif %}
+                {% if termination %}<span class="orgm-move move-termination">{% trans "Terminated" %}: {{ termination }}</span>{% endif %}
+                {% if a.status != 1 %}<span class="uf-dot-sep">&bull;</span><span class="status-badge inactive">{% trans "Inactive" %}</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="uf-hero-actions">
+        {% if a.employee %}<a href="{% url 'humancapital:orgm-employee-detail' a.employee.pk %}" class="hf-btn-secondary"><i class="far fa-user"></i> {% trans "Employee" %}</a>{% endif %}
+        {% if a.position %}<a href="{% url 'humancapital:orgm-position-detail' a.position.pk %}" class="hf-btn-secondary"><i class="far fa-id-badge"></i> {% trans "Position" %}</a>{% endif %}
+        <a href="{% url 'humancapital:orgm-assignment-edit' a.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-primary"><i class="far fa-edit"></i> {% trans "Edit assignment" %}</a>
+    </div>
+</div>
+
+<div class="gd-callout"><i class="fas fa-project-diagram"></i><p>{% trans "Changes to this assignment show on the organogram automatically within about 30 seconds." %}</p></div>
+
+<div class="orgm-two-col">
+    <section class="uf-card">
+        <div class="uf-card-head"><h3><i class="fas fa-chair"></i> {% trans "Everyone in this position" %}</h3><p>{% trans "The same seat over time; this assignment is highlighted." %}</p></div>
+        <div class="uf-card-body">
+            {% if seat %}
+            <ol class="orgm-timeline">
+                {% for s in seat %}
+                <li class="orgm-tl-item state-{{ s.state }} {% if s.pk == a.pk %}is-self{% endif %}">
+                    <span class="orgm-tl-dot"></span>
+                    <div class="orgm-tl-body">
+                        <div class="orgm-tl-head">
+                            <a href="{% url 'humancapital:orgm-assignment-detail' s.pk %}" class="orgm-link-strong">{{ s.person_name|default:_("Vacant seat") }}</a>
+                            {% if s.pk == a.pk %}<span class="orgm-pill top">{% trans "This one" %}</span>{% endif %}
+                        </div>
+                        <p class="orgm-tl-meta">{{ s.effective|date:"M d, Y"|default:"…" }} <i class="fas fa-long-arrow-alt-right"></i> {% if s.terminated %}{{ s.terminated|date:"M d, Y" }}{% else %}{% trans "Present" %}{% endif %}{% if s.title %} &middot; {{ s.title.name }}{% endif %}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}<p class="orgm-empty-line">{% trans "No position on this assignment." %}</p>{% endif %}
+        </div>
+    </section>
+    <section class="uf-card">
+        <div class="uf-card-head"><h3><i class="fas fa-route"></i> {% trans "This person's other assignments" %}</h3><p>{% trans "Their career path, newest first." %}</p></div>
+        <div class="uf-card-body">
+            {% if other %}
+            <ol class="orgm-timeline">
+                {% for o in other %}
+                <li class="orgm-tl-item state-{{ o.state }}">
+                    <span class="orgm-tl-dot"></span>
+                    <div class="orgm-tl-body">
+                        <div class="orgm-tl-head"><a href="{% url 'humancapital:orgm-assignment-detail' o.pk %}" class="orgm-link-strong">{{ o.position.name|default:_("No position") }}</a>
+                            <span class="orgm-pill state-{{ o.state }}">{% if o.state == 'current' %}{% trans "Current" %}{% elif o.state == 'upcoming' %}{% trans "Upcoming" %}{% else %}{% trans "Ended" %}{% endif %}</span></div>
+                        <p class="orgm-tl-meta">{{ o.position.organization.name|default:"" }} &middot; {{ o.effective|date:"M d, Y"|default:"…" }} <i class="fas fa-long-arrow-alt-right"></i> {% if o.terminated %}{{ o.terminated|date:"M d, Y" }}{% else %}{% trans "Present" %}{% endif %}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}<p class="orgm-empty-line">{% trans "No other assignments." %}</p>{% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -39,9 +39,11 @@ class SCMPermission(GenericAbstract):
 
     @staticmethod
     def has_permission(user, distributor=None, branch=None, distitemgroup=None, mfgitemgroup=None,):
-        # Get user roles
-        groups = Group.objects.filter(user=user)
-        roles = Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
+        if getattr(user, 'is_superuser', False):
+            return True
+
+        from apps.base.utils.data_scope_utils import user_roles
+        roles = user_roles(user)  # active roles, direct or via active work groups
 
         if not roles.exists():
             return False
@@ -122,9 +124,11 @@ class CMSPermission(GenericAbstract):
 
     @staticmethod
     def has_permission(user, application=None, module=None, menu=None):
-        # Get user roles
-        groups = Group.objects.filter(user=user)
-        roles = Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
+        if getattr(user, 'is_superuser', False):
+            return True
+
+        from apps.base.utils.data_scope_utils import user_roles
+        roles = user_roles(user)  # active roles, direct or via active work groups
 
         if not roles.exists():
             return False

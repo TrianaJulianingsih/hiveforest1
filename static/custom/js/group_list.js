@@ -125,8 +125,8 @@ $(document).ready(function () {
                         <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
                     </form>
                     <a href="${editUrl}" class="hf-action-btn edit" title="${hfT('Edit')}"><i class="far fa-edit"></i></a>
-                    <button type="button" class="hf-action-btn ${isActive ? 'warn' : 'success'}" onclick="confirmToggleGroup(${row.id}, '${label}', ${isActive})" title="${isActive ? hfT('Deactivate') : hfT('Activate')}">
-                        <i class="fas ${isActive ? 'fa-toggle-off' : 'fa-toggle-on'}"></i>
+                    <button type="button" class="hf-action-btn ${isActive ? 'success' : 'muted'}" onclick="confirmToggleGroup(${row.id}, '${label}', ${isActive})" title="${isActive ? hfT('Deactivate') : hfT('Activate')}">
+                        <i class="fas ${isActive ? 'fa-toggle-on' : 'fa-toggle-off'}"></i>
                     </button>
                     <button type="button" class="hf-action-btn delete" onclick="confirmDeleteGroup(${row.id}, '${label}')" title="${hfT('Delete')}"><i class="far fa-trash-alt"></i></button>`;
                 }

@@ -1,0 +1,238 @@
+{# ╔════════════════════════════════════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: individual_view                                                                     ║ #}
+{# ║  Type: Template                                                                           ║ #}
+{# ║  Purpose: Individual employee KPI review and scorecard report                             ║ #}
+{# ╟────────────────────────────────────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/humancapital/templates/performance/individual_view.html                       ║ #}
+{# ║  Created: 2026-10-14 by Antigravity                                                        ║ #}
+{# ║  Updates: Created for performance module consolidation in humancapital                     ║ #}
+{# ╚════════════════════════════════════════════════════════════════════════════════════════════╝ #}
+{% extends "main.html" %}
+{% load i18n static %}
+
+{% block title %}HiveForest | {% trans "Individual KPI Review" %}{% endblock %}
+
+{% block content_header %}
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2 align-items-center">
+            <div class="col-sm-6">
+                <h1 class="m-0 font-weight-bold text-dark">
+                    <i class="fas fa-id-card-alt text-primary mr-2"></i>{% trans "Individual KPI Review" %}
+                </h1>
+                <p class="text-muted small mb-0 mt-1">{% trans "Employee performance scorecard, targets, and achievement metrics" %}</p>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right bg-transparent p-0 mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i></a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'humancapital:hcd-landing' %}">{% trans "Human Capital" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'performance:dashboard' %}">{% trans "Performance" %}</a></li>
+                    <li class="breadcrumb-item active">{% trans "Individual KPI" %}</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<style>
+    .kpi-filter-box {
+        background: #fff;
+        border: 1px solid #dbe2ea;
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .kpi-scorecard-header {
+        background: linear-gradient(135deg, #1f3a60 0%, #2f5597 100%);
+        color: #fff;
+        border-radius: 0.5rem 0.5rem 0 0;
+        padding: 1rem 1.25rem;
+    }
+    .kpi-scorecard-body {
+        background: #fff;
+        border: 1px solid #dbe2ea;
+        border-top: none;
+        border-radius: 0 0 0.5rem 0.5rem;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .kpi-info-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: #6c757d;
+        margin-bottom: 0.15rem;
+    }
+    .kpi-info-value {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #212529;
+    }
+    .kpi-table th {
+        background: #eaf1fb;
+        color: #1f3a60;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        border-bottom: 2px solid #b8cde8 !important;
+        vertical-align: middle;
+    }
+    .kpi-table td {
+        vertical-align: middle;
+        font-size: 0.875rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Filter Card -->
+    <div class="kpi-filter-box">
+        <form method="get" action="{% url 'performance:individual' %}" class="row align-items-end">
+            <div class="col-md-5 mb-2 mb-md-0">
+                <label class="font-weight-bold text-dark small mb-1">{% trans "Employee" %}</label>
+                <select name="employee" class="form-control select2" style="width: 100%;" required>
+                    <option value="">-- {% trans "Select Employee" %} --</option>
+                    {% for emp in employees %}
+                    <option value="{{ emp.pk }}" {% if emp.pk == selected_employee_id %}selected{% endif %}>
+                        {{ emp.name }} {% if emp.person and emp.person.badge_no %}({{ emp.person.badge_no }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-2 mb-md-0">
+                <label class="font-weight-bold text-dark small mb-1">{% trans "Year" %}</label>
+                <input type="number" name="year" class="form-control" value="{{ year|default:default_year }}" min="2000" max="2100" required>
+            </div>
+            <div class="col-md-4 d-flex">
+                <button type="submit" class="btn btn-primary mr-2 flex-grow-1">
+                    <i class="fas fa-search mr-1"></i> {% trans "Load Scorecard" %}
+                </button>
+                {% if period_pk and can_manual %}
+                <a href="{% url 'performance:period_manual_edit' period_pk %}" class="btn btn-outline-secondary" title="{% trans 'Edit Period & Lines' %}">
+                    <i class="fas fa-edit mr-1"></i> {% trans "Edit" %}
+                </a>
+                {% elif selected_employee_id and can_manual %}
+                <a href="{% url 'performance:period_manual_create' %}?employee={{ selected_employee_id }}&year={{ year|default:default_year }}" class="btn btn-outline-success" title="{% trans 'Create Period' %}">
+                    <i class="fas fa-plus mr-1"></i> {% trans "Create" %}
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    {% if selected_employee_id %}
+    <!-- Scorecard Header Card -->
+    <div class="kpi-scorecard-header d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="m-0 font-weight-bold"><i class="fas fa-user-circle mr-2"></i>{{ header.employee_name|default:"Employee Scorecard" }}</h4>
+            <small class="opacity-75">{% trans "Appraisal Year" %}: <b>{{ year }}</b> {% if company_name %}| {{ company_name }}{% endif %}</small>
+        </div>
+        <div>
+            {% if period_pk %}
+            <span class="badge badge-light px-3 py-2 font-weight-bold text-primary">
+                <i class="fas fa-check-circle text-success mr-1"></i>{% trans "Period Registered" %}
+            </span>
+            {% else %}
+            <span class="badge badge-warning px-3 py-2 font-weight-bold">
+                <i class="fas fa-exclamation-triangle mr-1"></i>{% trans "No Registered Period" %}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Employee Metadata Summary -->
+    <div class="kpi-scorecard-body">
+        <div class="row">
+            <div class="col-md-3 col-6 mb-3">
+                <div class="kpi-info-label">{% trans "Position" %}</div>
+                <div class="kpi-info-value">{{ header.position_name|default:"—" }}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="kpi-info-label">{% trans "Department / Org" %}</div>
+                <div class="kpi-info-value">{{ header.organization_name|default:"—" }}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="kpi-info-label">{% trans "Job Level" %}</div>
+                <div class="kpi-info-value">{{ header.level_name|default:"—" }}</div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="kpi-info-label">{% trans "Work Location" %}</div>
+                <div class="kpi-info-value">{{ header.site_label|default:"—" }}</div>
+            </div>
+        </div>
+
+        <hr class="my-3">
+
+        <!-- KPI Lines Table -->
+        <h5 class="font-weight-bold text-dark mb-3"><i class="fas fa-list-check text-primary mr-2"></i>{% trans "KPI Objectives & Indicators" %}</h5>
+        {% if lines %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover kpi-table">
+                <thead>
+                    <tr>
+                        <th style="width: 45px;" class="text-center">#</th>
+                        <th style="width: 100px;">{% trans "Code" %}</th>
+                        <th>{% trans "Strategic Objective" %}</th>
+                        <th>{% trans "Indicator" %}</th>
+                        <th style="width: 70px;" class="text-center">{% trans "UoM" %}</th>
+                        <th style="width: 80px;" class="text-right">{% trans "Weight" %}</th>
+                        <th style="width: 110px;" class="text-right">{% trans "Target" %}</th>
+                        <th style="width: 110px;" class="text-right">{% trans "Achievement" %}</th>
+                        <th style="width: 90px;" class="text-right">{% trans "Score" %}</th>
+                        <th>{% trans "Notes" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in lines %}
+                    <tr>
+                        <td class="text-center font-weight-bold text-muted">{{ l.line_no }}</td>
+                        <td><span class="badge badge-light border">{{ l.external_code|default:l.code|default:"—" }}</span></td>
+                        <td class="font-weight-bold text-dark">{{ l.performance_objective.name|default:l.strategic_objective|default:"—" }}</td>
+                        <td>{{ l.indicator }}</td>
+                        <td class="text-center">{{ l.uom|default:"%" }}</td>
+                        <td class="text-right font-weight-bold text-primary">{{ l.weight|default:"0" }}%</td>
+                        <td class="text-right">{{ l.target|default:"—" }}</td>
+                        <td class="text-right">{{ l.achievement|default:"—" }}</td>
+                        <td class="text-right font-weight-bold text-success">{{ l.final_score|default:"—" }}</td>
+                        <td class="small text-muted">{{ l.notes|default:"" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-light border text-center py-4 my-2">
+            <i class="fas fa-info-circle fa-2x text-muted mb-2"></i>
+            <p class="mb-0 text-muted">{% trans "No KPI lines recorded for this employee and year." %}</p>
+            {% if can_manual %}
+            <a href="{% url 'performance:period_manual_create' %}?employee={{ selected_employee_id }}&year={{ year }}" class="btn btn-sm btn-primary mt-2">
+                <i class="fas fa-plus mr-1"></i> {% trans "Create KPI Period & Add Lines" %}
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="card card-light shadow-sm">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-user-search fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">{% trans "Please select an employee and year above to view their scorecard." %}</h5>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    $(document).ready(function() {
+        if ($.fn.select2) {
+            $('.select2').select2({
+                theme: 'bootstrap4',
+                placeholder: "{% trans 'Select Employee' %}"
+            });
+        }
+    });
+</script>
+{% endblock %}

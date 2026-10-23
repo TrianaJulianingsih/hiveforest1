@@ -12,6 +12,24 @@ from django_currentuser.middleware import get_current_authenticated_user
 
 logger = logging.getLogger("apps.base.system_log")
 
+MODULE_NAME_MAP = {
+    "supplychain": "Supply Chain",
+    "humancapital": "Human Capital",
+    "performance": "Performance & KPI",
+    "regulatory": "Regulatory Affairs",
+    "sales": "Sales",
+    "crm": "CRM",
+    "bom": "Branch Operations (BOM)",
+    "finance": "Finance",
+    "cms": "Content Management (CMS)",
+    "analytics": "Analytics & Reports",
+    "base": "System Base",
+    "users": "User Management",
+    "user": "User Profile",
+    "admin": "Administration Console",
+    "system": "System",
+}
+
 # Background thread executor for async logging when in atomic block
 _logging_executor = ThreadPoolExecutor(max_workers=2)
 _thread_locals = threading.local()
@@ -82,10 +100,30 @@ def get_changes(old_dict, new_dict):
             }
     return changes
 
+def sanitize_ip_address(ip_val):
+    """Sanitize and validate IP address for PostgreSQL inet format."""
+    if not ip_val:
+        return None
+    raw_ip = str(ip_val).strip()
+    if "," in raw_ip:
+        raw_ip = raw_ip.split(",")[0].strip()
+    if ":" in raw_ip and not raw_ip.count(":") > 1:
+        raw_ip = raw_ip.split(":")[0].strip()
+    import ipaddress
+    try:
+        ipaddress.ip_address(raw_ip)
+        return raw_ip
+    except ValueError:
+        return None
+
 def _save_log_async(log_kwargs):
     """Save the log entry inside a background thread to bypass transaction rollbacks."""
     _thread_locals.is_logging = True
     try:
+        # Convert user instance to user_id for thread-safe cross-connection persistence
+        if "user" in log_kwargs and log_kwargs["user"] is not None:
+            user_obj = log_kwargs.pop("user")
+            log_kwargs["user_id"] = getattr(user_obj, "id", None) or getattr(user_obj, "pk", None)
         SystemLog.objects.create(**log_kwargs)
     except Exception as e:
         logger.exception("Error saving SystemLog asynchronously: %s", e)
@@ -145,12 +183,10 @@ class SystemLogService:
             request_method = None
             request_path = None
             if request:
-                ip_address = get_client_ip(request)
+                ip_address = sanitize_ip_address(get_client_ip(request))
                 user_agent = request.META.get("HTTP_USER_AGENT", "")
                 request_method = request.method
                 request_path = request.path
-                if not log_type and request_path.startswith('/api/'):
-                    log_type = "API"
 
             # 5. Handle model object mapping
             if obj:
@@ -159,16 +195,70 @@ class SystemLogService:
                 if not object_id:
                     object_id = str(obj.pk)
 
+            # Normalize module name to clean capitalized format if registered
+            if module:
+                mod_str = str(module).strip()
+                module = MODULE_NAME_MAP.get(mod_str.lower(), mod_str)
+
             # 6. Sanitize inputs to prevent storing credentials
             sanitized_old = sanitize_payload(old_data)
             sanitized_new = sanitize_payload(new_data)
             sanitized_meta = sanitize_payload(metadata)
             sanitized_resp = sanitize_payload(response_data)
 
+            # 7. Consolidate log_group, log_type, and application metadata (aligned with hiveforest-api)
+            meta_dict = dict(sanitized_meta) if isinstance(sanitized_meta, dict) else {}
+            resolved_action = action or LogAction.SYSTEM
+            log_group = meta_dict.get("log_group")
+
+            if not log_group:
+                if resolved_action in [
+                    LogAction.CREATE,
+                    LogAction.UPDATE,
+                    LogAction.DELETE,
+                    LogAction.BULK_CREATE,
+                    LogAction.BULK_UPDATE,
+                    LogAction.BULK_DELETE,
+                    LogAction.IMPORT,
+                    LogAction.EXPORT,
+                ]:
+                    log_group = "DATA_CHANGE"
+                elif resolved_action in [LogAction.LOGIN, LogAction.LOGOUT] or (log_type and log_type in ["AUTH", "AUTHENTICATION"]):
+                    log_group = "AUTHENTICATION"
+                elif resolved_action == LogAction.CLICK or log_type == "CLICK":
+                    log_group = "CLICK"
+                elif resolved_action == LogAction.ERROR or status == LogStatus.ERROR or log_type in ["SYSTEM_ERROR"]:
+                    log_group = "SYSTEM_ERROR"
+                elif module and str(module).upper() in ["USER", "USERS", "ROLE", "ROLES", "PERMISSION", "PERMISSIONS", "AUTHORIZATION", "ADMIN"]:
+                    log_group = "ADMIN_ACTION"
+                elif log_type:
+                    log_group = log_type
+                elif sanitized_old or sanitized_new or obj:
+                    log_group = "DATA_CHANGE"
+                elif request_path and request_path.startswith('/api/'):
+                    log_group = "API_TRAFFIC"
+                else:
+                    log_group = "SYSTEM"
+
+                meta_dict["log_group"] = log_group
+
+            if not log_type:
+                if log_group == "AUTHENTICATION":
+                    log_type = "AUTH"
+                elif log_group in ["DATA_CHANGE", "ADMIN_ACTION", "CLICK", "SYSTEM_ERROR"]:
+                    log_type = log_group
+                elif request_path and request_path.startswith('/api/'):
+                    log_type = "API"
+                else:
+                    log_type = "SYSTEM"
+
+            if "application_code" not in meta_dict:
+                meta_dict["application_code"] = "MAIN"
+
             # Prepare log fields with clean json types
             log_kwargs = {
                 "user": user,
-                "action": action or LogAction.SYSTEM,
+                "action": resolved_action,
                 "module": module,
                 "feature": feature,
                 "object_type": object_type,
@@ -185,11 +275,11 @@ class SystemLogService:
                 "new_data": clean_for_json(sanitized_new),
                 "error_message": error_message,
                 "stack_trace": stack_trace,
-                "metadata": clean_for_json(sanitized_meta),
-                "log_type": log_type or "SYSTEM",
+                "metadata": clean_for_json(meta_dict),
+                "log_type": log_type,
             }
 
-            # 7. Asynchronous logging execution for transaction rollback safety
+            # 8. Asynchronous logging execution for transaction rollback safety
             is_sync = getattr(settings, 'SYSTEM_LOG_SYNC', False)
             if connection.in_atomic_block and not is_sync:
                 _logging_executor.submit(_save_log_async, log_kwargs)
@@ -202,6 +292,7 @@ class SystemLogService:
             return None
         finally:
             _thread_locals.is_logging = False
+
 
     @staticmethod
     def error(

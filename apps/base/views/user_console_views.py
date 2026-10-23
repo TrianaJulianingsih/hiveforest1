@@ -1,22 +1,22 @@
 import logging
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, IntegerField, Min, OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Concat, Lower, NullIf, Trim
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from apps.base.utils.console_i18n import ct_lazy as _
+from apps.base.utils.console_i18n_utils import ct_lazy as _
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.base.utils.console_nav import safe_next
+from apps.base.utils.console_nav_utils import safe_next
 from apps.base.datatable.views_datatable import AjaxDatatable, ordered_by_column
 from apps.base.forms.user_forms import UserAccessForm, UserAccountForm
-from apps.base.mixins import SystemLogMixin
+from apps.base.mixins import ConsoleStaffRequiredMixin, SystemLogMixin
 from apps.base.models import CMSPermission, Role
 from apps.base.models.system_log_models import LogAction
 from apps.base.services.security_notification_service import send_user_created_notification
@@ -40,7 +40,17 @@ def user_log_data(user):
     }
 
 
-class UserList(LoginRequiredMixin, TemplateView):
+def account_lock_reason(request, target, own_account=True):
+    """Why the signed-in user may not change this account (None if they may): never a superuser account
+    unless they are one, and (own_account) never their own account, so nobody locks themselves out."""
+    if target.is_superuser and not request.user.is_superuser:
+        return _("Only a superuser can change a superuser account.")
+    if own_account and target.pk == request.user.pk:
+        return _("You can't do this to your own account.")
+    return None
+
+
+class UserList(ConsoleStaffRequiredMixin, TemplateView):
     template_name = "base/user/user_list.html"
     login_url = reverse_lazy("login")
 
@@ -59,7 +69,7 @@ class UserList(LoginRequiredMixin, TemplateView):
         return context
 
 
-class UserAjax(LoginRequiredMixin, AjaxDatatable):
+class UserAjax(ConsoleStaffRequiredMixin, AjaxDatatable):
     login_url = reverse_lazy("login")
     model = User
 
@@ -94,7 +104,8 @@ class UserAjax(LoginRequiredMixin, AjaxDatatable):
         return User.objects.annotate(
             # Same text the Name column shows: full name, else username.
             display_name=Lower(Coalesce(NullIf(full_name, Value("")), "username")),
-            first_group=Min("groups__name"),
+            # Sub-query, not Min() over a JOIN: no GROUP BY, so role_count runs for the listed page only.
+            first_group=Subquery(Group.objects.filter(user=OuterRef("pk")).order_by("name").values("name")[:1]),
             role_count=Coalesce(Subquery(effective_roles, output_field=IntegerField()), 0),
         ).prefetch_related(
             Prefetch("groups", queryset=Group.objects.order_by("name").only("pk", "name").prefetch_related(
@@ -197,7 +208,7 @@ def build_group_cards(selected_group_ids=()):
     return cards
 
 
-class UserConsoleFormView(LoginRequiredMixin, SystemLogMixin, View):
+class UserConsoleFormView(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """Single-page Add/Edit User form (Account, Work Groups, Roles) for the
     Console Access UI. Distinct from the account-settings password-change
     views in user_views.py — kept in its own module to avoid clobbering
@@ -211,7 +222,10 @@ class UserConsoleFormView(LoginRequiredMixin, SystemLogMixin, View):
     def _get_user(self, pk):
         if pk is None:
             return None
-        return get_object_or_404(User, pk=pk)
+        user = get_object_or_404(User, pk=pk)
+        if account_lock_reason(self.request, user, own_account=False):
+            raise PermissionDenied
+        return user
 
     def get(self, request, pk=None):
         user = self._get_user(pk)
@@ -232,17 +246,19 @@ class UserConsoleFormView(LoginRequiredMixin, SystemLogMixin, View):
 
     def post(self, request, pk=None):
         user = self._get_user(pk)
+        old_data = user_log_data(user) if user else None  # before validation copies the posted values onto user
         account_form = UserAccountForm(request.POST, instance=user)
         access_form = UserAccessForm(request.POST, user=user)
 
         if account_form.is_valid() and access_form.is_valid():
             is_new = account_form.is_new
-            old_data = None if is_new else user_log_data(user)
             send_email = False
+            # Inactive/deleted roles aren't offered on the form; keep the ones the user already has.
+            kept_roles = list(user.role.exclude(pk__in=access_form.fields["role"].queryset)) if user else []
             with transaction.atomic():
                 user = account_form.save()
                 user.groups.set(access_form.cleaned_data["group"])
-                user.role.set(access_form.cleaned_data["role"])
+                user.role.set(list(access_form.cleaned_data["role"]) + kept_roles)
                 if is_new:
                     # Auto-generated password: make the user pick their own on first login.
                     ForcePasswordStatus.objects.update_or_create(user=user, defaults={"must_change_password": True})
@@ -252,6 +268,8 @@ class UserConsoleFormView(LoginRequiredMixin, SystemLogMixin, View):
                         transaction.on_commit(lambda: _send_credentials_email(request, user, raw_password))
 
             new_data = user_log_data(user)
+            if old_data and old_data["email"] != new_data["email"]:
+                sync_employee_email(user)
             self.log_action(
                 LogAction.CREATE if is_new else LogAction.UPDATE,
                 description=f"{'Created' if is_new else 'Updated'} user '{user.username}'",
@@ -282,7 +300,16 @@ class UserConsoleFormView(LoginRequiredMixin, SystemLogMixin, View):
         })
 
 
-class UserQuickCreate(LoginRequiredMixin, SystemLogMixin, View):
+def sync_employee_email(user):
+    """The linked Human Capital employee keeps the login's email (the reverse of Employee._move_login_email)."""
+    from apps.humancapital.models.employee_models import Employee
+    employee = Employee.objects.filter(user=user, deleted=False).first()
+    if employee and (employee.email or "").lower() != (user.email or "").lower():
+        employee.email = user.email
+        employee._save_fields(["email"])  # logged by the model like any employee edit
+
+
+class UserQuickCreate(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """JSON create used by the "New user" popup on the role form."""
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Users"
@@ -318,7 +345,7 @@ def _send_credentials_email(request, user, raw_password):
         logger.exception("Failed to send account creation email to %s", user.email)
 
 
-class UserDelete(LoginRequiredMixin, SystemLogMixin, View):
+class UserDelete(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """Hard-deletes the Django auth User row. Safe to hard-delete: every
     GenericAbstract audit FK (cby/uby/dby) is on_delete=SET_NULL, so this
     can't cascade-destroy unrelated business records; it only removes the
@@ -328,6 +355,9 @@ class UserDelete(LoginRequiredMixin, SystemLogMixin, View):
 
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
+        if reason := account_lock_reason(request, user):
+            messages.error(request, reason)
+            return redirect(reverse_lazy("user_list"))
         name = user.get_full_name() or user.username
         old_data = user_log_data(user)
         user.delete()
@@ -337,7 +367,7 @@ class UserDelete(LoginRequiredMixin, SystemLogMixin, View):
         return redirect(reverse_lazy("user_list"))
 
 
-class UserToggleActive(LoginRequiredMixin, SystemLogMixin, View):
+class UserToggleActive(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """Deactivate/reactivate a user. Users are never hard-deleted — they're
     referenced everywhere (audit fields, ownership FKs), so real deletion
     would orphan data across the app."""
@@ -346,6 +376,9 @@ class UserToggleActive(LoginRequiredMixin, SystemLogMixin, View):
 
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
+        if reason := account_lock_reason(request, user):
+            messages.error(request, reason)
+            return redirect(reverse_lazy("user_list"))
         user.is_active = not user.is_active
         user.save(update_fields=["is_active"])
         self.log_action(LogAction.UPDATE, description=f"{'Activated' if user.is_active else 'Deactivated'} user '{user.username}'",
@@ -355,7 +388,7 @@ class UserToggleActive(LoginRequiredMixin, SystemLogMixin, View):
         return redirect(reverse_lazy("user_list"))
 
 
-class UserSendCredentials(LoginRequiredMixin, SystemLogMixin, View):
+class UserSendCredentials(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """Re-issue login details: passwords are only stored hashed, so set a fresh generated one,
     force a change at next login, and send the same welcome email as user creation."""
     login_url = reverse_lazy("login")
@@ -363,6 +396,9 @@ class UserSendCredentials(LoginRequiredMixin, SystemLogMixin, View):
 
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
+        if reason := account_lock_reason(request, user, own_account=False):
+            messages.error(request, reason)
+            return redirect(reverse_lazy("user_list"))
         name = user.get_full_name() or user.username
         if not user.email:
             messages.error(request, _("%(name)s has no email address, so login details can't be sent.") % {"name": name})
@@ -387,7 +423,7 @@ class UserSendCredentials(LoginRequiredMixin, SystemLogMixin, View):
         return redirect(reverse_lazy("user_list"))
 
 
-class RoleAccessPreview(LoginRequiredMixin, View):
+class RoleAccessPreview(ConsoleStaffRequiredMixin, View):
     """Aggregates the effective Application/Module/Menu access granted by a
     set of roles (union, matching CMSPermission.has_permission semantics),
     used to power the live "Preview Hak Akses" panel on the Add User wizard.
@@ -435,7 +471,7 @@ def summarize_role_access(roles):
     }
 
 
-class UserDetailView(LoginRequiredMixin, View):
+class UserDetailView(ConsoleStaffRequiredMixin, View):
     template_name = "base/user/user_detail.html"
     login_url = reverse_lazy("login")
 

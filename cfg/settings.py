@@ -61,7 +61,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.cms.apps.CmsConfig",
     "apps.bom",
-    "apps.performance.apps.PerformanceConfig",
+    "apps.regulatory",
 ]
 if find_spec("mozilla_django_oidc") is not None:
     INSTALLED_APPS.append("mozilla_django_oidc")
@@ -383,8 +383,12 @@ if 'test' in sys.argv:
         'cms': None,
         'bom': None,
         'performance': None,
+        'regulatory': None,
     }
 
+# <!-- Akram | Regulatory Affairs - SharePoint Feed -->
+RA_SHAREPOINT_API_KEY = os.environ.get("RA_SHAREPOINT_API_KEY", "")
+# <!-- // Akram | Regulatory Affairs - SharePoint Feed -->
 
 
 

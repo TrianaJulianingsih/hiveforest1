@@ -135,7 +135,7 @@ def iqvia_import_menu(request):
     # A reload means the previous session is over, its staging can go
     purge_stale_staging(user=request.user)
     context = {
-        "title": "IQVIA Import Data",
+        # "title": "IQVIA Import Data",
         "import_groups": get_import_groups(),
         "dimension_status": get_dimension_status_map(),
         "deferred_dimensions": DEFERRED_DIMENSIONS,

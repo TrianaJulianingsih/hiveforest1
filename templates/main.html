@@ -670,6 +670,46 @@
                       </button>
                     </div>
                   {% endfor %}
+
+                  <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                      if (typeof Swal !== 'undefined') {
+                        {% for message in messages %}
+                          {% if 'error' in message.tags or 'danger' in message.tags %}
+                            Swal.fire({
+                              icon: 'error',
+                              title: '{% trans "Error / Gagal" %}',
+                              text: '{{ message|escapejs }}',
+                              confirmButtonColor: '#dc3545'
+                            });
+                          {% elif 'warning' in message.tags %}
+                            Swal.fire({
+                              icon: 'warning',
+                              title: '{% trans "Peringatan" %}',
+                              text: '{{ message|escapejs }}',
+                              confirmButtonColor: '#f59e0b'
+                            });
+                          {% elif 'success' in message.tags %}
+                            Swal.fire({
+                              icon: 'success',
+                              title: '{% trans "Berhasil" %}',
+                              text: '{{ message|escapejs }}',
+                              timer: 2500,
+                              showConfirmButton: false
+                            });
+                          {% else %}
+                            Swal.fire({
+                              icon: 'info',
+                              title: '{% trans "Informasi" %}',
+                              text: '{{ message|escapejs }}',
+                              timer: 2500,
+                              showConfirmButton: false
+                            });
+                          {% endif %}
+                        {% endfor %}
+                      }
+                    });
+                  </script>
                 {% endif %}
               </div>
             </div>              

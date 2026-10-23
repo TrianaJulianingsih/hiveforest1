@@ -15,7 +15,7 @@ from django.views.generic import DetailView
 
 from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.mixins import ModelMetadataMixin
-from apps.base.models.utils import get_nested_attr
+from apps.base.models.utils_models import get_nested_attr
 from apps.base.views.generic_views import GenericListView
 from apps.crm.models.kpdm_models import KPDMAssignment
 

@@ -2,7 +2,16 @@
   <div class="be-page-headline">
     <div>
       <p class="be-company-name" id="be-company-name">{{ header_context.company_name|default:'PT Otsuka Indonesia' }}</p>
-      <h1 class="be-page-title" id="be-page-title">BEST ESTIMATE ({{ header_context.period_label|default:'-' }})</h1>
+      <h3 class="be-page-title" id="be-page-title">BEST ESTIMATE ({{ header_context.period_label|default:'-' }})</h3>
+    </div>
+    <div class="be-status-badge-wrap">
+      <span id="be-status-label" class="badge 
+        {% if header_context and header_context.status == 'review' %}badge-warning
+        {% elif header_context and header_context.status == 'selesai' %}badge-success
+        {% else %}badge-secondary
+        {% endif %} be-status-pill">
+        {{ header_context.status_label|default:'Draft' }}
+      </span>
     </div>
   </div>
   <div class="be-info-grid">
@@ -35,20 +44,13 @@
       <span class="be-info-value" id="be-period-label">{{ header_context.period_label|default:'-' }}</span>
     </div>
     <div class="be-info-item">
-      <span class="be-info-label">Code</span>
-      <span class="be-info-value" id="be-employee-code">{{ header_context.employee_code|default:'-' }}</span>
+      <span class="be-info-label">Employee Code</span>
+      <span class="be-info-value font-mono-numbers" id="be-employee-code">{{ header_context.employee_code|default:'-' }}</span>
     </div>
     <div class="be-info-item">
-      <span class="be-info-label">{{ t.col_status }}</span>
-      <span class="be-info-value">
-        <span id="be-status-label" class="badge 
-          {% if header_context and header_context.status == 'draft' %}badge-secondary
-          {% elif header_context and header_context.status == 'review' %}badge-warning
-          {% elif header_context and header_context.status == 'selesai' %}badge-success
-          {% else %}badge-secondary
-          {% endif %} p-2">
-          {{ header_context.status_label|default:'-' }}
-        </span>
+      <span class="be-info-label">{{ t.col_status|default:'Status' }}</span>
+      <span class="be-info-value text-muted" id="be-status-meta">
+        {{ header_context.status_label|default:'Ready' }}
       </span>
     </div>
   </div>

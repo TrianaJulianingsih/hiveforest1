@@ -116,10 +116,269 @@ class ForcePasswordChangeMiddleware:
 
 import threading
 import json
-from apps.base.services.system_log_service import SystemLogService
+from django.core.cache import cache
+from apps.base.services.system_log_service import SystemLogService, MODULE_NAME_MAP
 from apps.base.models.system_log_models import LogAction, LogStatus
 
 _thread_locals = threading.local()
+
+MENU_REGISTRY_CACHE_KEY = "system_log_menu_registry_cache"
+MENU_REGISTRY_TTL = 300  # 5 minutes
+
+
+def _get_menu_registry():
+    """
+    Returns a cached dictionary mapping normalized URL paths to MenuItem details.
+    Allows O(1) matching of incoming HTTP requests to actual application menus.
+    """
+    cached = cache.get(MENU_REGISTRY_CACHE_KEY)
+    if cached is not None:
+        return cached
+
+    menu_map = {}
+    try:
+        from apps.cms.models.menu_system_models import MenuItem
+        items = (
+            MenuItem.objects.select_related("module", "application")
+            .filter(status=1, deleted=False)
+            .only("name", "shortname", "url", "module__name", "application__name")
+        )
+        for item in items:
+            raw_url = (item.url or "").strip()
+            if not raw_url or raw_url in ("#", ""):
+                continue
+
+            clean_url = raw_url.split("?")[0].strip("/").lower()
+            for lang in ("en/", "id/"):
+                if clean_url.startswith(lang):
+                    clean_url = clean_url[len(lang):].strip("/")
+
+            if not clean_url:
+                continue
+
+            menu_title = (item.shortname or item.name or "").strip()
+            mod_title = (
+                item.module.name
+                if item.module
+                else (item.application.name if item.application else "General")
+            ).strip()
+            if mod_title.lower() in MODULE_NAME_MAP:
+                mod_title = MODULE_NAME_MAP[mod_title.lower()]
+
+            menu_map[clean_url] = {
+                "menu_title": menu_title,
+                "module_title": mod_title,
+                "raw_url": raw_url,
+            }
+
+        cache.set(MENU_REGISTRY_CACHE_KEY, menu_map, MENU_REGISTRY_TTL)
+    except Exception:
+        pass
+
+    return menu_map
+
+
+def resolve_user_activity(request, response, is_api=False):
+    """
+    Resolves accurate, human-readable, user-aligned activity parameters:
+    (action, module_title, feature_title, description, status, error_msg, log_group, log_type)
+    """
+    path = (request.path or "").strip()
+    path_lower = path.lower()
+
+    # 1. Path normalization
+    path_clean = path.split("?")[0].strip("/").lower()
+    for lang in ("en/", "id/"):
+        if path_clean.startswith(lang):
+            path_clean = path_clean[len(lang):].strip("/")
+
+    # 2. Match with active Menu Items
+    menu_registry = _get_menu_registry()
+    matched_menu = menu_registry.get(path_clean)
+    if not matched_menu:
+        best_match = None
+        best_len = 0
+        for url_key, info in menu_registry.items():
+            if path_clean == url_key or path_clean.startswith(url_key + "/"):
+                if len(url_key) > best_len:
+                    best_match = info
+                    best_len = len(url_key)
+        matched_menu = best_match
+
+    # 3. Determine Module and Base Feature
+    if matched_menu:
+        module_title = matched_menu["module_title"]
+        base_feature = matched_menu["menu_title"]
+    else:
+        app_label = None
+        if request.resolver_match and request.resolver_match.app_name:
+            app_label = str(request.resolver_match.app_name).lower()
+        else:
+            for app_key in MODULE_NAME_MAP.keys():
+                if f"/{app_key}/" in path_lower or path_lower.startswith(f"/{app_key}"):
+                    app_label = app_key
+                    break
+
+        if app_label:
+            module_title = MODULE_NAME_MAP.get(app_label, app_label.title())
+        elif path_clean.startswith("admin"):
+            module_title = "Administration Console"
+        else:
+            module_title = "System"
+
+        base_feature = None
+        if request.resolver_match and request.resolver_match.url_name:
+            raw_url_name = str(request.resolver_match.url_name)
+            base_feature = raw_url_name.replace("-", " ").replace("_", " ").title()
+        elif path_clean:
+            segments = [s for s in path_clean.split("/") if s and not s.isdigit() and s not in ("en", "id", "ajax", "api")]
+            if segments:
+                base_feature = segments[-1].replace("-", " ").replace("_", " ").title()
+
+        if not base_feature:
+            base_feature = "Home Dashboard" if not path_clean else "Page View"
+
+    # 4. Check for special Admin paths (/admin/...)
+    is_admin_path = path_clean.startswith("admin")
+    if is_admin_path and not matched_menu:
+        parts = [p for p in path_clean.split("/") if p]
+        if len(parts) >= 3:
+            admin_app = parts[1]
+            admin_model = parts[2].replace("-", " ").replace("_", " ").title()
+            module_title = f"{MODULE_NAME_MAP.get(admin_app, admin_app.title())} (Admin)"
+            base_feature = f"{admin_model} Admin"
+
+    # 5. Classify Action & Compose User-Facing Description
+    is_ajax_table = (
+        is_api
+        or "ajax" in path_clean
+        or "draw" in request.GET
+        or request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or request.GET.get("format") == "json"
+    )
+
+    action = LogAction.READ
+    feature = base_feature
+    description = ""
+    log_group = "WEB_ACTIVITY"
+    log_type = "WEB_ACTIVITY"
+
+    if is_ajax_table:
+        log_type = "API"
+        log_group = "API_TRAFFIC"
+        if "autocomplete" in path_clean or "suggest" in path_clean:
+            action = LogAction.READ
+            feature = f"{base_feature} Autocomplete"
+            q = (request.GET.get("q") or request.GET.get("term") or "").strip()
+            if q:
+                description = f"User queried autocomplete suggestions for '{q}' in {base_feature}."
+            else:
+                description = f"User retrieved suggestions for {base_feature}."
+        else:
+            action = LogAction.READ
+            feature = f"{base_feature} Table"
+            search_val = (request.GET.get("search[value]") or request.GET.get("search") or request.GET.get("q") or "").strip()
+            if search_val:
+                description = f"User searched '{search_val}' in {base_feature} table."
+            else:
+                description = f"User loaded data for {base_feature} table."
+
+    elif any(k in path_clean for k in ("export", "download")) or request.GET.get("export"):
+        action = LogAction.EXPORT
+        log_group = "DATA_CHANGE"
+        log_type = "DATA_CHANGE"
+        feature = f"{base_feature} Export"
+        fmt = "Excel" if ("excel" in path_clean or "xlsx" in path_clean) else "CSV" if "csv" in path_clean else "PDF" if "pdf" in path_clean else "data"
+        description = f"User exported {base_feature} {fmt} report."
+
+    elif any(k in path_clean for k in ("import", "upload")):
+        action = LogAction.IMPORT
+        log_group = "DATA_CHANGE"
+        log_type = "DATA_CHANGE"
+        feature = f"{base_feature} Import"
+        if request.method == "POST":
+            description = f"User uploaded and imported data for {base_feature}."
+        else:
+            description = f"User opened import view for {base_feature}."
+
+    elif any(k in path_clean for k in ("delete", "remove", "destroy")) or request.method == "DELETE":
+        action = LogAction.DELETE
+        log_group = "DATA_CHANGE"
+        log_type = "DATA_CHANGE"
+        feature = f"{base_feature} Delete"
+        description = f"User deleted record in {base_feature}."
+
+    elif any(k in path_clean for k in ("add", "create", "new")):
+        if request.method in ["POST", "PUT"]:
+            action = LogAction.CREATE
+            log_group = "DATA_CHANGE"
+            log_type = "DATA_CHANGE"
+            feature = f"{base_feature} Create"
+            description = f"User submitted form to create new {base_feature}."
+        else:
+            action = LogAction.READ
+            feature = f"{base_feature} Create Form"
+            description = f"User opened form to create new {base_feature}."
+
+    elif any(k in path_clean for k in ("edit", "update", "change", "modify", "toggle")):
+        if request.method in ["POST", "PUT", "PATCH"]:
+            action = LogAction.UPDATE
+            log_group = "DATA_CHANGE"
+            log_type = "DATA_CHANGE"
+            feature = f"{base_feature} Update"
+            description = f"User submitted changes for {base_feature}."
+        else:
+            action = LogAction.READ
+            feature = f"{base_feature} Edit Form"
+            description = f"User opened edit form for {base_feature}."
+
+    elif any(k in path_clean for k in ("detail", "view", "preview")):
+        action = LogAction.READ
+        feature = f"{base_feature} Detail"
+        description = f"User viewed details for {base_feature}."
+
+    elif request.method == "GET":
+        action = LogAction.READ
+        if matched_menu and path_clean == matched_menu["raw_url"].split("?")[0].strip("/").lower():
+            feature = matched_menu["menu_title"]
+            description = f"User accessed menu '{matched_menu['menu_title']}' ({module_title})."
+        elif not path_clean or path_clean == "home":
+            feature = "Home Dashboard"
+            description = "User accessed Application Home Dashboard."
+        else:
+            feature = f"{base_feature} List" if not base_feature.endswith("List") and not base_feature.endswith("View") and not base_feature.endswith("Page") and not base_feature.endswith("Dashboard") else base_feature
+            description = f"User accessed {feature} ({module_title})."
+
+    else:
+        if request.method in ["POST", "PUT", "PATCH"]:
+            action = LogAction.UPDATE
+            log_group = "DATA_CHANGE"
+            log_type = "DATA_CHANGE"
+            description = f"User executed action on {base_feature}."
+        else:
+            action = LogAction.READ
+            description = f"User requested {base_feature}."
+
+    # 6. Status and Error Message Handling
+    status = LogStatus.SUCCESS if response.status_code < 400 else LogStatus.ERROR
+    error_msg = None
+    if status == LogStatus.ERROR:
+        log_group = "SYSTEM_ERROR"
+        if response.status_code == 404:
+            description = f"User attempted to access {base_feature} (Page Not Found - 404)."
+            error_msg = f"HTTP 404 Not Found: {path}"
+        elif response.status_code == 403:
+            description = f"User attempted to access {base_feature} (Access Denied - 403)."
+            error_msg = f"HTTP 403 Forbidden: {path}"
+        elif response.status_code >= 500:
+            description = f"User encountered server error on {base_feature} (HTTP {response.status_code})."
+            error_msg = f"HTTP {response.status_code} Internal Server Error"
+        else:
+            description = f"User request on {base_feature} failed with status {response.status_code}."
+            error_msg = f"HTTP {response.status_code}"
+
+    return action, module_title, feature, description, status, error_msg, log_group, log_type
+
 
 class RequestProviderMiddleware:
     """Stores the active HTTP request object in a thread-local variable."""
@@ -186,51 +445,18 @@ class SystemLogMiddleware:
             return response
 
         try:
-            # Determine Action
-            path_lower = path.lower()
-            if is_api:
-                action = LogAction.API_REQUEST
-            elif "export" in path_lower or "download" in path_lower:
-                action = LogAction.EXPORT
-            elif "import" in path_lower or "upload" in path_lower:
-                action = LogAction.IMPORT
-            elif request.method == "POST":
-                if "delete" in path_lower:
-                    action = LogAction.DELETE
-                elif "add" in path_lower or "create" in path_lower or "new" in path_lower:
-                    action = LogAction.CREATE
-                elif "edit" in path_lower or "update" in path_lower or "toggle" in path_lower:
-                    action = LogAction.UPDATE
-                else:
-                    action = LogAction.UPDATE
-            elif request.method in ["PUT", "PATCH"]:
-                action = LogAction.UPDATE
-            elif request.method == "DELETE":
-                action = LogAction.DELETE
-            else:
-                action = LogAction.READ
+            (
+                action,
+                module,
+                feature,
+                description,
+                status,
+                error_msg,
+                log_group,
+                log_type,
+            ) = resolve_user_activity(request, response, is_api)
 
-            # Determine Module
-            module = "SYSTEM"
-            match_app = getattr(request.resolver_match, 'app_name', None) if request.resolver_match else None
-            if match_app:
-                module = str(match_app).upper()
-            else:
-                for app_name in ["supplychain", "sales", "crm", "bom", "cms", "finance", "humancapital", "performance", "base", "admin", "users"]:
-                    if f"/{app_name}/" in path_lower or path_lower.startswith(f"/{app_name}"):
-                        module = app_name.upper()
-                        break
-
-            # Determine Feature
-            feature = "Page View"
-            if request.resolver_match:
-                feature = getattr(request.resolver_match, 'view_name', None) or getattr(request.resolver_match, 'url_name', None) or feature
-            else:
-                feature = path
-
-            # Status & Error info
-            status = LogStatus.SUCCESS if response.status_code < 400 else LogStatus.ERROR
-            error_msg = None
+            # Response JSON data if applicable
             resp_data = None
             content_type = response.get('Content-Type', '') if hasattr(response, 'get') else ''
             if is_api and content_type.startswith('application/json'):
@@ -239,16 +465,11 @@ class SystemLogMiddleware:
                 except Exception:
                     pass
 
-            if status == LogStatus.ERROR:
-                error_msg = str(resp_data) if resp_data else f"HTTP {response.status_code}"
-
-            user_str = request.user.username if getattr(request, 'user', None) and request.user.is_authenticated else "Anonymous"
-            description = f"{user_str} executed {request.method} on {path} [HTTP {response.status_code}]"
-
-            # Query params metadata
             meta = {}
             if request.GET:
                 meta["query_params"] = dict(request.GET)
+            meta["application_code"] = "MAIN"
+            meta["log_group"] = log_group
 
             SystemLogService.log(
                 request=request,
@@ -261,8 +482,8 @@ class SystemLogMiddleware:
                 response_data=json.dumps(resp_data) if resp_data is not None else None,
                 new_data=payload,
                 error_message=error_msg,
-                metadata=meta if meta else None,
-                log_type="API" if is_api else "WEB_ACTIVITY"
+                metadata=meta,
+                log_type=log_type
             )
         except Exception:
             pass  # Never disrupt request/response flow on logging failure

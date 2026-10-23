@@ -1,0 +1,193 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block title %}{{ page_title }} | HiveForest{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="{% static 'custom/css/console_access.css' %}" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<style>
+  .hf-form-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    padding: 24px 28px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .hf-form-group {
+    margin-bottom: 1.25rem;
+  }
+  .hf-form-group label {
+    font-size: 0.825rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #475569;
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+  .hf-form-group .form-control {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.875rem;
+    color: #1e293b;
+    padding: 0.45rem 0.75rem;
+    transition: all 0.2s ease;
+  }
+  .hf-form-group .form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% get_translations 'branch_stock' as t %}
+
+<div class="hf-page-container">
+  <div class="hf-console" style="padding: 1.5rem 2rem;">
+    
+    <!-- Breadcrumb Navigation -->
+    <nav class="hf-breadcrumb" style="margin-bottom: 1.5rem;">
+      <a href="/bom/" class="hover:underline">{{ t.breadcrumb_bom|default:"Business Operation Management" }}</a>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <span>{{ t.breadcrumb_stock|default:"Stocks" }}</span>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <a href="{% url 'bom:branch_stock:branch_stock_list' %}" class="hover:underline">{{ t.breadcrumb_branch_stock|default:"Branch Stock" }}</a>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <span class="current">{{ page_title }}</span>
+    </nav>
+
+    <!-- Form Card -->
+    <div class="hf-form-card">
+      <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0;">{{ page_title }}</h2>
+          <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">{{ t.form_subtitle|default:"Fill in branch stock details below." }}</p>
+        </div>
+        <a href="{% url 'bom:branch_stock:branch_stock_list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;">
+          <i class="fas fa-arrow-left"></i> {{ t.btn_back|default:"Back to List" }}
+        </a>
+      </div>
+
+      <form method="post" novalidate id="branchStockForm">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" style="border-radius: 8px; font-size: 0.875rem;">
+          {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="row">
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.branch.id_for_label }}">{{ t.field_branch|default:"Branch" }} <span class="text-danger">*</span></label>
+            {{ form.branch }}
+            {% if form.branch.errors %}<small class="text-danger">{{ form.branch.errors }}</small>{% endif %}
+          </div>
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.trx_date.id_for_label }}">{{ t.field_trx_date|default:"Transaction Date" }} <span class="text-danger">*</span></label>
+            {{ form.trx_date }}
+            {% if form.trx_date.errors %}<small class="text-danger">{{ form.trx_date.errors }}</small>{% endif %}
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.product.id_for_label }}">{{ t.field_product|default:"Master Product" }}</label>
+            {{ form.product }}
+            {% if form.product.errors %}<small class="text-danger">{{ form.product.errors }}</small>{% endif %}
+          </div>
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.product_name.id_for_label }}">{{ t.field_product_name|default:"Product Name / Label" }} <span class="text-danger">*</span></label>
+            {{ form.product_name }}
+            {% if form.product_name.errors %}<small class="text-danger">{{ form.product_name.errors }}</small>{% endif %}
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.team.id_for_label }}">{{ t.field_team|default:"Product Subgroup (Team)" }}</label>
+            {{ form.team }}
+            {% if form.team.errors %}<small class="text-danger">{{ form.team.errors }}</small>{% endif %}
+          </div>
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.group.id_for_label }}">{{ t.field_group|default:"Product Group" }}</label>
+            {{ form.group }}
+            {% if form.group.errors %}<small class="text-danger">{{ form.group.errors }}</small>{% endif %}
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.total_reg.id_for_label }}">{{ t.field_total_reg|default:"Total Reg (Stock Qty)" }}</label>
+            {{ form.total_reg }}
+            {% if form.total_reg.errors %}<small class="text-danger">{{ form.total_reg.errors }}</small>{% endif %}
+          </div>
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.status.id_for_label }}">{{ t.field_status|default:"Status" }}</label>
+            {{ form.status }}
+            {% if form.status.errors %}<small class="text-danger">{{ form.status.errors }}</small>{% endif %}
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.remark.id_for_label }}">{{ t.field_remark|default:"Remark" }}</label>
+            {{ form.remark }}
+            {% if form.remark.errors %}<small class="text-danger">{{ form.remark.errors }}</small>{% endif %}
+          </div>
+          <div class="col-md-6 hf-form-group">
+            <label for="{{ form.description.id_for_label }}">{{ t.field_description|default:"Description" }}</label>
+            {{ form.description }}
+            {% if form.description.errors %}<small class="text-danger">{{ form.description.errors }}</small>{% endif %}
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 10px; display: flex; justify-content: flex-end; gap: 10px;">
+          <a href="{% url 'bom:branch_stock:branch_stock_list' %}" class="btn btn-light" style="border-radius: 8px; font-weight: 600; padding: 0.45rem 1.25rem;">
+            {{ t.btn_cancel|default:"Cancel" }}
+          </a>
+          <button type="submit" class="btn btn-primary" style="background: #1b449c; border-color: #1b449c; border-radius: 8px; font-weight: 600; padding: 0.45rem 1.5rem;">
+            <i class="fas fa-save mr-1"></i> {{ t.btn_save|default:"Save Record" }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  $(document).ready(function() {
+    // Auto-populate product_name when product is selected
+    $('#id_product').on('change', function() {
+      var selectedText = $(this).find('option:selected').text();
+      var currentName = $('#id_product_name').val();
+      if (!currentName && selectedText && selectedText !== '---------') {
+        $('#id_product_name').val(selectedText);
+      }
+    });
+
+    {% if messages %}
+      {% for message in messages %}
+        Swal.fire({
+          icon: '{% if message.tags == "error" %}error{% elif message.tags == "warning" %}warning{% else %}success{% endif %}',
+          title: '{% if message.tags == "error" %}Error{% elif message.tags == "warning" %}Warning{% else %}Success{% endif %}',
+          text: '{{ message|escapejs }}',
+          timer: 2500,
+          showConfirmButton: false
+        });
+      {% endfor %}
+    {% endif %}
+  });
+</script>
+{% endblock %}

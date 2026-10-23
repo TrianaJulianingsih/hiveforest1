@@ -1,208 +1,749 @@
 {% extends "main.html" %}
 {% load i18n static translation_tags %}
 
+{% block title %}{{ page_title|default:"Warehouse Palettes" }} | HiveForest{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link href="{% static 'custom/css/console_tailwind.css' %}" rel="stylesheet">
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="{% static 'custom/css/console_access.css' %}" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<style>
+  .warehouse-palette-page {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1e293b;
+    padding: 1.25rem 1.5rem !important;
+  }
+  .warehouse-palette-page .hf-breadcrumb {
+    font-size: 0.82rem;
+    color: #64748b;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .warehouse-palette-page .hf-breadcrumb a {
+    color: #64748b;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .warehouse-palette-page .hf-breadcrumb a:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+  .warehouse-palette-page .hf-breadcrumb i {
+    font-size: 0.6rem;
+    color: #94a3b8;
+  }
+  .warehouse-palette-page .hf-breadcrumb .current {
+    color: #0f172a;
+    font-weight: 600;
+  }
+  .warehouse-palette-page .hf-page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .warehouse-palette-page .hf-page-head h2 {
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 0.25rem 0;
+    letter-spacing: -0.01em;
+  }
+  .warehouse-palette-page .hf-page-head p {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin: 0;
+  }
+  .warehouse-palette-page .hf-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 1px 3px rgba(37,99,235,0.2);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .warehouse-palette-page .hf-btn-primary:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgba(37,99,235,0.3);
+    transform: translateY(-1px);
+  }
+  .warehouse-palette-page .hf-list-panel {
+    background: #ffffff;
+    border: 1px solid #dfe1e4;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(29,31,35,0.04);
+    padding: 1.25rem;
+    margin-bottom: 0;
+  }
+  .warehouse-palette-page .hf-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .warehouse-palette-page .hf-search-input {
+    flex: 1;
+    min-width: 240px;
+    position: relative;
+  }
+  .warehouse-palette-page .hf-search-input input {
+    width: 100%;
+    height: 38px;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.85rem 0.45rem 2.25rem;
+    font-size: 0.85rem;
+    background: #ffffff;
+    color: #1e293b;
+    transition: all 0.2s ease;
+  }
+  .warehouse-palette-page .hf-search-input input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  }
+  .warehouse-palette-page .hf-search-input i {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.85rem;
+  }
+  .warehouse-palette-page .hf-status-toggle {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+  }
+  .warehouse-palette-page .hf-status-toggle button {
+    border: none;
+    background: transparent;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.35rem 0.85rem;
+    border-radius: 0.375rem;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .warehouse-palette-page .hf-status-toggle button.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .warehouse-palette-page .hf-btn-icon {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .warehouse-palette-page .hf-btn-icon:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+
+  /* ── Searchable Select2 Styling ───────────────────────────── */
+  .select2-container--bootstrap4 .select2-selection--single {
+    height: 38px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.5rem !important;
+    padding: 0.35rem 0.85rem !important;
+    font-size: 0.85rem !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    transition: all 0.2s ease !important;
+  }
+  .select2-container--bootstrap4.select2-container--focus .select2-selection--single,
+  .select2-container--bootstrap4.select2-container--open .select2-selection--single {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.12) !important;
+    outline: none !important;
+  }
+  .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    padding-left: 0 !important;
+    padding-right: 1.5rem !important;
+    line-height: normal !important;
+    font-weight: 500;
+  }
+  .select2-container--bootstrap4 .select2-selection--single .select2-selection__placeholder {
+    color: #64748b !important;
+  }
+  .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    right: 10px !important;
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .select2-container--bootstrap4 .select2-dropdown {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.5rem !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+    overflow: hidden !important;
+    font-size: 0.85rem !important;
+    z-index: 1055 !important;
+  }
+  .select2-container--bootstrap4 .select2-search--dropdown {
+    padding: 8px !important;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .select2-container--bootstrap4 .select2-search--dropdown .select2-search__field {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 6px 10px 6px 30px !important;
+    font-size: 0.85rem !important;
+    outline: none !important;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E") no-repeat 8px center !important;
+    background-size: 16px 16px !important;
+  }
+  .select2-container--bootstrap4 .select2-search--dropdown .select2-search__field:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15) !important;
+  }
+  .select2-container--bootstrap4 .select2-results__option {
+    padding: 8px 12px !important;
+    font-size: 0.85rem !important;
+    color: #334155;
+  }
+  .select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected] {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .select2-container--bootstrap4 .select2-results__option[aria-selected="true"] {
+    background-color: #eff6ff !important;
+    color: #1d4ed8 !important;
+    font-weight: 600;
+  }
+
+  /* ── Table Wrap & Top Bar (Show entries) Spacing ───────────── */
+  .warehouse-palette-page .hf-table-wrap {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.65rem;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+  .warehouse-palette-page .hf-table-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.65rem 1rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    margin: 0;
+  }
+  .warehouse-palette-page .dataTables_length {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .warehouse-palette-page .dataTables_length label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    color: #475569 !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+  }
+  .warehouse-palette-page .dataTables_length select {
+    height: 32px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 2px 24px 2px 10px !important;
+    font-size: 0.82rem !important;
+    color: #1e293b !important;
+    background: #ffffff !important;
+    outline: none !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+    margin: 0 4px !important;
+    transition: all 0.2s ease !important;
+  }
+  .warehouse-palette-page .dataTables_length select:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15) !important;
+  }
+
+  /* ── DataTables Table Styling ─────────────────────────────── */
+  .warehouse-palette-page .hf-table-wrap table {
+    width: 100% !important;
+    border-collapse: collapse;
+    margin: 0 !important;
+  }
+  .warehouse-palette-page .hf-table-wrap table thead th {
+    background: linear-gradient(180deg, rgba(37,99,235,0.08) 0%, rgba(37,99,235,0.03) 100%);
+    color: #1d4ed8;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid #bfdbfe;
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+  .warehouse-palette-page .hf-table-wrap table thead th.text-right {
+    text-align: right !important;
+  }
+  .warehouse-palette-page .hf-table-wrap table thead th.text-center {
+    text-align: center !important;
+  }
+  .warehouse-palette-page .hf-table-wrap table tbody td {
+    padding: 0.8rem 1rem;
+    font-size: 0.875rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .warehouse-palette-page .hf-table-wrap table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .warehouse-palette-page .hf-table-wrap table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  /* ── Table Footer (Info & Pagination) Spacing ─────────────── */
+  .warehouse-palette-page .hf-table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    margin: 0;
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+  .warehouse-palette-page .dataTables_info {
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 0.82rem !important;
+    color: #64748b !important;
+    font-weight: 500 !important;
+  }
+  .warehouse-palette-page .dataTables_paginate {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* ── Status Pill & Action Buttons ─────────────────────────── */
+  .warehouse-palette-page .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .warehouse-palette-page .status-pill.active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .warehouse-palette-page .status-pill.inactive {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+  .warehouse-palette-page .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .warehouse-palette-page .status-dot.active { background: #16a34a; }
+  .warehouse-palette-page .status-dot.inactive { background: #94a3b8; }
+  .warehouse-palette-page .hf-action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+  .warehouse-palette-page .hf-action-btn.edit {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+  }
+  .warehouse-palette-page .hf-action-btn.edit:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+  }
+  .warehouse-palette-page .hf-action-btn.delete {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+  }
+  .warehouse-palette-page .hf-action-btn.delete:hover {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+  }
+
+  /* ── Boxed Pagination (Kotak Rapi Dinamis) ───────────────── */
+  .warehouse-palette-page .dataTables_paginate,
+  .warehouse-palette-page .pagination {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  .warehouse-palette-page .pagination li,
+  .warehouse-palette-page .pagination .page-item,
+  .warehouse-palette-page .dataTables_paginate li.paginate_button {
+    display: inline-flex !important;
+    align-items: center !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+  }
+  .warehouse-palette-page .pagination .page-link,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 34px !important;
+    width: auto !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    color: #334155 !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+  }
+  .warehouse-palette-page .pagination .page-item:not(.active):not(.disabled) .page-link:hover,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button:hover:not(.current):not(.disabled) {
+    background: #f1f5f9 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+  }
+  .warehouse-palette-page .pagination .page-item.active .page-link,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button.current,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button.current:hover {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3) !important;
+  }
+  .warehouse-palette-page .pagination .page-item.disabled .page-link,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button.disabled,
+  .warehouse-palette-page .dataTables_paginate a.paginate_button.disabled:hover {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+    opacity: 0.7 !important;
+  }
+  .warehouse-palette-page .pagination .page-item.disabled .page-link:has(span),
+  .warehouse-palette-page .pagination .page-item.disabled a.page-link[aria-disabled="true"],
+  .warehouse-palette-page .dataTables_paginate .paginate_button.ellipsis,
+  .warehouse-palette-page .dataTables_paginate span.ellipsis {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #64748b !important;
+    min-width: 24px !important;
+    width: auto !important;
+    padding: 0 4px !important;
+    cursor: default !important;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-{{  block.super  }}
 {% get_translations 'warehouse_palettes' as t %}
 
-{% comment %} {% if messages %}
-<script>
-    {% for message in messages %}
-        Swal.fire({
-        icon: '{{  message.tags  }}',
-        title: '{{  message  }}',
-        timer: 2000,
-        showConfirmButton: false
-        });
-    {% endfor %}
-</script>
-{% endif %} {% endcomment %}
+<div class="hf-page-container">
+  <div class="hf-console warehouse-palette-page">
+    
+    <!-- Breadcrumb Navigation -->
+    <nav class="hf-breadcrumb">
+      <a href="/bom/">{{ t.breadcrumb_bom|default:"Business Operation" }}</a>
+      <i class="fas fa-chevron-right"></i>
+      <span>{{ t.breadcrumb_warehouse|default:"Warehouse Palettes" }}</span>
+      <i class="fas fa-chevron-right"></i>
+      <span class="current">{{ t.page_title|default:"Warehouse Palettes" }}</span>
+    </nav>
 
-<div class="card card-primary card-outline hiveforest pb-2">
-  <div class="card-header ui-sortable-handle">
-    <h1 class="card-title"><b>{{  t.page_title|default:'Warehouse Palettes'  }}</b></h1>
-    <div class="card-tools">
-      <ul class="nav nav-pills ml-auto">
-        <li class="nav-item">
-          {% if perms.base.add_warehousepalette %}
-          <a href="{% url 'bom:warehouse_palettes:warehouse_palette_add' %}" class="btn btn-sm btn-success">
-            <i class="fas fa-plus"></i> {{  t.btn_add|default:'Add'  }}
-          </a>
-          {% endif %}
-        </li>
-      </ul>
+    <!-- Page Head -->
+    <div class="hf-page-head">
+      <div>
+        <h2>{{ t.page_title|default:"Warehouse Palettes" }}</h2>
+        <p>{{ t.page_subtitle|default:"Manage warehouse pallet capacities, ambient & AC room allocations, and branch assignments." }}</p>
+      </div>
+      <div class="hf-page-actions">
+        {% if perms.base.add_warehousepalette or request.user.is_superuser %}
+        <a href="{% url 'bom:warehouse_palettes:warehouse_palette_add' %}" class="hf-btn-primary">
+          <i class="fas fa-plus"></i> {{ t.btn_add|default:"Add Warehouse Palette" }}
+        </a>
+        {% endif %}
+      </div>
     </div>
-  </div>
-  <div class="card-body">
-      <table id="warehouse_palette_table" class="table table-striped table-bordered">
-        <thead>
-          <tr>
-            <th>{{  t.col_code|default:'Kode'  }}</th>
-            <th>{{  t.col_name|default:'Name'  }}</th>
-            <th>{{  t.col_initial|default:'Initial'  }}</th>
-            <th>{{  t.col_shortname|default:'Shortname'  }}</th>
-            <th>{{  t.col_company|default:'Company'  }}</th>
-            <th>{{  t.col_ambient|default:'Ambient'  }}</th>
-            <th>{{  t.col_acroom|default:'AC Room'  }}</th>
-            <th>{{  t.col_capacity|default:'Capacity'  }}</th>
-            {% comment %} <th>{{  t.col_used|default:'Used'  }}</th> {% endcomment %}
-            <th>{{  t.col_branch|default:'Branch'  }}</th>
-            {% comment %} <th>{{  t.col_remaining|default:'Remaining'  }}</th> {% endcomment %}
-            {% comment %} <th>{{  t.col_warehouse_code|default:'Warehouse Code'  }}</th> {% endcomment %}
-            <th>{{  t.col_action|default:'Aksi'  }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for p in palettes %}
-          <tr>
-            <td>{{  p.code  }}</td>
-            <td>{{  p.name  }}</td>
-            <td>{{  p.initial  }}</td>
-            <td>{{  p.shortname  }}</td>
-            <td>{{  p.company  }}</td>
-            <td>{{  p.ambient_capacity  }}</td>
-            <td>{{  p.ac_room_capacity  }}</td>
-            <td>{{  p.capacity  }}</td>
-            {% comment %} <td>{{  p.utilized  }}</td> {% endcomment %}
-            <td>{{  p.branch  }}</td>
-            {% comment %} <td>{{  p.remaining  }}</td> {% endcomment %}
-            {% comment %} <td>{{  p.warehouse_code  }}</td> {% endcomment %}
-            <td>
-              {% if perms.base.change_warehousepalette %}
-              <a href="{% url 'bom:warehouse_palettes:warehouse_palette_edit' p.pk %}" class="btn btn-sm btn-warning text-dark"><i class="fa fa-edit"></i> {{  t.btn_edit|default:'Edit'  }}</a>
-              {% endif %}
-              {% if perms.base.delete_warehousepalette %}
-                {% if not p.deleted %}
-                  <form method="post" action="{% url 'bom:warehouse_palettes:warehouse_palette_delete' p.pk %}" style="display:inline;" class="delete-form">
-                    {% csrf_token %}
-                    <button type="button" class="btn btn-sm btn-danger btn-delete" data-name="{{  p  }}"><i class="fa fa-trash"></i> {{  t.btn_delete|default:'Delete'  }}</button>
-                  </form>
-                {% else %}
-                  {% if can_hard_delete %}
-                    <form method="post" action="{% url 'bom:warehouse_palettes:warehouse_palette_delete' p.pk %}" style="display:inline;" class="delete-form">
-                      {% csrf_token %}
-                      <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{  t.btn_deleted|default:'Hard Delete'  }}</button>
-                    </form>
-                  {% else %}
-                    <span class="badge badge-secondary"><i class="fa fa-trash"></i> {{  t.btn_delete|default:'Deleted'  }}</span>
-                  {% endif %}
-                {% endif %}
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="12">{{  t.no_data|default:'No data available.'  }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <!-- Unified List Panel -->
+    <div class="hf-list-panel">
+      <!-- Filter Bar -->
+      <div class="hf-filter-bar">
+        <!-- Text Search -->
+        <div class="hf-search-input">
+          <i class="fas fa-search"></i>
+          <input type="text" id="custom-search" placeholder="{{ t.search_placeholder|default:'Search code, name, branch, company...' }}">
+        </div>
+
+        <!-- Segmented Status Toggle -->
+        <div class="hf-status-toggle" id="status-toggle">
+          <button type="button" class="active" data-value="">{{ t.status_all|default:"All Status" }}</button>
+          <button type="button" data-value="Active">{{ t.status_active|default:"Active" }}</button>
+          <button type="button" data-value="Inactive">{{ t.status_inactive|default:"Inactive" }}</button>
+        </div>
+
+        <!-- Branch Select Filter (Searchable Select2) -->
+        <div class="hf-branch-select-wrap" style="min-width: 230px; flex: 0 1 260px;">
+          <select id="filter-branch" class="form-control select2" style="width: 100%;">
+            <option value="">{{ t.filter_all_branches|default:"All Branches" }}</option>
+            {% for b in branches %}
+            <option value="{{ b.id }}">{{ b.code }} - {{ b.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Reset Button -->
+        <button type="button" id="btnResetFilters" class="hf-btn-icon" title="{{ t.btn_reset|default:'Reset Filters' }}">
+          <i class="fas fa-undo"></i>
+        </button>
+      </div>
+
+      <!-- Table Wrap -->
+      <div class="hf-table-wrap">
+        <table id="warehouse_palette_table" class="display" style="width:100%">
+          <thead>
+            <tr>
+              <th>{{ t.col_code|default:"Code" }}</th>
+              <th>{{ t.col_name|default:"Name" }}</th>
+              <th>{{ t.col_branch|default:"Branch" }}</th>
+              <th>{{ t.col_company|default:"Company" }}</th>
+              <th class="text-right">{{ t.col_ambient|default:"Ambient" }}</th>
+              <th class="text-right">{{ t.col_acroom|default:"AC Room" }}</th>
+              <th class="text-right">{{ t.col_capacity|default:"Capacity" }}</th>
+              <th class="text-center">{{ t.col_status|default:"Status" }}</th>
+              <th class="text-center" style="width: 90px;">{{ t.col_action|default:"Action" }}</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 </div>
 {% endblock %}
 
 {% block datatable_js %}
-{{  block.super  }}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+{{ block.super }}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-$(document).ready(function() {
-  let table = $('#warehouse_palette_table').DataTable({
-    "paging": true,
-    "searching": true,
-    "info": true,
-    "ordering": true,
-    "responsive": true,
-    "fixedHeader": true,
-    "autoWidth": false,
-    "pageLength": 25,
-    "order": [[0, "asc"]],
-    "lengthMenu": [[10, 25, 50, 100, 250, 500], [10, 25, 50, 100, 250, 500]],
-    "columnDefs": [
-      { "orderable": false, "targets": [6, 7] },
-      { "className": "hv-centered", "targets": [6, 7] }
-    ],
-    "buttons": [
-      { extend: 'csv', className: 'btn btn-sm btn-success', exportOptions: { columns: ':visible' } },
-      { extend: 'spacer', className: 'btn btn-sm btn-primary' },
-      { extend: 'excel', className: 'btn btn-sm btn-success', exportOptions: { columns: ':visible' } },
-      { extend: 'spacer', className: 'btn btn-sm btn-primary' },
-      { extend: 'colvis', className: 'btn btn-sm btn-primary', text: 'Columns' }
-    ],
-    "language": {
-      "paginate": {
-        "first": "First",
-        "last": "Last",
-        "previous": "Previous",
-        "next": "Next"
-      },
-      "buttons": {
-        "colvis": 'Columns'
-      },
-      "lengthMenu": "Show _MENU_ entries",
-      "emptyTable": "{{  t.no_data  }}",
-      "zeroRecords": "{{  t.no_data  }}"
-    },
-    "layout": {
-      "topStart": ['pageLength'],
-      "topEnd": ['buttons', 'search'],
-      "bottomStart": ['info'],
-      "bottomEnd": ['paging']
-    },
-    "initComplete": function (settings, json) {
-      $('#product_table thead tr:eq(1) th')
-        .removeClass('dt-orderable dt-ordering-asc dt-ordering-desc')
-        .removeAttr('aria-sort')
-        .find('.dt-column-order').remove();
-      $('#product_table thead tr:eq(1) th .dt-column-title').each(function () {
-        $(this).contents().unwrap();
-      });
-    }
-  });
+  $(document).ready(function() {
+    var csrfToken = '{{ csrf_token }}';
 
-  $('.column-filter').on('keyup change', function () {
-    const columnIndex = $(this).data('column');
-    const searchValue = $(this).val();
-    table.column(columnIndex).search(searchValue).draw();
-  });
-  
-  $('#reset-filters').on('click', function () {
-    $('.column-filter').val('');
-    table.columns().every(function () {
-      this.search('');
+    // Initialize Searchable Select2 on Branch Filter
+    $('#filter-branch').select2({
+      theme: 'bootstrap4',
+      width: '100%',
+      placeholder: "{{ t.filter_all_branches|default:'All Branches' }}",
+      allowClear: true,
+      minimumResultsForSearch: 0
     });
-    table.draw();
-  });
-  
-  $('table.dataTable thead').on('click', 'input, select', function (e) {
-    e.stopPropagation();
-  });
-});
-</script>
-{% endblock %}
 
-{% block extra_js %}
-<script>
-$(document).on('click', '.btn-delete', function(e) {
-  e.preventDefault();
+    // Auto-focus search field when Select2 opens
+    $(document).on('select2:open', () => {
+      let searchField = document.querySelector('.select2-container--open .select2-search__field');
+      if (searchField) {
+        searchField.focus();
+      }
+    });
 
-  const form = $(this).closest('form');
-  const name = $(this).data('name');
+    // Initialize Server-Side DataTable
+    var table = $('#warehouse_palette_table').DataTable({
+      processing: true,
+      serverSide: true,
+      pageLength: 25,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      order: [[0, 'asc']],
+      ajax: {
+        url: "{% url 'bom:warehouse_palettes:warehouse_palette_data' %}",
+        type: 'GET',
+        data: function(d) {
+          d.custom_status = $('#status-toggle button.active').data('value') || '';
+          d.branch_id = $('#filter-branch').val() || '';
+          d['search[value]'] = $('#custom-search').val() || '';
+        }
+      },
+      columns: [
+        { data: 'code', name: 'code' },
+        { data: 'name', name: 'name' },
+        { data: 'branch', name: 'branch__name' },
+        { data: 'company', name: 'company__name' },
+        { data: 'ambient_capacity', name: 'ambient_capacity', className: 'text-right' },
+        { data: 'ac_room_capacity', name: 'ac_room_capacity', className: 'text-right' },
+        { data: 'capacity', name: 'capacity', className: 'text-right' },
+        { data: 'status', name: 'status', className: 'text-center' },
+        { data: 'actions', orderable: false, searchable: false, className: 'text-center' }
+      ],
+      dom: '<"hf-table-top-bar"l>rt<"hf-table-footer"ip>',
+      language: {
+        processing: '<div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>',
+        emptyTable: "{{ t.no_data|default:'No warehouse palettes found' }}",
+        info: "{{ t.showing_info|default:'Showing _START_ to _END_ of _TOTAL_ entries' }}",
+        infoEmpty: "{{ t.showing_empty|default:'Showing 0 to 0 of 0 entries' }}",
+        lengthMenu: "{{ t.show_entries|default:'Show _MENU_ entries' }}",
+        paginate: {
+          previous: "<i class='fas fa-chevron-left'></i>",
+          next: "<i class='fas fa-chevron-right'></i>"
+        }
+      }
+    });
 
-  Swal.fire({
-    title: '{{  t.confirm_title|default:"Confirmation"  }}',
-    text: '{{  t.confirm_delete|default:"Are you sure you want to delete"  }} ' + name + '?',
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#6c757d',
-    confirmButtonText: '{{  t.confirm_btn_delete|default:"Yes, Delete"  }}',
-    cancelButtonText: '{{  t.btn_cancel|default:"Cancel"  }}',
-    reverseButtons: true
-  }).then((result) => {
-    if (result.isConfirmed) {
-      form.submit();
-    }
+    // Custom Live Search with Debounce
+    var searchTimer = null;
+    $('#custom-search').on('keyup', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() {
+        table.ajax.reload();
+      }, 300);
+    });
+
+    // Segmented Status Toggle Handlers
+    $('#status-toggle button').on('click', function() {
+      $('#status-toggle button').removeClass('active');
+      $(this).addClass('active');
+      table.ajax.reload();
+    });
+
+    // Searchable Branch Filter Handler
+    $('#filter-branch').on('change', function() {
+      table.ajax.reload();
+    });
+
+    // Reset Filters Handler
+    $('#btnResetFilters').on('click', function() {
+      $('#custom-search').val('');
+      $('#status-toggle button').removeClass('active');
+      $('#status-toggle button[data-value=""]').addClass('active');
+      $('#filter-branch').val('').trigger('change');
+    });
+
+    // Soft Delete Confirmation Modal (SweetAlert2)
+    $(document).on('click', '.btn-delete-palette', function() {
+      var url = $(this).data('url');
+      var name = $(this).data('name') || 'palette';
+
+      Swal.fire({
+        title: '{{ t.confirm_delete_title|default:"Are you sure?" }}',
+        text: '{{ t.confirm_delete_text|default:"Record will be moved to trash (Soft Delete):" }} ' + name,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: '{{ t.btn_confirm_delete|default:"Yes, delete it!" }}',
+        cancelButtonText: '{{ t.btn_cancel|default:"Cancel" }}'
+      }).then(function(result) {
+        if (result.isConfirmed) {
+          $.ajax({
+            url: url,
+            type: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            success: function(response) {
+              Swal.fire({
+                icon: 'success',
+                title: '{{ t.deleted_title|default:"Deleted!" }}',
+                text: response.message || '{{ t.deleted_success|default:"Warehouse Palette successfully deleted." }}',
+                timer: 1800,
+                showConfirmButton: false
+              });
+              table.ajax.reload(null, false);
+            },
+            error: function(xhr) {
+              var errorMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : '{{ t.error_occurred|default:"An error occurred while deleting." }}';
+              Swal.fire({
+                icon: 'error',
+                title: '{{ t.error_title|default:"Failed!" }}',
+                text: errorMsg,
+                confirmButtonColor: '#dc2626'
+              });
+            }
+          });
+        }
+      });
+    });
+
+    // Django Flash Messages with SweetAlert2
+    {% if messages %}
+      {% for message in messages %}
+        Swal.fire({
+          icon: '{% if message.tags == "error" %}error{% elif message.tags == "warning" %}warning{% else %}success{% endif %}',
+          title: '{% if message.tags == "error" %}Error{% elif message.tags == "warning" %}Warning{% else %}Success{% endif %}',
+          text: '{{ message|escapejs }}',
+          timer: 2500,
+          showConfirmButton: false
+        });
+      {% endfor %}
+    {% endif %}
   });
-});
 </script>
 {% endblock %}

@@ -19,16 +19,16 @@ class OrderForm(forms.ModelForm):
         model = OrderHeader
         fields = ['orderno', 'orderdate', 'orderdue', 'distributor', 'branch', 'ordertype', 'status', 'description', 'remark', 'progress']
         widgets = {
-            'distributor': forms.Select(attrs={'id': 'distributorDropdown', 'class': 'form-control', 'style': 'width: 300px;'}),
-            'branch': forms.Select(attrs={'id': 'branchDropdown', 'class': 'form-control', 'style': 'width: 200px;'}),
-            'ordertype': forms.Select(attrs={'id': 'ordertypeDropdown', 'class': 'form-control', 'style': 'width: 150px;'}),
+            'distributor': forms.Select(attrs={'id': 'distributorDropdown', 'class': 'form-control select2-searchable'}),
+            'branch': forms.Select(attrs={'id': 'branchDropdown', 'class': 'form-control select2-searchable'}),
+            'ordertype': forms.Select(attrs={'id': 'ordertypeDropdown', 'class': 'form-control select2-searchable'}),
             'orderno': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '20'}),
-            'orderdate': forms.DateInput(attrs={'type': 'date', 'class': 'form-control', 'style': 'width: 150px;'}),
-            'orderdue': forms.DateInput(attrs={'type': 'date', 'class': 'form-control', 'style': 'width: 150px;'}),
+            'orderdate': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'orderdue': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'description': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '100'}),
             'remark': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '100'}),
-            'progress': forms.Select(attrs={'id': 'progressDropdown', 'class': 'form-control', 'style': 'width: 150px;'}),
-            'status': forms.Select(attrs={'class': 'form-control', 'style': 'width: 125px;'}),
+            'progress': forms.Select(attrs={'id': 'progressDropdown', 'class': 'form-control'}),
+            'status': forms.Select(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -106,12 +106,12 @@ class OrderDetailForm(forms.ModelForm):
         fields = ['id', 'orderline', 'itemgroup', 'item', 'qty', 'uom', 'price', 'amount', 'progress', 'status']
         widgets = {
             'orderline': forms.TextInput(attrs={'class': 'form-control', 'maxlength': '3'}),
-            'itemgroup': forms.Select(attrs={'class': 'form-control'}),
-            'item': forms.Select(attrs={'class': 'form-control select2'}),
-            'qty': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'placeholder': 'Enter quantity'}),
+            'itemgroup': forms.Select(attrs={'class': 'form-control select2-searchable'}),
+            'item': forms.Select(attrs={'class': 'form-control select2 select2-searchable'}),
+            'qty': forms.NumberInput(attrs={'class': 'form-control detail-qty text-right font-weight-bold', 'min': '1', 'placeholder': 'Qty'}),
             'uom': forms.Select(attrs={'class': 'form-control'}),
-            'price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Enter price'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly'}),
+            'price': forms.NumberInput(attrs={'class': 'form-control detail-price text-right', 'step': '0.01', 'placeholder': 'Price'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control detail-amount text-right font-weight-bold text-success', 'readonly': 'readonly'}),
             'progress': forms.Select(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
         }

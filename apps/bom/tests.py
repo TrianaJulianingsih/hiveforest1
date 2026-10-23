@@ -18,6 +18,7 @@ from apps.bom.views.cycle_targets_views import CycleTargetImportView, CycleTarge
 from apps.cms.models.menu_system_models import MenuItem
 from apps.humancapital.models import Position
 from apps.sales.models import CycleTarget, Product, ProductGroup, ProductSubgroup
+from apps.supplychain.models.distributions_models import BranchStock, Branch
 
 User = get_user_model()
 
@@ -442,4 +443,225 @@ class BOMViewTests(TestCase):
         self.assertIsNotNone(module)
         key = TranslationKey.objects.filter(module=module, key="dashboard_title").first()
         self.assertIsNotNone(key)
+
+
+@override_settings(SYSTEM_LOG_SYNC=True)
+class BranchStockFeatureTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        from apps.supplychain.models.distributions_models import BranchStock, Branch
+        self.BranchStock = BranchStock
+        self.Branch = Branch
+
+        self.superuser = User.objects.create_superuser(
+            username="stockadmin",
+            email="stockadmin@hiveforest.com",
+            password="adminpassword",
+        )
+        status = ForcePasswordStatus.objects.filter(user=self.superuser).first()
+        if status:
+            status.must_change_password = False
+            status.save()
+
+        self.branch = Branch.objects.create(
+            name="Bandung Central Hub",
+            code="BR-BDG-01",
+            status=1,
+            deleted=False,
+        )
+
+        self.stock = BranchStock.objects.create(
+            branch=self.branch,
+            product_name="Product Alpha Test",
+            trx_date=timezone.now().date(),
+            total_reg=500,
+            status=1,
+            deleted=False,
+        )
+
+    def test_branch_stock_urls_resolve(self):
+        self.assertTrue(reverse("bom:branch_stock:branch_stock_list").endswith("/bom/stock/branch-stock/"))
+        self.assertTrue(reverse("bom:branch_stock:branch_stock_data").endswith("/bom/stock/branch-stock/data/"))
+        self.assertTrue(reverse("bom:branch_stock:branch_stock_add").endswith("/bom/stock/branch-stock/add/"))
+        self.assertTrue(reverse("bom:branch_stock:branch_stock_export").endswith("/bom/stock/branch-stock/export/"))
+
+    def test_branch_stock_list_unauthenticated_redirect(self):
+        response = self.client.get(reverse("bom:branch_stock:branch_stock_list"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_branch_stock_list_superuser_access(self):
+        self.client.force_login(self.superuser)
+        response = self.client.get(reverse("bom:branch_stock:branch_stock_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "bom/branch_stock/list.html")
+
+    def test_branch_stock_ajax_datatable(self):
+        self.client.force_login(self.superuser)
+        response = self.client.get(reverse("bom:branch_stock:branch_stock_data"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn("data", data)
+        self.assertGreaterEqual(len(data["data"]), 1)
+
+    def test_branch_stock_create_record(self):
+        self.client.force_login(self.superuser)
+        post_data = {
+            "branch": self.branch.id,
+            "trx_date": timezone.now().date().isoformat(),
+            "product_name": "Product Beta Test",
+            "total_reg": 1200,
+            "status": 1,
+            "remark": "Test create via view",
+        }
+        response = self.client.post(reverse("bom:branch_stock:branch_stock_add"), post_data)
+        self.assertEqual(response.status_code, 302)
+
+        new_stock = BranchStock.objects.filter(product_name="Product Beta Test").first()
+        self.assertIsNotNone(new_stock)
+        self.assertEqual(new_stock.total_reg, 1200)
+
+        # Verify activity log recorded
+        log = SystemLog.objects.filter(module="BOM", feature="Branch Stock", action=LogAction.CREATE).first()
+        self.assertIsNotNone(log)
+
+    def test_branch_stock_soft_delete_preservation(self):
+        self.client.force_login(self.superuser)
+        delete_url = reverse("bom:branch_stock:branch_stock_delete", args=[self.stock.pk])
+        response = self.client.post(delete_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "success")
+
+        # Verify 100% data preservation (soft delete only, not deleted from DB)
+        self.stock.refresh_from_db()
+        self.assertTrue(self.stock.deleted)
+        self.assertIsNotNone(self.stock.dat)
+
+        # Verify soft delete activity log
+        log = SystemLog.objects.filter(module="BOM", feature="Branch Stock", action=LogAction.DELETE).first()
+        self.assertIsNotNone(log)
+
+    def test_branch_stock_export_excel(self):
+        self.client.force_login(self.superuser)
+        response = self.client.get(reverse("bom:branch_stock:branch_stock_export"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+
+    def test_seed_branch_stock_menu_command(self):
+        call_command("seed_branch_stock_menu", force=True)
+        menu = MenuItem.objects.filter(code="BO-STOCK-01").first()
+        self.assertIsNotNone(menu)
+        self.assertEqual(menu.url, "/bom/stock/branch-stock/")
+        self.assertEqual(menu.name, "Branch Stock")
+        self.assertEqual(menu.module.code.upper(), "BO-STOCK")
+        self.assertIn("Stock", menu.module.name)
+
+
+@override_settings(SYSTEM_LOG_SYNC=True)
+class WarehousePaletteFeatureTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        from apps.base.models.warehouse_models import WarehousePalette
+        from apps.supplychain.models.distributions_models import Branch
+        from apps.base.models.entity_models import Company
+
+        self.superuser = User.objects.create_superuser(
+            username="wpadmin",
+            email="wpadmin@hiveforest.com",
+            password="adminpassword",
+        )
+        status = ForcePasswordStatus.objects.filter(user=self.superuser).first()
+        if status:
+            status.must_change_password = False
+            status.save()
+
+        self.branch = Branch.objects.create(name="Surabaya Hub", code="003", status=1)
+        self.company = Company.objects.create(name="PT Merapi Utama Pharma", code="MUP", status=1)
+        self.palette = WarehousePalette.objects.create(
+            code="003",
+            name="SURABAYA",
+            branch=self.branch,
+            company=self.company,
+            ambient_capacity=300,
+            ac_room_capacity=30,
+            capacity=330,
+            status=1,
+            deleted=False,
+        )
+
+    def test_warehouse_palettes_urls_and_views(self):
+        self.client.force_login(self.superuser)
+        # List view
+        res = self.client.get(reverse("bom:warehouse_palettes:warehouse_palette_list"))
+        self.assertEqual(res.status_code, 200)
+        self.assertTemplateUsed(res, "warehouse_palettes/list.html")
+
+        # Ajax Datatable
+        data_res = self.client.get(reverse("bom:warehouse_palettes:warehouse_palette_data"))
+        self.assertEqual(data_res.status_code, 200)
+        json_data = data_res.json()
+        self.assertIn("data", json_data)
+        self.assertGreaterEqual(len(json_data["data"]), 1)
+
+    def test_seed_warehouse_palettes_translations_command(self):
+        call_command("seed_warehouse_palettes_translations", force=True)
+        module = TranslationModule.objects.filter(code="warehouse_palettes").first()
+        self.assertIsNotNone(module)
+        key = TranslationKey.objects.filter(module=module, key="page_title").first()
+        self.assertIsNotNone(key)
+        self.assertEqual(key.default_value, "Warehouse Palettes")
+
+
+@override_settings(SYSTEM_LOG_SYNC=True)
+class BestEstimateFeatureTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.superuser = User.objects.create_superuser(
+            username="be_test_admin",
+            email="be_test_admin@hiveforest.com",
+            password="adminpassword",
+        )
+        status = ForcePasswordStatus.objects.filter(user=self.superuser).first()
+        if status:
+            status.must_change_password = False
+            status.save()
+
+    def test_best_estimate_views_and_menu_items(self):
+        self.client.force_login(self.superuser)
+
+        # 1. Test Worksheet View
+        res_ws = self.client.get(reverse("bom:best_estimate:best_estimate_list"))
+        self.assertEqual(res_ws.status_code, 200)
+        self.assertTemplateUsed(res_ws, "best_estimate/list.html")
+        self.assertContains(res_ws, "hf-page-container")
+        self.assertContains(res_ws, "best-estimate-page")
+        self.assertContains(res_ws, "be-table-card")
+
+        # 2. Test RM Review View
+        res_rm = self.client.get(reverse("bom:best_estimate:best_estimate_rm_list"))
+        self.assertEqual(res_rm.status_code, 200)
+        self.assertTemplateUsed(res_rm, "best_estimate/rm_dashboard.html")
+        self.assertContains(res_rm, "hf-page-container")
+        self.assertContains(res_rm, "best-estimate-page")
+
+
+        # 3. Test Seeder Command and Menu Item assignment
+        call_command("seed_best_estimate", force=True)
+        menu_ws = MenuItem.objects.filter(code="BO906").first()
+        self.assertIsNotNone(menu_ws)
+        self.assertEqual(menu_ws.name, "Best Estimate")
+        self.assertIsNotNone(menu_ws.module)
+
+        menu_rm = MenuItem.objects.filter(code="BO906-RM").first()
+        self.assertIsNotNone(menu_rm)
+        self.assertEqual(menu_rm.name, "Best Estimate RM Review")
+        self.assertEqual(menu_rm.module, menu_ws.module)
+
+
+
+
+
+
 

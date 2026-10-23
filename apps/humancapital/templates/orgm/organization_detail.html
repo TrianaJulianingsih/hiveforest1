@@ -1,0 +1,132 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags orgm_tags %}
+{% block title %}HiveForest | {{ org.name }}{% endblock %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">
+    <a href="{% url 'humancapital:orgm-organization-list' %}" class="uf-crumb-link">{% trans "Organizations" %}</a>
+    {% for o in chain %}<i class="fas fa-chevron-right uf-crumb-sep"></i><a href="{% url 'humancapital:orgm-organization-detail' o.pk %}" class="uf-crumb-link">{{ o.name }}</a>{% endfor %}
+    <i class="fas fa-chevron-right uf-crumb-sep"></i><span class="current">{{ org.name }}</span>
+</nav>
+
+<div class="uf-hero orgm-hero">
+    <div class="uf-hero-main">
+        <span class="orgm-avatar org lg" style="{{ org|org_style }}">{{ org.shortname|default:org.name|slice:":2"|upper }}</span>
+        <div class="uf-min0">
+            <h2>{{ org.name }}
+                {% if org.status == 1 %}<span class="status-badge active">{% trans "Active" %}</span>{% else %}<span class="status-badge inactive">{% trans "Inactive" %}</span>{% endif %}
+            </h2>
+            <p class="uf-hero-meta">
+                <span class="gd-mono">{{ org.code }}</span>
+                {% if org.type %}<span class="uf-dot-sep">&bull;</span><span>{{ org.type.name }}</span>{% endif %}
+                <span class="uf-dot-sep">&bull;</span>
+                {% if org.parent %}<span>{% trans "Part of" %} <a href="{% url 'humancapital:orgm-organization-detail' org.parent.pk %}" class="orgm-link">{{ org.parent.name }}</a></span>{% else %}<span>{% trans "Top level" %}</span>{% endif %}
+                {% if org.effective %}<span class="uf-dot-sep">&bull;</span><span>{% trans "Since" %} {{ org.effective|date:"M d, Y" }}</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="uf-hero-actions">
+        <a href="{% url 'humancapital:orgm-organogram' %}?organization={{ org.pk }}" class="hf-btn-secondary"><i class="fas fa-project-diagram"></i> {% trans "View in organogram" %}</a>
+        <a href="{% url 'humancapital:orgm-position-add' %}?organization={{ org.pk }}&next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary"><i class="fas fa-plus"></i> {% trans "Add position" %}</a>
+        <a href="{% url 'humancapital:orgm-organization-edit' org.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-primary"><i class="far fa-edit"></i> {% trans "Edit organization" %}</a>
+    </div>
+</div>
+
+<div class="gd-stats orgm-stats-5">
+    <a href="#positions" class="gd-stat" data-tab-link="positions"><span class="gd-stat-icon"><i class="far fa-id-badge"></i></span><div><p class="gd-stat-label">{% trans "Positions" %}</p><p class="gd-stat-value">{{ positions|length }}</p><p class="gd-stat-sub">{% trans "in this unit" %}</p></div></a>
+    <a href="#positions" class="gd-stat" data-tab-link="positions"><span class="gd-stat-icon orgm-ic-green"><i class="fas fa-user-check"></i></span><div><p class="gd-stat-label">{% trans "Filled" %}</p><p class="gd-stat-value">{{ filled }}</p><p class="gd-stat-sub">{% trans "with a holder today" %}</p></div></a>
+    <a href="#positions" class="gd-stat" data-tab-link="positions"><span class="gd-stat-icon orgm-ic-amber"><i class="fas fa-user-slash"></i></span><div><p class="gd-stat-label">{% trans "Vacant" %}</p><p class="gd-stat-value">{{ vacant }}</p><p class="gd-stat-sub">{% trans "active, no holder" %}</p></div></a>
+    <a href="#people" class="gd-stat" data-tab-link="people"><span class="gd-stat-icon"><i class="fas fa-users"></i></span><div><p class="gd-stat-label">{% trans "People" %}</p><p class="gd-stat-value">{{ people|length }}</p><p class="gd-stat-sub">{% trans "current holders" %}</p></div></a>
+    <a href="#units" class="gd-stat" data-tab-link="units"><span class="gd-stat-icon orgm-ic-violet"><i class="fas fa-sitemap"></i></span><div><p class="gd-stat-label">{% trans "Sub-organizations" %}</p><p class="gd-stat-value">{{ children|length }}</p><p class="gd-stat-sub">{% trans "directly under it" %}</p></div></a>
+</div>
+
+<div class="uf-card ud-card">
+    <div class="ud-tabbar">
+        <div class="ud-tabs" role="tablist">
+            <button type="button" role="tab" class="ud-tab active" data-tab="positions"><i class="far fa-id-badge"></i> {% trans "Positions" %} <span class="ud-count">{{ positions|length }}</span></button>
+            <button type="button" role="tab" class="ud-tab" data-tab="people"><i class="fas fa-users"></i> {% trans "People" %} <span class="ud-count">{{ people|length }}</span></button>
+            <button type="button" role="tab" class="ud-tab" data-tab="units"><i class="fas fa-sitemap"></i> {% trans "Sub-organizations" %} <span class="ud-count">{{ children|length }}</span></button>
+        </div>
+        <div class="ud-tab-tools"><div class="hf-search-input ud-search"><i class="fas fa-search"></i><input type="text" id="ud-search" placeholder="{% trans 'Search...' %}"></div></div>
+    </div>
+
+    <section class="ud-panel" data-panel="positions" data-placeholder="{% trans 'Search position, code or holder...' %}">
+        <div class="hf-status-toggle ud-filter">
+            <button type="button" class="active" data-value="all">{% trans "All" %} ({{ positions|length }})</button>
+            <button type="button" data-value="filled">{% trans "Filled" %} ({{ filled }})</button>
+            <button type="button" data-value="vacant">{% trans "Vacant" %} ({{ vacant }})</button>
+        </div>
+        {% if positions %}
+        <div class="ud-access-grid">
+            {% for p in positions %}
+            <div class="ud-app orgm-seat-card {% if not p.holders %}is-vacant{% endif %}" data-kinds="{% if p.holders %}filled{% else %}vacant{% endif %}"
+                 data-search="{{ p.name }} {{ p.code }} {% for h in p.holder_rows %}{{ h.name }} {{ h.code }} {% endfor %}">
+                <div class="ud-app-head">
+                    <span class="ud-app-icon">{% if p.level is not None %}L{{ p.level }}{% else %}<i class="far fa-id-badge"></i>{% endif %}</span>
+                    <a href="{% url 'humancapital:orgm-position-detail' p.pk %}" class="ud-app-name ud-card-link">{{ p.name }}<span class="ud-app-sub gd-mono">{{ p.code }}</span></a>
+                    {% if p.status != 1 %}<span class="ud-badge-muted">{% trans "Inactive" %}</span>{% endif %}
+                </div>
+                {% if p.parent %}<p class="orgm-card-meta"><i class="fas fa-level-up-alt"></i> {% trans "Reports to" %} <a href="{% url 'humancapital:orgm-position-detail' p.parent.pk %}">{{ p.parent.name }}</a></p>{% endif %}
+                <div class="orgm-holders">
+                    {% for h in p.holder_rows %}
+                    {% include "orgm/_person_chip.html" %}
+                    {% empty %}
+                    <span class="orgm-pill vacant"><i class="fas fa-user-slash"></i> {% trans "Vacant" %}</span>
+                    {% if p.status == 1 %}<a href="{% url 'humancapital:orgm-assignment-add' %}?position={{ p.pk }}&next={{ request.get_full_path|urlencode }}" class="orgm-mini-btn"><i class="fas fa-user-plus"></i> {% trans "Assign" %}</a>{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="uf-empty compact ud-noresult" hidden>{% trans "No positions match your search." %}</div>
+        {% else %}
+        <div class="uf-empty"><i class="far fa-id-badge"></i><p>{% trans "No positions in this organization yet." %}</p>
+            <a href="{% url 'humancapital:orgm-position-add' %}?organization={{ org.pk }}" class="hf-btn-secondary ud-empty-btn"><i class="fas fa-plus"></i> {% trans "Add position" %}</a></div>
+        {% endif %}
+    </section>
+
+    <section class="ud-panel" data-panel="people" data-placeholder="{% trans 'Search name, NIP or position...' %}" hidden>
+        {% if people %}
+        <div class="ud-access-grid">
+            {% for row in people %}
+            <div class="ud-app" data-search="{{ row.name }} {{ row.code }} {{ row.position.name }} {{ row.title }}">
+                <div class="ud-app-head">
+                    <span class="orgm-avatar">{{ row.name|slice:":1"|upper }}</span>
+                    {% if row.employee_id %}<a href="{% url 'humancapital:orgm-employee-detail' row.employee_id %}" class="ud-app-name ud-card-link">{% else %}<span class="ud-app-name">{% endif %}{{ row.name|default:_("Unnamed") }}<span class="ud-app-sub gd-mono">{{ row.code }}</span>{% if row.employee_id %}</a>{% else %}</span>{% endif %}
+                </div>
+                <p class="orgm-card-meta"><i class="far fa-id-badge"></i> <a href="{% url 'humancapital:orgm-position-detail' row.position.pk %}">{{ row.position.name }}</a>{% if row.title %} &middot; {{ row.title }}{% endif %}</p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="uf-empty compact ud-noresult" hidden>{% trans "No people match your search." %}</div>
+        {% else %}
+        <div class="uf-empty"><i class="fas fa-users"></i><p>{% trans "Nobody holds a position here today." %}</p></div>
+        {% endif %}
+    </section>
+
+    <section class="ud-panel" data-panel="units" data-placeholder="{% trans 'Search organization...' %}" hidden>
+        {% if children %}
+        <div class="ud-access-grid">
+            {% for c in children %}
+            <div class="ud-app" data-search="{{ c.name }} {{ c.code }} {{ c.type.name }}">
+                <div class="ud-app-head">
+                    <span class="orgm-avatar org" style="{{ c|org_style }}">{{ c.shortname|default:c.name|slice:":2"|upper }}</span>
+                    <a href="{% url 'humancapital:orgm-organization-detail' c.pk %}" class="ud-app-name ud-card-link">{{ c.name }}<span class="ud-app-sub">{{ c.type.name|default:"" }}</span></a>
+                    <span class="ud-count">{{ c.position_count }} {% trans "positions" %}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="uf-empty compact ud-noresult" hidden>{% trans "No organizations match your search." %}</div>
+        {% else %}
+        <div class="uf-empty"><i class="fas fa-sitemap"></i><p>{% trans "No organizations sit under this one." %}</p>
+            <a href="{% url 'humancapital:orgm-organization-add' %}?parent={{ org.pk }}" class="hf-btn-secondary ud-empty-btn"><i class="fas fa-plus"></i> {% trans "Add sub-organization" %}</a></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/detail_tabs.js' %}"></script>
+{% endblock %}

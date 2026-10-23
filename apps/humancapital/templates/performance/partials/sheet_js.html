@@ -1,0 +1,193 @@
+{% load i18n %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  function toNum(v) {
+    var s = String(v == null ? "" : v).trim().replace(",", ".");
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function fmtPct(n) { return String(Math.round(n * 100) / 100); }
+
+  // ── Confirm dialogs (data-confirm on a submit button) ──────────────────────
+  var pending = null;
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-confirm]");
+    if (!btn || btn.dataset.confirmed) return;
+    e.preventDefault();
+    pending = btn;
+    var text = btn.getAttribute("data-confirm");
+    if (window.jQuery && jQuery.fn.modal) {
+      document.querySelector("#kpi-confirm .js-confirm-text").textContent = text;
+      jQuery("#kpi-confirm").modal("show");
+    } else if (window.confirm(text)) {
+      go();
+    }
+  });
+  function go() {
+    if (!pending) return;
+    pending.dataset.confirmed = "1";
+    if (pending.form && pending.form.reportValidity && !pending.form.reportValidity()) { delete pending.dataset.confirmed; return; }
+    pending.click();
+  }
+  var ok = document.querySelector("#kpi-confirm .js-confirm-ok");
+  if (ok) ok.addEventListener("click", function () { if (window.jQuery) jQuery("#kpi-confirm").modal("hide"); go(); });
+
+  // ── Create card: buttons that submit the value of their picker ──────────────
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".js-source-submit");
+    if (btn) btn.value = btn.parentNode.querySelector(".js-source-select").value;
+    var all = e.target.closest(".js-check-all");
+    if (all) {
+      e.preventDefault();
+      var boxes = all.closest("form").querySelectorAll("input[name='" + all.getAttribute("data-target") + "']");
+      var check = Array.prototype.some.call(boxes, function (b) { return !b.checked; });
+      boxes.forEach(function (b) { b.checked = check; });
+    }
+  });
+
+  // ── Unsaved changes warning ───────────────────────────────────────────────
+  var form = document.getElementById("kpi-form");
+  var dirty = false;
+  if (form) {
+    var hint = form.querySelector(".js-dirty-hint");
+    var markDirty = function () { dirty = true; if (hint) hint.hidden = false; };
+    form.addEventListener("input", markDirty);
+    form.addEventListener("change", markDirty);
+    form.addEventListener("submit", function () { dirty = false; });
+    window.addEventListener("beforeunload", function (e) {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+  }
+
+  // ── Target editor ─────────────────────────────────────────────────────────
+  if (form && form.hasAttribute("data-plan-editor")) {
+    var tpl = document.getElementById("plan-row-template");
+    var counter = 0;
+
+    var refresh = function () {
+      var no = 0, kpiTotal = 0;
+      form.querySelectorAll(".plan-section").forEach(function (section) {
+        var sum = 0, rows = section.querySelectorAll(".plan-row");
+        rows.forEach(function (tr) {
+          no += 1;
+          tr.querySelector(".js-row-no").textContent = no;
+          sum += toNum(tr.querySelector(".js-weight").value) || 0;
+        });
+        section.querySelector(".js-section-weight").textContent = fmtPct(sum);
+        section.querySelector(".plan-empty-row").hidden = rows.length > 0;
+        kpiTotal += sum;
+      });
+      var good = Math.abs(kpiTotal - 100) < 0.005;
+      var totalEl = form.querySelector(".js-kpi-total");
+      totalEl.textContent = fmtPct(kpiTotal);
+      totalEl.classList.toggle("is-bad", !good);
+      var hintEl = form.querySelector(".js-kpi-total-hint");
+      hintEl.textContent = good ? "{% trans 'OK' %}" : "{% trans 'must be 100%' %}";
+      hintEl.classList.toggle("is-ok", good);
+      hintEl.classList.toggle("is-bad", !good);
+      var total2 = form.querySelector(".js-kpi-total-2");
+      if (total2) total2.textContent = fmtPct(kpiTotal) + "%";
+
+      var valueTotal = 0, valueInputs = form.querySelectorAll(".js-value-weight");
+      valueInputs.forEach(function (el) { valueTotal += toNum(el.value) || 0; });
+      var vEl = form.querySelector(".js-value-total");
+      if (vEl) {
+        vEl.textContent = fmtPct(valueTotal);
+        vEl.classList.toggle("is-bad", valueInputs.length > 0 && Math.abs(valueTotal - 100) >= 0.005);
+      }
+    };
+
+    form.addEventListener("click", function (e) {
+      var add = e.target.closest(".js-add-row");
+      if (add) {
+        counter += 1;
+        var html = tpl.innerHTML
+          .replace(/__KEY__/g, "new" + counter)
+          .replace(/__PERSPECTIVE__/g, add.getAttribute("data-perspective"));
+        var section = add.closest(".plan-section");
+        section.querySelector(".plan-empty-row").insertAdjacentHTML("beforebegin", html);
+        var rows = section.querySelectorAll(".plan-row");
+        var row = rows[rows.length - 1];
+        row.querySelector("textarea[name$='-indicator']").focus();
+        refresh();
+        return;
+      }
+      var del = e.target.closest(".js-del-row");
+      if (del) {
+        del.closest("tr").remove();
+        dirty = true;
+        refresh();
+      }
+    });
+    form.addEventListener("input", function (e) {
+      if (e.target.matches(".js-weight, .js-value-weight")) refresh();
+    });
+    refresh();
+  }
+
+  // ── Score entry: live recalculation (mirrors services/scoring.py) ─────────
+  var grid = document.querySelector(".appraisal-grid[data-kpi-pct]");
+  if (grid && grid.querySelector(".js-score")) {
+    var RATINGS = [
+      [3.7, "ABOVE EXPECTATION (B+)", "bplus"],
+      [3, "MEET EXPECTATION (B)", "b"],
+      [2.7, "ALMOST MEET EXPECTATION (C)", "c"]
+    ];
+    var rating = function (s) {
+      if (s == null) return null;
+      if (s > 4) return ["SPECIAL (A)", "a"];
+      for (var i = 0; i < RATINGS.length; i++) if (s >= RATINGS[i][0]) return [RATINGS[i][1], RATINGS[i][2]];
+      return ["BELOW EXPECTATION (D-)", "d"];
+    };
+    var fmt = function (n) { return n == null ? "-" : n.toFixed(2); };
+    var setText = function (sel, text) { var el = document.querySelector(sel); if (el) el.textContent = text; };
+
+    var recalc = function () {
+      var sums = { kpi: null, value: null }, section = null;
+      grid.querySelectorAll("tbody tr").forEach(function (tr) {
+        if (tr.classList.contains("sheet-group-row")) {
+          if (section && section.el) section.el.textContent = section.sum == null ? "" : section.sum.toFixed(2);
+          section = { el: tr.querySelector(".js-section-final"), sum: null };
+          return;
+        }
+        if (!tr.classList.contains("kpi-line-row")) return;
+        var sel = tr.querySelector(".js-score");
+        var type = tr.getAttribute("data-type");
+        var weight = toNum(tr.getAttribute("data-weight"));
+        var score = sel ? toNum(sel.value) : null;
+        tr.classList.toggle("is-missing", score == null);
+        var out = tr.querySelector(".js-final");
+        if (score == null || weight == null) { out.textContent = ""; return; }
+        var v = score * weight / 100;
+        out.textContent = v.toFixed(2);
+        sums[type] = (sums[type] || 0) + v;
+        if (section) section.sum = (section.sum || 0) + v;
+      });
+      if (section && section.el) section.el.textContent = section.sum == null ? "" : section.sum.toFixed(2);
+
+      var kpiPct = toNum(grid.getAttribute("data-kpi-pct")) || 0;
+      var valuePct = toNum(grid.getAttribute("data-value-pct")) || 0;
+      var penalty = toNum(grid.getAttribute("data-penalty")) || 0;
+      var total = (sums.kpi == null && sums.value == null) ? null
+        : (sums.kpi || 0) * kpiPct / 100 + (sums.value || 0) * valuePct / 100;
+      var finalScore = total == null ? null : total - penalty;
+      setText(".js-subtotal-kpi", fmt(sums.kpi));
+      setText(".js-subtotal-value", fmt(sums.value));
+      setText(".js-sum-kpi", fmt(sums.kpi));
+      setText(".js-sum-value", fmt(sums.value));
+      setText(".js-total", fmt(total));
+      setText(".js-final-score", fmt(finalScore));
+      var r = rating(finalScore), badge = document.querySelector(".js-rating");
+      if (badge) {
+        badge.hidden = !r;
+        if (r) { badge.textContent = r[0]; badge.className = "kpi-rating ml-2 js-rating rating-" + r[1]; }
+      }
+    };
+    grid.addEventListener("change", function (e) { if (e.target.matches(".js-score")) recalc(); });
+    recalc();
+  }
+});
+</script>

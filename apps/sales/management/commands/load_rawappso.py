@@ -261,6 +261,7 @@ class Command(BaseCommand):
         cby_id = options["cby"]
         dry_run = options["dry_run"]
         batch_size = options["batch_size"]
+        self.summary = {"dry_run": dry_run, "rows": 0}
 
         if batch_size <= 0:
             raise CommandError("--batch-size harus lebih besar dari 0.")
@@ -333,6 +334,17 @@ class Command(BaseCommand):
         self.stdout.write(
             f"HJP tidak ditemukan untuk {missing_hjp} row; nilai akan disimpan NULL."
         )
+        self.summary.update(
+            rows=len(records),
+            new=len(new_records),
+            update=len(existing_records),
+            duplicate_codes=duplicate_codes,
+            missing_hjp=missing_hjp,
+            ambiguous_keys=ambiguous_keys,
+            empty_columns=null_mapping_fields,
+            created=0,
+            updated=0,
+        )
 
         if dry_run:
             self.stdout.write(
@@ -381,6 +393,7 @@ class Command(BaseCommand):
                 )
                 updated_count = len(update_objects)
 
+        self.summary.update(created=created_count, updated=updated_count)
         self.stdout.write(
             self.style.SUCCESS(
                 f"{started_at.strftime('%Y-%m-%d %H:%M:%S')} - "

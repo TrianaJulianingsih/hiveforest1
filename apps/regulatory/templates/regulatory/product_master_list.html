@@ -1,0 +1,301 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block extra_head %}
+{{ block.super }}
+<!-- Tailwind CSS v4 -->
+<script src="{% static 'vendor/tailwindcss/tailwindcss.js' %}"></script>
+<style type="text/tailwindcss">
+  @import "tailwindcss" important;
+</style>
+
+<!-- Hide main.html duplicate low-contrast subtitle -->
+<style>
+  .content-header small.d-block {
+    display: none !important;
+  }
+</style>
+
+
+<!-- Fonts -->
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+
+<style>
+  .product-master-page {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-smoothing: grayscale;
+    color: #1e293b;
+  }
+
+  .product-master-page button,
+  .product-master-page input:not([type="checkbox"]):not([type="radio"]),
+  .product-master-page select,
+  .product-master-page textarea {
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    font: inherit;
+  }
+
+  .product-master-page input[type="checkbox"],
+  .product-master-page input[type="radio"] {
+    box-sizing: border-box;
+    font: inherit;
+  }
+
+  .product-master-page button {
+    cursor: pointer;
+  }
+
+  .product-master-page table {
+    border-collapse: collapse;
+  }
+
+  .product-master-page h1, .product-master-page h2, .product-master-page h3, .product-master-page h4 {
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+  }
+
+  .product-master-page .table-row-hover:hover {
+    background-color: #f8fafc;
+  }
+
+  .product-master-page .status-active {
+    background-color: #f2f2fd;
+    color: #636AE8;
+  }
+
+  .product-master-page .status-inactive {
+    background-color: #fdf1f5;
+    color: #E8618C;
+  }
+
+  .product-master-page * {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .product-master-page ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .product-master-page ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .product-master-page ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+  }
+  .product-master-page ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .product-master-page input:focus {
+    outline: none;
+  }
+
+  .product-master-page .pagination-active {
+    background-color: #f2f2fd;
+    color: #636AE8;
+    font-weight: 600;
+  }
+
+  .product-master-page .dropdown-shadow {
+    box-shadow: 0px 17px 35px 0px rgba(15, 23, 42, 0.1), 0px 0px 2px 0px rgba(15, 23, 42, 0.1);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'regulatory_affairs' as t %}
+
+<div class="product-master-page pt-4 pb-6">
+
+  <div class="bg-white rounded-xl border border-[#eceef1] shadow-sm p-6">
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#F2F2FD] text-[#636AE8] flex items-center justify-center text-lg">
+          <i class="fas fa-file-prescription"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-bold text-[#171a1f] m-0">{{ t.menu_product_master|default:title }}</h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+              {{ paginator.count }} {{ t.label_entries|default:'records' }}
+            </span>
+          </div>
+          <p class="text-xs text-[#6F7787] mt-0.5 m-0">Master specification, marketing authorization, and manufacturing registry</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <form method="get" id="product-master-filter-form" class="flex flex-col md:flex-row gap-4 mb-6">
+      <div class="flex-1 relative">
+        <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+          <img src="{% static 'custom/crm/hcp_list/assets/IMG_4.svg' %}" alt="search" class="w-4 h-4 opacity-40">
+        </div>
+        <input type="text"
+               id="search-input"
+               name="q"
+               value="{{ query }}"
+               placeholder="{{ t.search_placeholder|default:'Search by brand, NIE, product ID, manufacturer...' }}"
+               autocomplete="off"
+               class="w-full h-11 pl-10 pr-4 bg-white border border-[#dee1e6] rounded-md text-sm focus:ring-2 focus:ring-[#636AE8]/20 text-[#1e293b]">
+        {% include "html_dashboard/search_suggestions.html" with suggest_url_name="regulatory:product_master_suggest" recents_key="ra_pm_recent_searches" %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Filter Popover -->
+        <div class="relative" id="filter-root">
+          <button type="button" id="filter-toggle-btn" class="h-11 px-4 bg-white border border-[#dee1e6] rounded-md flex items-center gap-2 text-sm text-[#323743] hover:bg-gray-50 shadow-sm">
+            <img src="{% static 'custom/crm/hcp_list/assets/IMG_5.svg' %}" alt="filter" class="w-4 h-4">
+            <span>{{ t.btn_filter|default:'Filter' }}</span>
+            {% if selected_filter_count %}
+            <span class="ml-1 inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#636AE8] text-white text-xs font-bold">{{ selected_filter_count }}</span>
+            {% endif %}
+          </button>
+          {% include "regulatory/product_master_filter_panel.html" %}
+        </div>
+
+        <!-- Export Dropdown -->
+        <div class="relative" id="export-root">
+          <button type="button" id="export-toggle-btn" class="h-11 px-4 bg-[#DDE1FC] hover:bg-[#C9CFFA] rounded-md flex items-center gap-2 text-sm font-medium text-[#4B51D6] shadow-sm">
+            <img src="{% static 'custom/crm/hcp_list/assets/IMG_6.svg' %}" alt="export" class="w-4 h-4">
+            <span>{{ t.btn_export|default:'Export' }}</span>
+          </button>
+          {% url 'regulatory:product_master_export_csv' as pm_export_csv_url %}
+          {% url 'regulatory:product_master_export_excel' as pm_export_excel_url %}
+          {% include "html_dashboard/export_menu.html" with csv_url=pm_export_csv_url excel_url=pm_export_excel_url %}
+        </div>
+
+        <!-- Show Entries Dropdown (Per-Page Limiter) -->
+        <div class="flex items-center gap-2 text-sm text-[#6F7787]">
+          <span>{{ t.label_show|default:'Show' }}</span>
+          <div class="relative">
+            <select data-page-size-select class="h-9 pl-3 pr-8 rounded-md border border-[#dee1e6] text-sm text-[#323743] bg-white focus:outline-none focus:ring-2 focus:ring-[#636AE8]/20 appearance-none font-medium">
+              {% for size in page_size_options %}
+              <option value="{{ size }}" {% if size == page_size %}selected{% endif %}>{{ size }}</option>
+              {% endfor %}
+            </select>
+            <svg class="w-3.5 h-3.5 text-[#9095a1] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>{{ t.label_entries|default:'entries' }}</span>
+        </div>
+      </div>
+    </form>
+
+    <!-- Table Container Region (Loaded Per-Page via AJAX) -->
+    <div id="product-master-table-region">
+      {% include "regulatory/product_master_table.html" %}
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Product Master Detail Modal Backdrop -->
+<div id="detail-modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="detail-modal-container" class="bg-white rounded-xl shadow-2xl max-w-3xl w-full overflow-hidden">
+    <!-- Populated dynamically via AJAX -->
+  </div>
+</div>
+
+<script>
+(function () {
+  var region = document.getElementById('product-master-table-region');
+  var modalBackdrop = document.getElementById('detail-modal-backdrop');
+  var modalContainer = document.getElementById('detail-modal-container');
+
+  // Load table page via AJAX with strictly per-page query
+  function loadPage(url, pushState) {
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (res) {
+        if (res.redirected || !res.ok) {
+          window.location.href = res.url || url;
+          return null;
+        }
+        return res.text();
+      })
+      .then(function (html) {
+        if (html === null) return;
+        region.innerHTML = html;
+        if (pushState) {
+          window.history.pushState({ raPage: true }, '', url);
+        }
+        region.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      })
+      .catch(function () {
+        window.location.href = url;
+      });
+  }
+
+  // Intercept pagination clicks
+  region.addEventListener('click', function (e) {
+    var link = e.target.closest('a[href]');
+    if (!link || !region.contains(link) || !link.closest('[data-pagination]')) {
+      return;
+    }
+    e.preventDefault();
+    loadPage(link.getAttribute('href'), true);
+  });
+
+  // Intercept page size changes
+  document.addEventListener('change', function (e) {
+    var select = e.target.closest('[data-page-size-select]');
+    if (!select) return;
+    var params = new URLSearchParams(window.location.search);
+    params.set('page_size', select.value);
+    params.set('page', '1');
+    loadPage(window.location.pathname + '?' + params.toString(), true);
+  });
+
+  // Browser back/forward navigation
+  window.addEventListener('popstate', function () {
+    loadPage(window.location.href, false);
+  });
+
+  // Back to top helper
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#back-to-top-btn')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      var scrollEl = document.querySelector('[data-table-scroll]');
+      if (scrollEl) { scrollEl.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }
+  });
+
+  // Detail Modal handler
+  document.addEventListener('click', function (e) {
+    var viewBtn = e.target.closest('[data-view-detail]');
+    if (viewBtn) {
+      e.preventDefault();
+      var detailUrl = viewBtn.dataset.detailUrl;
+      modalContainer.innerHTML = '<div class="p-8 text-center text-[#64748b]"><i class="fas fa-spinner fa-spin text-2xl mr-2"></i> Loading detail...</div>';
+      modalBackdrop.classList.remove('hidden');
+
+      fetch(detailUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (res) { return res.text(); })
+        .then(function (html) {
+          modalContainer.innerHTML = html;
+        })
+        .catch(function () {
+          modalContainer.innerHTML = '<div class="p-6 text-center text-red-500">Failed to load details.</div>';
+        });
+    }
+
+    if (e.target.closest('[data-modal-close]') || e.target === modalBackdrop) {
+      modalBackdrop.classList.add('hidden');
+      modalContainer.innerHTML = '';
+    }
+  });
+})();
+</script>
+{% endblock %}

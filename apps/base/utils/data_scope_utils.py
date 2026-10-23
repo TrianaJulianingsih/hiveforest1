@@ -5,7 +5,7 @@ Stored in DataPermission (one row per role) and applied app-wide by apps/base/ut
 from django.contrib.auth.models import Group
 
 from apps.base.choices import PermissionState
-from apps.base.utils.console_i18n import ct
+from apps.base.utils.console_i18n_utils import ct
 
 UNSET = object()  # no role sets this scope - callers keep their own default
 
@@ -25,10 +25,11 @@ def _data_permission_model():
 
 
 def user_roles(user):
-    """Roles held directly or through a work group (same rule as CMSPermission.has_permission)."""
+    """Active roles held directly or through an active work group: what grants access app-wide
+    (sidebar, CMSPermission.has_permission, data scopes). Deleted/inactive roles and inactive groups grant nothing."""
     from apps.base.models import Role
-    groups = Group.objects.filter(user=user)
-    return Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)
+    groups = Group.objects.filter(user=user).exclude(profile__status=0)
+    return (Role.objects.filter(user=user) | Role.objects.filter(group__in=groups)).filter(deleted=False, status=1)
 
 
 def _m2m_values(perm_ids, field_name):
@@ -62,6 +63,8 @@ def user_data_permissions(user):
 
 def role_business_scope(user):
     """Business IDs from the user's roles, None when unrestricted, or UNSET when no role sets one."""
+    if getattr(user, "is_superuser", False):
+        return None
     selection = combined_selection(user_data_permissions(user), "business_state", ("business",))
     return selection if selection is UNSET or selection is None else set(selection["business"])
 

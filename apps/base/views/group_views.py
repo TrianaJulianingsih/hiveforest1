@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q, Value
@@ -7,21 +6,21 @@ from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from apps.base.utils.console_i18n import ct_lazy as _
+from apps.base.utils.console_i18n_utils import ct_lazy as _
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.base.utils.console_nav import safe_next
+from apps.base.utils.console_nav_utils import safe_next
 from apps.base.datatable.views_datatable import AjaxDatatable, ordered_by_column
 from apps.base.forms.group_forms import GroupForm
-from apps.base.mixins import SystemLogMixin
+from apps.base.mixins import ConsoleStaffRequiredMixin, SystemLogMixin
 from apps.base.models import GroupProfile, Role
 from apps.base.models.system_log_models import LogAction
 from apps.base.services.system_log_service import get_changes
 from apps.base.views.user_console_views import LOG_MODULE, summarize_role_access
 
 
-class GroupList(LoginRequiredMixin, TemplateView):
+class GroupList(ConsoleStaffRequiredMixin, TemplateView):
     template_name = "base/group/group_list.html"
     login_url = reverse_lazy("login")
 
@@ -39,7 +38,7 @@ class GroupList(LoginRequiredMixin, TemplateView):
         return context
 
 
-class GroupAjax(LoginRequiredMixin, AjaxDatatable):
+class GroupAjax(ConsoleStaffRequiredMixin, AjaxDatatable):
     login_url = reverse_lazy("login")
     model = Group
 
@@ -103,7 +102,7 @@ def group_log_data(group):
     }
 
 
-class GroupFormView(LoginRequiredMixin, SystemLogMixin, View):
+class GroupFormView(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     template_name = "base/group/group_form.html"
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Groups"
@@ -162,7 +161,7 @@ class GroupFormView(LoginRequiredMixin, SystemLogMixin, View):
         }
 
 
-class GroupToggleActive(LoginRequiredMixin, SystemLogMixin, View):
+class GroupToggleActive(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Groups"
 
@@ -179,7 +178,7 @@ class GroupToggleActive(LoginRequiredMixin, SystemLogMixin, View):
         return redirect(reverse_lazy("group_list"))
 
 
-class GroupDelete(LoginRequiredMixin, SystemLogMixin, View):
+class GroupDelete(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Groups"
 
@@ -193,7 +192,7 @@ class GroupDelete(LoginRequiredMixin, SystemLogMixin, View):
         return redirect(reverse_lazy("group_list"))
 
 
-class GroupDetailView(LoginRequiredMixin, View):
+class GroupDetailView(ConsoleStaffRequiredMixin, View):
     template_name = "base/group/group_detail.html"
     login_url = reverse_lazy("login")
 
@@ -223,7 +222,7 @@ class GroupDetailView(LoginRequiredMixin, View):
         })
 
 
-class GroupMembersUpdate(LoginRequiredMixin, SystemLogMixin, View):
+class GroupMembersUpdate(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """JSON save for the "Manage members" popup on the group detail page."""
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Groups"
@@ -245,7 +244,7 @@ class GroupMembersUpdate(LoginRequiredMixin, SystemLogMixin, View):
         return JsonResponse({"ok": True, "count": len(users)})
 
 
-class GroupQuickCreate(LoginRequiredMixin, SystemLogMixin, View):
+class GroupQuickCreate(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """JSON create used by the "New group" popup on the user form."""
     login_url = reverse_lazy("login")
     log_module, log_feature = LOG_MODULE, "Groups"

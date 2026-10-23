@@ -7,7 +7,8 @@ class HumanCapitalViewLogMixin:
         # Resolve model name
         model_name = getattr(self, 'model', None)
         model_str = model_name.__name__ if model_name else "Record"
-        view_name = self.__class__.__name__
+        # log_view lets differently named views (e.g. Organization Management) log as List/Detail/Create/...
+        view_name = getattr(self, 'log_view', None) or self.__class__.__name__
 
         if view_name == 'List':
             action = LogAction.READ

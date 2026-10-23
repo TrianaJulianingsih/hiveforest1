@@ -1,33 +1,62 @@
 <div class="be-toolbar">
   <div class="be-toolbar-filters">
     {% if not is_main_worksheet %}
-      <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-sm btn-secondary mr-2">
-        <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back }}
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-sm btn-outline-secondary mr-2">
+        <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Back' }}
       </a>
     {% endif %}
-    <div class="be-filter-group">
-      <label class="be-filter-label" for="be-period-filter">Periode</label>
-      <input id="be-period-filter" type="month" class="form-control form-control-sm" value="{{ default_period }}">
+    
+    <!-- Period Filter -->
+    <div class="be-filter-group be-period-filter-wrapper position-relative">
+      <label class="be-filter-label" for="be-period-filter">
+        <i class="fas fa-calendar-alt text-primary mr-1"></i> {{ t.col_period|default:'Period' }}
+      </label>
+      <div class="input-group be-period-group" id="be-period-picker-trigger" style="cursor: pointer; width: 170px;">
+        <input id="be-period-filter" type="text" readonly class="form-control be-filter-input font-mono-numbers text-center font-weight-bold" value="{{ default_period }}" title="{{ t.select_period|default:'Select Period' }}" style="cursor: pointer; background-color: #ffffff !important;">
+        <div class="input-group-append">
+          <button class="btn be-picker-btn" type="button" id="be-period-btn" title="{{ t.select_period|default:'Select Period' }}">
+            <i class="fas fa-calendar-alt"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Built-in HiveForest Month Picker Popover -->
+      <div class="hf-month-popover" id="be-month-popover" style="display: none;">
+        <div class="hf-month-popover-header">
+          <button type="button" class="hf-month-nav-btn" id="be-year-prev"><i class="fas fa-chevron-left"></i></button>
+          <span class="hf-month-year-label" id="be-year-label">2026</span>
+          <button type="button" class="hf-month-nav-btn" id="be-year-next"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="hf-month-grid" id="be-month-grid"></div>
+      </div>
     </div>
+
+    <!-- Worksheet Header Dropdown (when multiple headers exist) -->
     <div class="be-filter-group" id="be-header-filter-wrap" style="display: none;">
-      <label class="be-filter-label" for="be-header-filter">Worksheet</label>
-      <select id="be-header-filter" class="form-control form-control-sm"></select>
+      <label class="be-filter-label" for="be-header-filter">
+        <i class="fas fa-file-alt text-info mr-1"></i> Worksheet
+      </label>
+      <select id="be-header-filter" class="form-control be-filter-input select2" style="width: 100%;"></select>
     </div>
   </div>
-  <div class="btn-group">
+
+  <!-- Action Buttons -->
+  <div class="be-toolbar-actions">
+    <button id="be-btn-save" class="btn btn-sm btn-outline-secondary be-btn" style="display: none;" title="{{ t.btn_save|default:'Save Draft' }}">
+      <i class="fas fa-save mr-1 text-primary"></i> {{ t.btn_save|default:'Save Draft' }}
+    </button>
     {% if can_submit %}
-      <button id="be-btn-submit" class="btn btn-sm btn-primary" style="display: none;">
-        <i class="fas fa-paper-plane mr-1"></i> Kirim ke Review
+      <button id="be-btn-submit" class="btn btn-sm btn-primary be-btn font-weight-bold" style="display: none;">
+        <i class="fas fa-paper-plane mr-1"></i> {{ t.btn_submit|default:'Submit to Review' }}
       </button>
     {% endif %}
     {% if can_approve %}
-      <button id="be-btn-approve" class="btn btn-sm btn-success" style="display: none;">
-        <i class="fas fa-check-circle mr-1"></i> Selesai
+      <button id="be-btn-approve" class="btn btn-sm btn-success be-btn font-weight-bold" style="display: none;">
+        <i class="fas fa-check-circle mr-1"></i> {{ t.btn_approve|default:'Approve' }}
       </button>
     {% endif %}
     {% if can_reject %}
-      <button id="be-btn-reject" class="btn btn-sm btn-danger" style="display: none;">
-        <i class="fas fa-times mr-1"></i> {{ t.btn_reject }}
+      <button id="be-btn-reject" class="btn btn-sm btn-danger be-btn font-weight-bold" style="display: none;">
+        <i class="fas fa-times mr-1"></i> {{ t.btn_reject|default:'Reject' }}
       </button>
     {% endif %}
   </div>

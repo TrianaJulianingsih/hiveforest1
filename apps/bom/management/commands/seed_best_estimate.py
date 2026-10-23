@@ -1,39 +1,28 @@
-"""
-seed_best_estimate.py
-Management command to seed, export, and import Best Estimate data:
-1. TranslationModule, TranslationKey, and Translation for Best Estimate ('best_estimate')
-2. CMS MenuItem for Best Estimate AM Worksheet (/bom/best-estimate/) and RM Review (/bom/best-estimate/rm-view/)
-3. CMSPermission mapping for CMS menu access
-4. Optional Best Estimate headers, details, and monthly targets for active Area Managers (AMs)
-5. Export & Import existing DB data to/from JSON for safe production migration using natural keys
+# ╔════════════════════════════════════════════════════════════╗
+# ║  Name: seed_best_estimate                                  ║
+# ║  Type: Command                                             ║
+# ║  Purpose: Management command to seed translations, CMS     ║
+# ║           menu items, and import/export Best Estimate data ║
+# ╟────────────────────────────────────────────────────────────╢
+# ║  Path: apps/bom/management/commands/seed_best_estimate.py  ║
+# ║  Created: 2026-10-15 by Senior Django Developer            ║
+# ║  Updates: 2026-10-16 - Add dry-run support, robust lookups, ║
+# ║           default fixture fallback, and system logging     ║
+# ╚════════════════════════════════════════════════════════════╝
 
-Usage:
-    # 1. Seed Menu & Translations:
-    python manage.py seed_best_estimate
-    python manage.py seed_best_estimate --force
-
-    # 2. Seed Initial / Template Data for active AMs:
-    python manage.py seed_best_estimate --seed-data
-    python manage.py seed_best_estimate --seed-data --period 2026-09
-    python manage.py seed_best_estimate --seed-data --period 2026-09 --with-samples --status draft
-
-    # 3. Export data from Current (Local/Dev) DB to JSON:
-    python manage.py seed_best_estimate --export-file best_estimate_dump.json
-
-    # 4. Import data into Production DB from JSON:
-    python manage.py seed_best_estimate --import-file best_estimate_dump.json
-    python manage.py seed_best_estimate --import-file best_estimate_dump.json --force
-"""
-
+import os
 import json
 from datetime import datetime
 from decimal import Decimal
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from apps.base.models.translation_models import TranslationModule, TranslationKey, Translation
 from apps.base.models.permission_models import CMSPermission
+from apps.base.models.system_log_models import LogAction, LogStatus
+from apps.base.services.system_log_service import SystemLogService
 from apps.cms.models.app_managers_models import ApplicationList
 from apps.cms.models.module_managers_models import ModuleList
 from apps.cms.models.menu_system_models import MenuItem
@@ -183,6 +172,16 @@ class Command(BaseCommand):
             default=None,
             help="Import Best Estimate DB data from a portable JSON file (e.g. --import-file data.json)",
         )
+        parser.add_argument(
+            "--import-dev-data",
+            action="store_true",
+            help="Import Best Estimate DB data from bundled apps/bom/fixtures/best_estimate_data.json",
+        )
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Simulate import and validate references without saving changes",
+        )
 
     def handle(self, *args, **options):
         force = options["force"]
@@ -193,10 +192,17 @@ class Command(BaseCommand):
         skip_menu = options["skip_menu"]
         export_file = options["export_file"]
         import_file = options["import_file"]
+        import_dev_data = options["import_dev_data"]
+        dry_run = options["dry_run"]
 
         self.stdout.write(
             self.style.MIGRATE_HEADING("=== Best Estimate Module Management ===")
         )
+
+        if dry_run:
+            self.stdout.write(
+                self.style.WARNING("  [DRY-RUN MODE] No changes will be saved to the database.\n")
+            )
 
         # 1. Export Data mode
         if export_file:
@@ -204,12 +210,19 @@ class Command(BaseCommand):
             return
 
         # 2. Import Data mode
-        if import_file:
-            if not skip_menu:
+        if import_file or import_dev_data:
+            target_import_file = import_file
+            if not target_import_file:
+                target_import_file = os.path.join(
+                    settings.BASE_DIR, "apps", "bom", "fixtures", "best_estimate_data.json"
+                )
+
+            if not skip_menu and not dry_run:
                 self._seed_translations(force)
                 self._seed_menu_items(force)
                 self._sync_permissions()
-            self._import_from_json(import_file, force)
+
+            self._import_from_json(target_import_file, force=force, dry_run=dry_run)
             self.stdout.write(self.style.SUCCESS("\n[OK] Import completed successfully!\n"))
             return
 
@@ -291,11 +304,23 @@ class Command(BaseCommand):
             or ApplicationList.objects.first()
         )
 
+        if not app:
+            app, _ = ApplicationList.objects.get_or_create(
+                code="BOM",
+                defaults={"name": "Business Operation Management", "order": 5, "status": 1},
+            )
+
         mod = (
             ModuleList.objects.filter(id=21).first()
             or ModuleList.objects.filter(name__icontains="Best Estimate").first()
-            or ModuleList.objects.filter(application=app).first()
+            or (ModuleList.objects.filter(application=app).first() if app else None)
         )
+
+        if not mod:
+            mod, _ = ModuleList.objects.get_or_create(
+                code="BO-BestEstimate",
+                defaults={"name": "Best Estimate", "application": app, "order": 1, "status": 1},
+            )
 
         # Menu 1: Best Estimate AM Worksheet
         menu_main, main_created = MenuItem.objects.get_or_create(
@@ -316,6 +341,10 @@ class Command(BaseCommand):
         if main_created:
             self.stdout.write(self.style.SUCCESS(f"  [+] Menu Item created : {menu_main.name} ({menu_main.url})"))
         else:
+            if not menu_main.module and mod:
+                menu_main.module = mod
+            if not menu_main.application and app:
+                menu_main.application = app
             if force:
                 menu_main.name = "Best Estimate"
                 menu_main.shortname = "Best Estimate"
@@ -324,9 +353,12 @@ class Command(BaseCommand):
                 menu_main.order = 6
                 menu_main.status = 1
                 menu_main.deleted = False
+                menu_main.module = mod
+                menu_main.application = app
                 menu_main.save()
                 self.stdout.write(self.style.SUCCESS(f"  [^] Menu Item updated : {menu_main.name}"))
             else:
+                menu_main.save()
                 self.stdout.write(f"  [=] Menu Item exists  : {menu_main.name} ({menu_main.code})")
 
         # Menu 2: Best Estimate RM Review
@@ -348,6 +380,10 @@ class Command(BaseCommand):
         if rm_created:
             self.stdout.write(self.style.SUCCESS(f"  [+] Menu Item created : {menu_rm.name} ({menu_rm.url})"))
         else:
+            if not menu_rm.module and mod:
+                menu_rm.module = mod
+            if not menu_rm.application and app:
+                menu_rm.application = app
             if force:
                 menu_rm.name = "Best Estimate RM Review"
                 menu_rm.shortname = "BE RM Review"
@@ -356,9 +392,12 @@ class Command(BaseCommand):
                 menu_rm.order = 7
                 menu_rm.status = 1
                 menu_rm.deleted = False
+                menu_rm.module = mod
+                menu_rm.application = app
                 menu_rm.save()
                 self.stdout.write(self.style.SUCCESS(f"  [^] Menu Item updated : {menu_rm.name}"))
             else:
+                menu_rm.save()
                 self.stdout.write(f"  [=] Menu Item exists  : {menu_rm.name} ({menu_rm.code})")
 
     def _sync_permissions(self):
@@ -572,6 +611,7 @@ class Command(BaseCommand):
             for mt in header.monthly_targets.filter(deleted=False):
                 h_dict["monthly_targets"].append({
                     "product_code": getattr(mt.product, "code", ""),
+                    "product_name": getattr(mt.product, "name", ""),
                     "period": mt.period.strftime("%Y-%m-%d"),
                     "unit": str(mt.unit),
                 })
@@ -595,8 +635,15 @@ class Command(BaseCommand):
         )
 
     @transaction.atomic
-    def _import_from_json(self, import_path, force):
+    def _import_from_json(self, import_path, force=False, dry_run=False):
+        if not os.path.isabs(import_path):
+            import_path = os.path.join(settings.BASE_DIR, import_path)
+
         self.stdout.write(self.style.HTTP_INFO(f"\n[Import] Importing Best Estimate data from: {import_path}"))
+
+        if not os.path.exists(import_path):
+            self.stdout.write(self.style.ERROR(f"  [ERROR] File not found: {import_path}"))
+            return
 
         with open(import_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
@@ -609,22 +656,71 @@ class Command(BaseCommand):
         imported_details = 0
         imported_targets = 0
 
-        # Caches for rapid lookups
-        products_by_code = {p.code: p for p in Product.objects.filter(deleted=False)}
-        products_by_name = {p.name: p for p in Product.objects.filter(deleted=False)}
-        employees_by_code = {e.code: e for e in Employee.objects.filter(deleted=False) if e.code}
-        employees_by_name = {e.name: e for e in Employee.objects.filter(deleted=False) if e.name}
-        regions_by_code = {r.code: r for r in SalesRegion.objects.filter(deleted=False) if r.code}
-        regions_by_name = {r.name: r for r in SalesRegion.objects.filter(deleted=False) if r.name}
-        areas_by_code = {a.code: a for a in SalesArea.objects.filter(deleted=False) if a.code}
-        areas_by_name = {a.name: a for a in SalesArea.objects.filter(deleted=False) if a.name}
+        # Caches for rapid lookups with case-insensitive and stripped fallback
+        products_by_code = {}
+        products_by_name = {}
+        for p in Product.objects.filter(deleted=False):
+            if p.code:
+                products_by_code[p.code.strip()] = p
+            if p.name:
+                products_by_name[p.name.strip().lower()] = p
+
+        employees_by_code = {}
+        employees_by_name = {}
+        for e in Employee.objects.filter(deleted=False):
+            if e.code:
+                employees_by_code[e.code.strip()] = e
+            if e.name:
+                employees_by_name[e.name.strip().lower()] = e
+
+        regions_by_code = {}
+        regions_by_name = {}
+        for r in SalesRegion.objects.filter(deleted=False):
+            if r.code:
+                regions_by_code[r.code.strip()] = r
+            if r.name:
+                regions_by_name[r.name.strip().lower()] = r
+
+        areas_by_code = {}
+        areas_by_name = {}
+        for a in SalesArea.objects.filter(deleted=False):
+            if a.code:
+                areas_by_code[a.code.strip()] = a
+            if a.name:
+                areas_by_name[a.name.strip().lower()] = a
+
+        def find_employee(info):
+            if not info:
+                return None
+            code = (info.get("code") or "").strip()
+            name = (info.get("name") or "").strip().lower()
+            return employees_by_code.get(code) or employees_by_name.get(name)
+
+        def find_region(info):
+            if not info:
+                return None
+            code = (info.get("code") or "").strip()
+            name = (info.get("name") or "").strip().lower()
+            return regions_by_code.get(code) or regions_by_name.get(name)
+
+        def find_area(info):
+            if not info:
+                return None
+            code = (info.get("code") or "").strip()
+            name = (info.get("name") or "").strip().lower()
+            return areas_by_code.get(code) or areas_by_name.get(name)
+
+        def find_product(code, name):
+            c = (code or "").strip()
+            n = (name or "").strip().lower()
+            return products_by_code.get(c) or products_by_name.get(n)
 
         for item in data:
             period = datetime.strptime(item["period"], "%Y-%m-%d").date()
             status = item.get("status", "draft")
 
             am_info = item.get("am") or {}
-            am = employees_by_code.get(am_info.get("code")) or employees_by_name.get(am_info.get("name"))
+            am = find_employee(am_info)
 
             if am is None:
                 self.stdout.write(self.style.WARNING(f"  [!] Skipping header: AM '{am_info.get('name')}' not found."))
@@ -632,13 +728,13 @@ class Command(BaseCommand):
                 continue
 
             rm_info = item.get("rm") or {}
-            rm = employees_by_code.get(rm_info.get("code")) or employees_by_name.get(rm_info.get("name"))
+            rm = find_employee(rm_info)
 
             reg_info = item.get("region") or {}
-            region = regions_by_code.get(reg_info.get("code")) or regions_by_name.get(reg_info.get("name"))
+            region = find_region(reg_info)
 
             area_info = item.get("area") or {}
-            area = areas_by_code.get(area_info.get("code")) or areas_by_name.get(area_info.get("name"))
+            area = find_area(area_info)
 
             if region is None or area is None:
                 self.stdout.write(
@@ -647,77 +743,116 @@ class Command(BaseCommand):
                 skipped_headers += 1
                 continue
 
-            header, created = BestEstimate.objects.get_or_create(
+            header = BestEstimate.objects.filter(
                 period=period,
                 am=am,
                 deleted=False,
-                defaults={
-                    "region": region,
-                    "area": area,
-                    "rm": rm,
-                    "status": status,
-                },
-            )
+            ).first()
 
-            if not created:
+            if header is None:
+                if not dry_run:
+                    header = BestEstimate.objects.create(
+                        period=period,
+                        region=region,
+                        area=area,
+                        am=am,
+                        rm=rm,
+                        status=status,
+                    )
+                else:
+                    header = BestEstimate(
+                        period=period,
+                        region=region,
+                        area=area,
+                        am=am,
+                        rm=rm,
+                        status=status,
+                    )
+                imported_headers += 1
+            else:
                 if not force:
                     skipped_headers += 1
                     continue
-                header.region = region
-                header.area = area
-                header.rm = rm
-                header.status = status
-                header.save()
-
-            imported_headers += 1
+                if not dry_run:
+                    header.region = region
+                    header.area = area
+                    header.rm = rm
+                    header.status = status
+                    header.save()
+                imported_headers += 1
 
             # Import Details
             for d in item.get("details", []):
                 p_code = d.get("product_code")
                 p_name = d.get("product_name")
-                product = products_by_code.get(p_code) or products_by_name.get(p_name)
+                product = find_product(p_code, p_name)
                 if not product:
                     continue
 
-                BestEstimateDetail.objects.update_or_create(
-                    header=header,
-                    product=product,
-                    deleted=False,
-                    defaults={
-                        "avg_hjp": Decimal(d.get("avg_hjp", 0)),
-                        "avg_unit": Decimal(d.get("avg_unit", 0)),
-                        "avg_value": Decimal(d.get("avg_value", 0)),
-                        "target_hjp": Decimal(d.get("target_hjp", 0)),
-                        "target_unit": Decimal(d.get("target_unit", 0)),
-                        "be_month1_unit": Decimal(d.get("be_month1_unit", 0)),
-                        "be_month2_unit": Decimal(d.get("be_month2_unit", 0)),
-                        "be_month3_unit": Decimal(d.get("be_month3_unit", 0)),
-                    },
-                )
+                if not dry_run:
+                    BestEstimateDetail.objects.update_or_create(
+                        header=header,
+                        product=product,
+                        deleted=False,
+                        defaults={
+                            "avg_hjp": Decimal(str(d.get("avg_hjp", 0))),
+                            "avg_unit": Decimal(str(d.get("avg_unit", 0))),
+                            "avg_value": Decimal(str(d.get("avg_value", 0))),
+                            "target_hjp": Decimal(str(d.get("target_hjp", 0))),
+                            "target_unit": Decimal(str(d.get("target_unit", 0))),
+                            "be_month1_unit": Decimal(str(d.get("be_month1_unit", 0))),
+                            "be_month2_unit": Decimal(str(d.get("be_month2_unit", 0))),
+                            "be_month3_unit": Decimal(str(d.get("be_month3_unit", 0))),
+                        },
+                    )
                 imported_details += 1
 
             # Import Monthly Targets
             for mt in item.get("monthly_targets", []):
                 p_code = mt.get("product_code")
-                p_date = datetime.strptime(mt["period"], "%Y-%m-%d").date()
-                product = products_by_code.get(p_code)
+                p_name = mt.get("product_name")
+                product = find_product(p_code, p_name)
                 if not product:
                     continue
 
-                BestEstimateMonthlyTarget.objects.update_or_create(
-                    header=header,
-                    product=product,
-                    period=p_date,
-                    deleted=False,
-                    defaults={
-                        "unit": Decimal(mt.get("unit", 0)),
-                    },
-                )
+                p_date = datetime.strptime(mt["period"], "%Y-%m-%d").date()
+                if not dry_run:
+                    BestEstimateMonthlyTarget.objects.update_or_create(
+                        header=header,
+                        product=product,
+                        period=p_date,
+                        deleted=False,
+                        defaults={
+                            "unit": Decimal(str(mt.get("unit", 0))),
+                        },
+                    )
                 imported_targets += 1
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"  Summary: {imported_headers} header(s) imported, {skipped_headers} skipped, "
+                f"  Summary: {imported_headers} header(s) imported/updated, {skipped_headers} skipped, "
                 f"{imported_details} detail(s) synced, {imported_targets} monthly target(s) synced."
             )
         )
+
+        if dry_run:
+            transaction.set_rollback(True)
+            self.stdout.write(
+                self.style.WARNING("\n[DRY-RUN COMPLETE] Transaction successfully rolled back without committing.\n")
+            )
+            return
+
+        try:
+            SystemLogService.log(
+                action=LogAction.CREATE if imported_headers > 0 else LogAction.UPDATE,
+                module="bom",
+                feature="Best Estimate Seeder",
+                description=(
+                    f"Imported Best Estimate data from {import_path}: {imported_headers} headers, "
+                    f"{imported_details} details, {imported_targets} monthly targets."
+                ),
+                status=LogStatus.SUCCESS,
+                log_type="SYSTEM",
+            )
+        except Exception:
+            pass

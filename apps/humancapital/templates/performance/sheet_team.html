@@ -1,0 +1,36 @@
+{% load i18n %}
+{% comment %}Direct reports of the logged-in employee (superior review), shown on My KPI.{% endcomment %}
+<details class="kpi-team"{% if team.waiting %} open{% endif %}>
+    <summary>
+        <i class="fas fa-sitemap mr-1"></i>
+        <b>{% trans "My team" %}</b> · {{ team.rows|length }} {% trans "direct report(s)" %}
+        {% if team.waiting %}
+        <span class="status-pill is-waiting ml-2">{% blocktrans count n=team.waiting %}{{ n }} waiting for your approval{% plural %}{{ n }} waiting for your approval{% endblocktrans %}</span>
+        {% endif %}
+    </summary>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <tbody>
+                {% for row in team.rows %}
+                <tr>
+                    <td><strong>{{ row.employee.name }}</strong> <span class="small text-muted">{{ row.employee.employee_level.name|default:"" }}</span></td>
+                    <td class="text-center">
+                        {% if row.sheet %}
+                        <span class="status-pill is-{{ row.sheet.sheet_status }}">{{ row.sheet.get_sheet_status_display }}</span>
+                        {% else %}
+                        <span class="small text-muted">{% trans "No KPI yet" %}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">{% if row.sheet.final_score != None %}{{ row.sheet.final_score|floatformat:2 }}{% endif %}</td>
+                    <td class="text-right">
+                        <a href="{% url 'performance:my_kpi' %}?employee={{ row.employee.pk }}&year={{ year }}"
+                           class="my-kpi-btn-action {% if row.sheet.sheet_status == 'waiting' %}is-primary{% else %}is-muted{% endif %}">
+                            {% if row.sheet.sheet_status == "waiting" %}<i class="fas fa-check"></i> {% trans "Review" %}{% else %}<i class="fas fa-eye"></i> {% trans "Open" %}{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>

@@ -621,29 +621,11 @@ def _build_orgchart_bundle(position_tree, vacant_label):
     }
 
 
-# ╔════════════════════════════════════════════════════════════╗
-# ║  Name: organogram                                          ║
-# ║  Type: Function Base View                                  ║
-# ║  Purpose: MVP position tree (parent hierarchy + holder)    ║
-# ╟────────────────────────────────────────────────────────────╢
-# ║  Orphans: parent_id points outside active Position set     ║
-# ║  (e.g. inactive parent) → separate subtree list below.     ║
-# ╚════════════════════════════════════════════════════════════╝
-@login_required
-def organogram(request):
-    from apps.base.services.system_log_service import SystemLogService
-    from apps.base.models.system_log_models import LogAction
-    SystemLogService.log(
-        request=request,
-        action=LogAction.READ,
-        module="Human Capital",
-        feature="Organogram View",
-        description="User viewed the position hierarchy organogram.",
-        status="SUCCESS",
-        log_type="SYSTEM",
-    )
+def build_organogram_context(params):
+    """Organogram data for the given filters (organization, position, q, as_of); shared by the
+    original organogram page and Organization Management."""
     today = timezone.localdate()
-    as_of_date = _parse_as_of_date(request.GET.get('as_of'))
+    as_of_date = _parse_as_of_date(params.get('as_of'))
     if as_of_date and as_of_date > today:
         as_of_date = today
     is_historical_view = as_of_date is not None and as_of_date < today
@@ -660,7 +642,7 @@ def organogram(request):
     organizations = list(
         Organization.objects.filter(deleted=False, status=1).order_by('name', 'id')
     )
-    org_id_param = _parse_positive_int(request.GET.get('organization'))
+    org_id_param = _parse_positive_int(params.get('organization'))
 
     org_descendant_ids = None
     selected_organization_id = None
@@ -676,12 +658,12 @@ def organogram(request):
     else:
         positions = positions_all
 
-    search_position = (request.GET.get('position') or '').strip()
+    search_position = (params.get('position') or '').strip()
     if search_position:
         hits = _positions_matching_position_search(positions, search_position)
         positions = _narrow_positions_for_search(hits, positions_all)
 
-    search_q = (request.GET.get('q') or '').strip()
+    search_q = (params.get('q') or '').strip()
     if search_q:
         hits = _positions_matching_employee_search(positions, search_q, as_of_date)
         positions = _narrow_positions_for_search(hits, positions_all)
@@ -739,4 +721,29 @@ def organogram(request):
         'is_historical_view': is_historical_view,
         'organogram_read_only': is_historical_view,
     }
+    return context
+
+
+# ╔════════════════════════════════════════════════════════════╗
+# ║  Name: organogram                                          ║
+# ║  Type: Function Base View                                  ║
+# ║  Purpose: MVP position tree (parent hierarchy + holder)    ║
+# ╟────────────────────────────────────────────────────────────╢
+# ║  Orphans: parent_id points outside active Position set     ║
+# ║  (e.g. inactive parent) → separate subtree list below.     ║
+# ╚════════════════════════════════════════════════════════════╝
+@login_required
+def organogram(request):
+    from apps.base.services.system_log_service import SystemLogService
+    from apps.base.models.system_log_models import LogAction
+    SystemLogService.log(
+        request=request,
+        action=LogAction.READ,
+        module="Human Capital",
+        feature="Organogram View",
+        description="User viewed the position hierarchy organogram.",
+        status="SUCCESS",
+        log_type="SYSTEM",
+    )
+    context = build_organogram_context(request.GET)
     return render(request, 'organogram/organogram.html', context)

@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
 from django.http import HttpResponseBadRequest
 
-from apps.base.models.utils import soft_delete
+from apps.base.models.utils_models import soft_delete
 
 
 class GenericListView(LoginRequiredMixin, TemplateView):

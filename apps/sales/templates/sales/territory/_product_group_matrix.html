@@ -1,0 +1,57 @@
+{% load translation_tags %}{% get_translations 'territory_assignment' as t %}  {% if product_group_mapping_issue_count %}
+    <div class="alert alert-warning">{{ t.msg_product_group_mapping_issue }}</div>
+  {% endif %}
+  <div class="card territory-result-card">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <div>
+        <div class="result-title">{{ t.product_group_card_title }}</div>
+        <div class="result-meta">{{ product_group_rows|length }} {{ t.meta_product_groups }} &middot; {{ product_group_columns|length }} {{ t.meta_medreps }}</div>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive territory-matrix-wrapper">
+        <table class="table table-bordered mb-0" id="productGroupMatrix">
+          <thead>
+            <tr>
+              <th class="hv-sticky-col">{{ t.col_product_group }}</th>
+              {% for option in product_group_columns %}
+                <th style="min-width:130px;">
+                  <span class="mr-name">{{ option.holder_label }}</span>
+                  <span class="mr-seat">{{ option.position.name }}</span>
+                  <i class="fas fa-check-square text-info product-group-bulk bulk-col"
+                    title="{{ t.lbl_bulk_product_groups }} {{ option.holder_label }}"
+                    data-position-id="{{ option.position.id }}"
+                    data-position-name="{{ option.holder_label }}" style="cursor:pointer;"></i>
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in product_group_rows %}
+              <tr class="product-group-row">
+                <td class="hv-sticky-col">
+                  <span class="customer-name">{{ row.group.name }}</span>
+                  <span class="cust-sub">{{ row.group.business.name }}</span>
+                </td>
+                {% for option in product_group_columns %}
+                  {% if option.position.id in row.compatible_position_ids %}
+                    <td>
+                      <i class="product-group-toggle matrix-toggle {% if option.position.id in row.active_position_ids %}fas fa-check-circle on{% else %}far fa-circle off{% endif %}"
+                        data-group-id="{{ row.group.id }}" data-group-name="{{ row.group.name }}"
+                        data-position-id="{{ option.position.id }}" data-position-name="{{ option.holder_label }}"
+                        data-active="{% if option.position.id in row.active_position_ids %}1{% else %}0{% endif %}"
+                        style="cursor:pointer;"></i>
+                    </td>
+                  {% else %}
+                    <td class="product-group-unavailable">&mdash;</td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="{{ product_group_columns|length|add:1 }}" class="text-center text-muted py-4">{{ t.msg_no_product_groups }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>

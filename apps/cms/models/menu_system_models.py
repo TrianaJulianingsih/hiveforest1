@@ -14,6 +14,7 @@ from apps.cms.models.module_managers_models import ModuleList
 # ║  Path: apps\cms\models\menusystem.py                       ║
 # ║  Created:                                                  ║
 # ║  Updated: Jun/3-2025 by Setiadji                           ║
+# ║  Updates: Oct/14-2026 - Normalize URL on save & clean       ║
 # ╚════════════════════════════════════════════════════════════╝
 class MenuItem(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(
@@ -53,6 +54,24 @@ class MenuItem(SystemLogModelMixin, GenericAbstract):
             ("soft_delete", "Can delete items"),
             ("soft_restore", "Can restore deleted items"),
         ]
+
+    def clean(self):
+        super().clean()
+        if self.url:
+            url_str = self.url.strip()
+            if url_str and not url_str.startswith("/") and not url_str.startswith(("#", "http://", "https://", "javascript:")):
+                self.url = f"/{url_str}"
+            else:
+                self.url = url_str
+
+    def save(self, *args, **kwargs):
+        if self.url:
+            url_str = self.url.strip()
+            if url_str and not url_str.startswith("/") and not url_str.startswith(("#", "http://", "https://", "javascript:")):
+                self.url = f"/{url_str}"
+            else:
+                self.url = url_str
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

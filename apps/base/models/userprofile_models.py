@@ -13,7 +13,7 @@ from apps.base.models.people_models import Gender, Person
 # ║  Path: apps\base\models\userprofiles.                      ║
 # ║  Created: ? by Setiadji                                    ║
 # ║  Updates: Jul/14-2025 by Setiadji                          ║
-from apps.base.models.utils import EncryptedUploadTo
+from apps.base.models.utils_models import EncryptedUploadTo
 
 
 class UserProfile(GenericAbstract):

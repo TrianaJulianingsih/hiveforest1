@@ -54,7 +54,7 @@ MAT_ANCHOR_LABELS = {0: "All quarters", 1: "Q1", 2: "Q2", 3: "Q3", 4: "Q4"}
 @login_required
 def iqvia_trendline(request):
     context = {
-        "title": "IQVIA Trendline",
+        # "title": "IQVIA Trendline",
         "dimension_groups": get_dimension_groups(),
         "period_bases": [
             {"key": PERIOD_YEAR, "label": "Year"},

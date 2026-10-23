@@ -1,0 +1,155 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "SPICA Core Values" %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/settings_styles.html" %}
+<style>
+    .cv-layout { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+    @media (max-width: 767.98px) { .cv-layout { grid-template-columns: minmax(0, 1fr); } }
+    .cv-levels { list-style: none; margin: 0; padding: 0; }
+    .cv-levels a {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+        padding: 0.55rem 1rem; border-bottom: 1px solid #e9eef5; color: #212529; text-decoration: none;
+    }
+    .cv-levels li:last-child a { border-bottom: none; }
+    .cv-levels a:hover { background: #f4f7fb; }
+    .cv-levels a.is-active { background: #eef3fa; color: #2f5597; font-weight: 700; box-shadow: inset 3px 0 0 #2f5597; }
+    .cv-count { flex: 0 0 auto; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fff3cd; color: #856404; }
+    .cv-count.is-full { background: #e2efda; color: #2e6b1f; }
+    .cv-count.is-empty { background: #e9eef5; color: #6c757d; }
+    .cv-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: 0.85rem 1rem; border-bottom: 1px solid #e9eef5; }
+    @media (max-width: 575.98px) { .cv-row { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; } }
+    .cv-row label { margin: 0; padding-top: 0.35rem; font-weight: 700; color: #2f5597; }
+    .cv-row label small { display: block; font-weight: 400; color: #6c757d; }
+    .cv-row textarea { min-height: 4.5rem; resize: vertical; font-size: 0.85rem; }
+    .cv-bands { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.65rem 1rem; background: #f4f7fb; border-bottom: 1px solid #e9eef5; font-size: 0.75rem; color: #6c757d; }
+    .cv-bands span { padding: 0.1rem 0.5rem; border: 1px solid #c5d3e8; border-radius: 999px; background: #fff; }
+    .cv-copy { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+    .cv-copy select { width: auto; }
+</style>
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% trans "SPICA Core Values" %}</b></h1>
+        <div class="card-tools">
+            <a href="{% url 'performance:settings' %}" class="kpi-hv-btn is-sm is-muted"><i class="fas fa-balance-scale"></i> {% trans "Perspectives & Weights" %}</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-3">
+            {% trans "Each core value has a behavior statement per employee level. New KPI sheets take the behaviors of the employee's level; importing an Excel fills any behavior that is still empty here." %}
+        </p>
+
+        <div class="cv-layout">
+            <div class="set-panel">
+                <div class="set-panel-head"><h2>{% trans "Employee level" %}</h2></div>
+                <ul class="cv-levels">
+                    {% for row in levels %}
+                    <li>
+                        <a href="?level={{ row.level.pk }}" class="{% if row.active %}is-active{% endif %}">
+                            <span>{{ row.level.name }}</span>
+                            <span class="cv-count{% if row.count == value_total and value_total %} is-full{% elif not row.count %} is-empty{% endif %}">{{ row.count }}/{{ value_total }}</span>
+                        </a>
+                    </li>
+                    {% empty %}
+                    <li class="p-3 text-muted">{% trans "No employee levels." %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {% if level and rows %}
+            <form method="post" class="set-panel">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_behaviors">
+                <input type="hidden" name="level" value="{{ level.pk }}">
+                <div class="set-panel-head">
+                    <h2>{{ level.name }}</h2>
+                    <p>
+                        {% if copied_from %}
+                        {% blocktrans with name=copied_from.name %}Copied from {{ name }}. Review, then Save.{% endblocktrans %}
+                        {% else %}
+                        {% trans "Behavior statement of every core value for this level." %}
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="cv-bands">
+                    <b class="mr-1">{% trans "Proficiency bands" %}:</b>
+                    {% for band in bands %}<span>{{ forloop.revcounter }} · {{ band }}</span>{% endfor %}
+                </div>
+                {% for row in rows %}
+                <div class="cv-row">
+                    <label for="cv-{{ row.value.pk }}">{{ row.value.name }}<small>{{ row.value.code }}</small></label>
+                    <textarea id="cv-{{ row.value.pk }}" name="behavior_{{ row.value.pk }}" class="form-control"
+                              placeholder="{% trans 'e.g. Value Creator: Systematically shares resources…' %}">{{ row.behavior }}</textarea>
+                </div>
+                {% endfor %}
+                <div class="set-panel-foot">
+                    <div class="cv-copy">
+                        <label class="small text-muted mb-0" for="cv-copy">{% trans "Copy from" %}</label>
+                        <select id="cv-copy" class="form-control form-control-sm"
+                                onchange="if (this.value) location.href='?level={{ level.pk }}&copy_from=' + this.value;">
+                            <option value="">-</option>
+                            {% for row in levels %}{% if not row.active and row.count %}<option value="{{ row.level.pk }}">{{ row.level.name }}</option>{% endif %}{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i> {% trans "Save" %}</button>
+                </div>
+            </form>
+            {% elif not rows %}
+            <div class="alert alert-warning m-0">{% trans "No active core values. Add them below." %}</div>
+            {% endif %}
+        </div>
+
+        <form method="post" class="set-panel mt-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_values">
+            <input type="hidden" name="level" value="{{ level.pk|default:'' }}">
+            <div class="set-panel-head">
+                <h2>{% trans "Core values" %}</h2>
+                <p>{% trans "The rows of the SPICA block. Existing sheets keep their rows; changes apply to new sheets." %}</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm set-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:5rem">{% trans "Order" %}</th>
+                            <th style="width:7rem">{% trans "Code" %}</th>
+                            <th>{% trans "Name" %}</th>
+                            <th class="text-center" style="width:5rem">{% trans "Active" %}</th>
+                            <th class="text-center" style="width:5rem">{% trans "Remove" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in all_values %}
+                        <tr{% if not v.status %} class="is-inactive"{% endif %}>
+                            <td><input type="hidden" name="row" value="{{ v.pk }}"><input type="number" min="0" name="{{ v.pk }}-sort_order" value="{{ v.sort_order }}" class="form-control form-control-sm"></td>
+                            <td><input name="{{ v.pk }}-code" value="{{ v.code }}" class="form-control form-control-sm" maxlength="10" required></td>
+                            <td><input name="{{ v.pk }}-name" value="{{ v.name }}" class="form-control form-control-sm" maxlength="100" required></td>
+                            <td class="text-center"><input type="checkbox" name="{{ v.pk }}-active"{% if v.status %} checked{% endif %}></td>
+                            <td class="text-center">
+                                <input type="checkbox" name="{{ v.pk }}-remove">
+                                {% if v.used %}<div class="small text-muted">{% blocktrans with n=v.used %}used {{ n }}×{% endblocktrans %}</div>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="is-new">
+                            <td><input type="hidden" name="row" value="new"><input type="number" min="0" name="new-sort_order" class="form-control form-control-sm"></td>
+                            <td><input name="new-code" class="form-control form-control-sm" maxlength="10" placeholder="{% trans 'New' %}"></td>
+                            <td><input name="new-name" class="form-control form-control-sm" maxlength="100" placeholder="{% trans 'Add a core value…' %}"></td>
+                            <td class="text-center"><input type="checkbox" name="new-active" checked></td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="set-panel-foot">
+                <span class="small text-muted">{% trans "A value used by sheets is deactivated instead of removed." %}</span>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i> {% trans "Save core values" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

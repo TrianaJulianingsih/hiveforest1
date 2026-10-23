@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import Group, User
-from apps.base.utils.console_i18n import ct_lazy as _
+from django.contrib.auth.password_validation import validate_password
+from apps.base.utils.console_i18n_utils import ct_lazy as _
 
 from apps.base.models import Role
 from apps.base.utils.authentication_utils import generate_initial_password
@@ -72,6 +73,12 @@ class UserAccountForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError(_("A user with this username already exists."))
         return username
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            validate_password(password, self.instance)  # same rules as the user's own password change
+        return password
 
     def save(self, commit=True):
         user = super().save(commit=False)

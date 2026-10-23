@@ -1,5 +1,6 @@
-{% load i18n console_i18n_tags %}
+{% load i18n static console_i18n_tags custom_filters_tags %}
 {% console_js_i18n %}
+<script src="{% static_v 'custom/js/console_select.js' %}"></script>
 <div class="console-header">
     <div class="console-header-inner">
         <div class="console-brand">

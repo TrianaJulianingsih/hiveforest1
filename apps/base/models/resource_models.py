@@ -4,7 +4,7 @@ from apps.base.models.people_models import Prefix, Suffix
 from apps.base.models.currency_models import Currency
 from import_export.widgets import ForeignKeyWidget
 from django_currentuser.middleware import get_current_authenticated_user
-from apps.base.models.utils import prepare_import, set_cby_uby
+from apps.base.models.utils_models import prepare_import, set_cby_uby
 from django.utils import timezone
 
 class VillageImportRsc(resources.ModelResource):

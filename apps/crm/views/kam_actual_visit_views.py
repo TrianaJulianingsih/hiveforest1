@@ -19,7 +19,7 @@ from django.views.generic import DetailView
 
 from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.mixins import ModelMetadataMixin
-from apps.base.models.utils import build_or_filter, get_nested_attr, toggle_status
+from apps.base.models.utils_models import build_or_filter, get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.crm.forms.kam_actual_visit_form import KAMActualVisitForm, KAMActualVisitItemFormSet
 from apps.crm.models.kpdm_models import KAMActualVisit, KAMActualVisitItem, KAMVisitPlan, KAMVisitPlanItem, KPDMCompetitor, KPDMProgress

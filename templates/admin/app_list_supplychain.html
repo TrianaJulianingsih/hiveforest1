@@ -1,3 +1,4 @@
+{% load qad_sd_tags %}
 <ul class="list-group striped-list hiveforest">
   <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Modules</h6>
@@ -104,6 +105,42 @@
       data-feature="SupplyChain Stock OTS Admin Link"
       data-description="User navigated to Stock OTS changelist">Stock</a>
   </li>
+  <li class="list-group-item hiveforest">
+    <b>Synchronization:</b>
+    <a href="{% url 'admin_qad_sync' %}" class="track-click"
+      data-feature="SupplyChain QAD Sync Monitor Admin Link"
+      data-description="User navigated to SCM Sync Monitor">SCM Sync Monitor</a>
+  </li>
+  {% qad_sd_access user as qad_sd %}
+  {% qad_sd_labels as qad_sd_label %}
+  {% if qad_sd.salesorder or qad_sd.deliveryorder or qad_sd.invoice or qad_sd.workorder %}
+  <li class="list-group-item hiveforest">
+    <b>{{ qad_sd_label.parent }}:</b>
+    {% if qad_sd.salesorder %}
+    <a href="{% url 'admin:supplychain_salesorder_changelist' %}" class="track-click"
+      data-feature="SupplyChain QAD Sales Orders Admin Link"
+      data-description="User navigated to QAD Sales Orders changelist">{{ qad_sd_label.salesorder }}</a>
+    {% endif %}
+    {% if qad_sd.deliveryorder %}
+    {% if qad_sd.salesorder %} | {% endif %}
+    <a href="{% url 'admin:supplychain_deliveryorder_changelist' %}" class="track-click"
+      data-feature="SupplyChain QAD Delivery Orders Admin Link"
+      data-description="User navigated to QAD Delivery Orders changelist">{{ qad_sd_label.deliveryorder }}</a>
+    {% endif %}
+    {% if qad_sd.invoice %}
+    {% if qad_sd.salesorder or qad_sd.deliveryorder %} | {% endif %}
+    <a href="{% url 'admin:supplychain_invoice_changelist' %}" class="track-click"
+      data-feature="SupplyChain QAD Invoices Admin Link"
+      data-description="User navigated to QAD Invoices changelist">{{ qad_sd_label.invoice }}</a>
+    {% endif %}
+    {% if qad_sd.workorder %}
+    {% if qad_sd.salesorder or qad_sd.deliveryorder or qad_sd.invoice %} | {% endif %}
+    <a href="{% url 'admin:supplychain_workorder_changelist' %}" class="track-click"
+      data-feature="SupplyChain QAD Work Orders Admin Link"
+      data-description="User navigated to QAD Work Orders changelist">{{ qad_sd_label.workorder }}</a>
+    {% endif %}
+  </li>
+  {% endif %}
 </ul>
 
 <script>

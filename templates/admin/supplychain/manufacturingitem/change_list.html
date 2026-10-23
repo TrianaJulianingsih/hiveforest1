@@ -117,12 +117,20 @@
         {% endif %}
       </div>
     </div>
-    {% if qad_last_date %}
-      <button type="button" class="btn btn-sm btn-success" data-toggle="modal" data-target="#qadSyncModal">
-        View Change Details
-        <i class="fas fa-chevron-right ml-1"></i>
-      </button>
-    {% endif %}
+    <div class="d-flex align-items-center" style="gap: 10px;">
+      <a href="{% url 'supplychain:qad_sync' %}" class="btn btn-sm btn-outline-primary font-weight-bold" style="border-radius: 8px; padding: 0.45rem 1rem;">
+        <i class="fas fa-desktop" style="margin-right: 8px !important;"></i> Open Frontend Version
+      </a>
+      <a href="{% url 'admin_qad_sync' %}" class="btn btn-sm btn-primary font-weight-bold" style="border-radius: 8px; padding: 0.45rem 1rem;">
+        <i class="fas fa-sync-alt" style="margin-right: 8px !important;"></i> Open SCM Sync Monitor
+      </a>
+      {% if qad_last_date %}
+        <button type="button" class="btn btn-sm btn-success font-weight-bold" style="border-radius: 8px; padding: 0.45rem 1rem;" data-toggle="modal" data-target="#qadSyncModal">
+          View Change Details
+          <i class="fas fa-chevron-right" style="margin-left: 8px !important;"></i>
+        </button>
+      {% endif %}
+    </div>
   </div>
 
   {{  block.super  }}

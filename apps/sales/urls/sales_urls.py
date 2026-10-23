@@ -3,6 +3,8 @@ from apps.sales.views.data_views import (
     outlet_list_view,
     outlet_ajax,
     distributor_data,
+    outlet_edit_view,
+    outlet_delete_view,
 )
 from apps.sales.views.territory_views import (
     region_matrix_view,
@@ -54,6 +56,8 @@ from apps.sales.views.sales_views import (
     RawMupSoDataView,
     RawAplSoListView,
     RawAplSoDataView,
+    RawAppSoListView,
+    RawAppSoDataView,
 )
 from .dashboard_urls import urlpatterns as dashboard_patterns
 from .product_urls import urlpatterns as product_patterns
@@ -63,16 +67,19 @@ app_name = "sales"
 urlpatterns = [
     path("outlets/", outlet_list_view, name="outlet_list"),
     path("outlet/ajax/", outlet_ajax, name="outlet_ajax"),
+    path("outlet/<int:pk>/edit/", outlet_edit_view, name="outlet_edit"),
+    path("outlet/<int:pk>/delete/", outlet_delete_view, name="outlet_delete"),
     path("distributors/", distributor_data, name="distributor_data"),
+    path("distributor/list/", distributor_data, name="distributor_list"),
     path("sync-so/", sync_so, name="sync-so"),
     path("selling-out/transactions/", sellingout_transactions, name="sellingout_transactions"),
     path(
-        "selling-out/missing-customers/",
+        "territory/missing-customers/",
         sellingout_missing_customers,
         name="sellingout_missing_customers",
     ),
     path(
-        "selling-out/missing-customers/<int:outlet_id>/",
+        "territory/missing-customers/<int:outlet_id>/",
         sellingout_assign_customer,
         name="sellingout_assign_customer",
     ),
@@ -178,6 +185,19 @@ urlpatterns = [
         name="raw_apl_so_data",
     ),
     # <!-- // FaisalS | Raw APL-SO Module URLs -->
+
+    # Raw APP-SO Module URLs
+    path(
+        "sales-module/raw-app-so/",
+        RawAppSoListView.as_view(),
+        name="raw_app_so_list",
+    ),
+    path(
+        "sales-module/raw-app-so/data/",
+        RawAppSoDataView.as_view(),
+        name="raw_app_so_data",
+    ),
+    # <!-- // FaisalS | Raw APP-SO Module URLs -->
     
     path(
         "territory/territory-assignment/",

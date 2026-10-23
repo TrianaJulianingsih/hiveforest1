@@ -11,63 +11,6 @@
     display: none !important;
   }
 
-  .sidebar-collapse .main-sidebar,
-  .sidebar-mini.sidebar-collapse .main-sidebar {
-    margin-left: 0 !important;
-    width: 250px !important;
-  }
-
-  .sidebar-collapse .content-wrapper,
-  .sidebar-collapse .main-footer,
-  .sidebar-collapse .main-header,
-  .sidebar-mini.sidebar-collapse .content-wrapper,
-  .sidebar-mini.sidebar-collapse .main-footer,
-  .sidebar-mini.sidebar-collapse .main-header {
-    margin-left: 250px !important;
-  }
-
-  .sidebar-collapse #sidebar-overlay {
-    display: none !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar>.nav-item {
-    min-width: 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar .nav-link {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    margin-left: 0 !important;
-    visibility: visible !important;
-    animation: none !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar .nav-link p,
-  .sidebar-collapse .main-sidebar .brand-text,
-  .sidebar-collapse .main-sidebar .user-panel>.info {
-    width: auto !important;
-    flex: 1 1 auto !important;
-    margin-left: 0 !important;
-    visibility: visible !important;
-    animation: none !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar .nav-item.has-treeview>.nav-link {
-    padding-right: 42px !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar .nav-item.has-treeview>.nav-link .right {
-    right: 22px !important;
-  }
-
-  .sidebar-collapse .main-sidebar .nav-sidebar .nav-item.has-treeview>.nav-link>p {
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    display: block !important;
-  }
 </style>
 
 <!-- Iconify Web Component -->
@@ -493,15 +436,16 @@
       try {
         var map = L.map('province-map', { scrollWheelZoom: false }).setView([-2.5, 118], 4.3);
 
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        var primaryTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
-          maxZoom: 10,
+          maxZoom: 19
         }).addTo(map);
 
-        primaryTile.on('tileerror', function () {
-          L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
-            maxZoom: 19
+        primaryTile.on('tileerror', function (error) {
+          console.warn('Primary Esri tile failed, using OSM fallback:', error);
+          L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
           }).addTo(map);
         });
 

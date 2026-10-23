@@ -1,0 +1,205 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% if picked %}{{ employee.name }} - KPI{% else %}{% trans "My KPI" %}{% endif %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/sheet_styles.html" %}
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% if picked %}{% trans "Employee KPI" %}{% else %}{% trans "My KPI" %}{% endif %}</b></h1>
+        {% if hr %}
+        <div class="card-tools">
+            <a href="{% url 'performance:team' %}?year={{ year }}" class="kpi-hv-btn is-sm is-muted"><i class="fas fa-users"></i> {% trans "All employees" %}</a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if team %}{% include "performance/partials/sheet_team.html" %}{% endif %}
+        {% include "performance/partials/sheet_header.html" %}
+
+        {% if not employee %}
+        <div class="kpi-empty">
+            <i class="fas fa-user-circle"></i>
+            {% if hr %}
+            <h3>{% trans "Choose an employee" %}</h3>
+            <p>{% trans "Search the employee above to open or create their KPI." %}</p>
+            <a href="{% url 'performance:team' %}?year={{ year }}" class="btn btn-primary btn-sm">{% trans "Open the employee list" %}</a>
+            {% else %}
+            <h3>{% trans "No employee linked" %}</h3>
+            <p>{% trans "Your user account is not linked to an employee. Contact HR to link your profile." %}</p>
+            {% endif %}
+        </div>
+
+        {% elif not sheet %}
+        {% include "performance/partials/sheet_create.html" %}
+
+        {% else %}
+        {# ── What to do now ── #}
+        <div class="kpi-guide kpi-guide-{{ sheet.sheet_status }}">
+            <i class="fas {% if sheet.sheet_status == 'draft' %}fa-pen{% elif sheet.sheet_status == 'waiting' %}fa-hourglass-half{% elif sheet.sheet_status == 'active' %}fa-tasks{% else %}fa-lock{% endif %}"></i>
+            <div>
+                {% if sheet.sheet_status == "draft" %}
+                    {% if can.is_owner and not hr %}
+                    <strong>{% trans "Set your KPI targets." %}</strong>
+                    {% trans "Add KPI under each perspective with its weight and the 5 target bands. Total KPI weight must be 100%. Then click Submit for approval." %}
+                    {% elif can.is_superior and not hr %}
+                    <strong>{% trans "Targets are being set." %}</strong>
+                    {% blocktrans with name=employee.name %}You can prepare the targets; {{ name }} reviews and submits them, then you approve.{% endblocktrans %}
+                    {% else %}
+                    <strong>{% trans "Targets are being set." %}</strong>
+                    {% trans "You can edit the targets and approve them directly." %}
+                    {% endif %}
+                    {% if not can.plan_open %}<div class="kpi-guide-note text-danger"><i class="fas fa-lock mr-1"></i>{% trans "Target setting is closed for this year; only HR can change it now." %}</div>
+                    {% elif can.period.plan_end %}<div class="small mt-1"><i class="far fa-calendar-alt mr-1"></i>{% blocktrans with d=can.period.plan_end|date:"j M Y" %}Deadline: {{ d }}{% endblocktrans %}</div>{% endif %}
+                {% elif sheet.sheet_status == "waiting" %}
+                    {% if can.can_approve %}
+                    <strong>{% trans "Targets waiting for your approval." %}</strong>
+                    {% trans "Review (and edit if needed), then Approve, or Return them with a note." %}
+                    {% else %}
+                    <strong>{% trans "Targets submitted." %}</strong>
+                    {% if approvers %}{% blocktrans with names=approvers|join:", " %}Waiting for approval by {{ names }} (or HR).{% endblocktrans %}{% else %}{% trans "HR is reviewing the targets." %}{% endif %}
+                    {% trans "Scores can be filled after approval." %}
+                    {% endif %}
+                {% elif sheet.sheet_status == "active" %}
+                    <strong>{% trans "Fill the achievement score." %}</strong>
+                    {% trans "Pick 1-5 for every KPI and core value based on the target bands, add evidence in Notes, then Submit." %}
+                    {% if not can.score_open %}
+                    <div class="kpi-guide-note text-danger"><i class="fas fa-lock mr-1"></i>
+                    {% if can.period.score_start and can.period.score_start > today %}{% blocktrans with d=can.period.score_start|date:"j M Y" %}Score filling opens on {{ d }}.{% endblocktrans %}
+                    {% else %}{% trans "Score filling is closed for this year; only HR can change it now." %}{% endif %}
+                    </div>
+                    {% elif can.period.score_end %}<div class="small mt-1"><i class="far fa-calendar-alt mr-1"></i>{% blocktrans with d=can.period.score_end|date:"j M Y" %}Deadline: {{ d }}{% endblocktrans %}</div>{% endif %}
+                {% else %}
+                    <strong>{% trans "Submitted." %}</strong>
+                    {% trans "This appraisal is locked. Only HR can reopen it." %}
+                {% endif %}
+                {% if sheet.hr_note and sheet.sheet_status in "draft,active" %}
+                <div class="kpi-guide-note"><i class="fas fa-comment-dots mr-1"></i><b>{% trans "Reviewer note" %}:</b> {{ sheet.hr_note }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if hr or can.can_return %}{% include "performance/partials/sheet_hr_panel.html" %}{% endif %}
+
+        <form method="post" id="kpi-form"{% if edit_plan %} data-plan-editor{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+
+            {% if edit_plan %}
+            {% include "performance/partials/sheet_plan.html" %}
+            {% else %}
+            {% include "performance/partials/sheet_scores.html" %}
+            {% endif %}
+
+            <div class="row mt-3">
+                <div class="col-lg-6 mb-3">
+                    <label class="font-weight-bold d-block mb-1" for="kpi-dev-notes">{% trans "Saran Pengembangan" %} <small class="text-muted font-weight-normal">({% trans "development notes" %})</small></label>
+                    {% if edit_plan or score_mode %}
+                    <textarea class="form-control form-control-sm" id="kpi-dev-notes" name="development_notes" rows="6">{{ sheet.development_notes }}</textarea>
+                    {% else %}
+                    <div class="border rounded p-2 bg-light kpi-notes-view">{{ sheet.development_notes|default:"-"|linebreaksbr }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-lg-6 mb-3">
+                    {% if sheet.targets_locked %}
+                    <div class="kpi-summary-card mt-0">
+                        <div class="summary-row">
+                            <span>{% trans "Individual Performance" %} [A] <small class="text-muted">× {{ sheet.kpi_pct|floatformat:"-2" }}%</small></span>
+                            <strong class="js-sum-kpi">{{ summary.subtotal_kpi|floatformat:2|default:"-" }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>{% trans "SPICA Core Value" %} [B] <small class="text-muted">× {{ sheet.value_pct|floatformat:"-2" }}%</small></span>
+                            <strong class="js-sum-value">{{ summary.subtotal_value|floatformat:2|default:"-" }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>{% trans "Total Score" %}</span>
+                            <strong class="js-total">{{ summary.total|floatformat:2|default:"-" }}</strong>
+                        </div>
+                        <div class="summary-row is-penalty">
+                            <span>{% trans "Disciplinary penalty (ST/SP)" %}</span>
+                            <strong>− {{ summary.penalty|floatformat:2 }}</strong>
+                        </div>
+                        <div class="summary-row summary-final">
+                            <span>{% trans "Final Score" %}</span>
+                            <span>
+                                <span class="js-final-score">{{ summary.final_score|floatformat:2|default:"-" }}</span>
+                                <span class="kpi-rating ml-2 js-rating{% if summary.rating_css %} rating-{{ summary.rating_css }}{% endif %}"{% if not summary.rating %} hidden{% endif %}>{{ summary.rating }}</span>
+                            </span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="kpi-summary-card mt-0">
+                        <div class="summary-row">
+                            <span>{% trans "Final score weight" %}</span>
+                            <span>
+                                {% if hr and edit_plan %}
+                                KPI <input type="number" step="0.01" min="0" max="100" name="kpi_pct" value="{{ sheet.kpi_pct|floatformat:'-2' }}" class="kpi-pct-input">%
+                                · SPICA <input type="number" step="0.01" min="0" max="100" name="value_pct" value="{{ sheet.value_pct|floatformat:'-2' }}" class="kpi-pct-input">%
+                                {% else %}
+                                <strong>KPI {{ sheet.kpi_pct|floatformat:"-2" }}% · SPICA {{ sheet.value_pct|floatformat:"-2" }}%</strong>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="summary-row">
+                            <span>{% trans "Total KPI weight" %}</span>
+                            <strong class="js-kpi-total-2">{{ summary.kpi_weight_total|floatformat:"-2" }}%</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>{% trans "Total core value weight" %}</span>
+                            <strong>{{ summary.value_weight_total|floatformat:"-2" }}%</strong>
+                        </div>
+                        <div class="summary-row text-muted small">
+                            <span>{% trans "Scores are filled after HR approves the targets." %}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="kpi-actions">
+                {% if edit_plan %}
+                <button type="submit" name="action" value="save_plan" class="btn btn-success"><i class="fas fa-save"></i> {% trans "Save draft" %}</button>
+                {% if can.can_submit_plan %}
+                <button type="submit" name="action" value="submit_plan" class="btn btn-primary"
+                        data-confirm="{% trans 'Submit the targets for approval? You cannot edit them while they are reviewed.' %}">
+                    <i class="fas fa-paper-plane"></i> {% trans "Submit for approval" %}
+                </button>
+                {% endif %}
+                {% if can.can_approve %}
+                <button type="submit" name="action" value="approve" class="btn btn-primary"
+                        data-confirm="{% trans 'Approve these targets? The employee can then fill the scores.' %}">
+                    <i class="fas fa-check"></i> {% trans "Approve targets" %}
+                </button>
+                {% endif %}
+                {% elif score_mode %}
+                <button type="submit" name="action" value="save_scores" class="btn btn-success"><i class="fas fa-save"></i> {% trans "Save draft" %}</button>
+                <button type="submit" name="action" value="submit_scores" class="btn btn-primary"
+                        data-confirm="{% trans 'Submit the appraisal? Scores are locked after submit; only HR can reopen it.' %}">
+                    <i class="fas fa-paper-plane"></i> {% trans "Submit" %}
+                </button>
+                {% elif can.can_approve %}
+                <button type="submit" name="action" value="approve" class="btn btn-primary"
+                        data-confirm="{% trans 'Approve these targets? The employee can then fill the scores.' %}">
+                    <i class="fas fa-check"></i> {% trans "Approve targets" %}
+                </button>
+                {% endif %}
+                <span class="text-muted small js-dirty-hint" hidden><i class="fas fa-circle text-warning mr-1"></i>{% trans "Unsaved changes" %}</span>
+            </div>
+        </form>
+
+        {% if cascade_team and kpi_items %}{% include "performance/partials/sheet_cascade.html" %}{% endif %}
+        {% endif %}
+    </div>
+</div>
+
+{% include "performance/partials/confirm_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% if hr %}{% include "performance/partials/kpi_employee_select_js.html" %}{% endif %}
+{% include "performance/partials/sheet_js.html" %}
+{% endblock %}

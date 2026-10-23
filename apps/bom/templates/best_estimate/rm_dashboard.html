@@ -3,51 +3,10 @@
 
 {% block datatable_css %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20260721-1">
+  <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'custom/css/console_access.css' %}">
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20261016-8">
   <style>
-    .rm-header-card {
-      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-      color: #fff;
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-    .rm-header-title {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 15px;
-      border-bottom: 1px solid rgba(255,255,255,0.2);
-      padding-bottom: 10px;
-    }
-    .rm-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 15px;
-    }
-    .rm-meta-item {
-      display: flex;
-      flex-direction: column;
-    }
-    .rm-meta-label {
-      font-size: 0.8rem;
-      opacity: 0.8;
-      text-transform: uppercase;
-      margin-bottom: 4px;
-    }
-    .rm-meta-value {
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-    .rm-area-badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      padding: 2px 8px;
-      border-radius: 4px;
-      margin-right: 5px;
-      font-size: 0.9rem;
-    }
-
     /* Top Scrollbar Wrapper */
     .rm-scroll-top-wrapper {
       overflow-x: auto;
@@ -294,61 +253,142 @@
   </style>
 {% endblock %}
 
+{% block breadcrumbs %}
+{# Native breadcrumbs suppressed in favor of unified in-console navigation #}
+{% endblock %}
+
 {% block content %}
 {{ block.super }}
 {% get_translations 'best_estimate' as t %}
 
-<div class="container-fluid py-3 rm-dashboard-page"
-     data-url-data="{% url 'bom:best_estimate:best_estimate_rm_dashboard_data_ajax' %}"
-     data-url-export="{% url 'bom:best_estimate:best_estimate_rm_export_excel' %}"
-     data-url-save-draft="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
-     data-url-approve="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
-     data-url-reject="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}">
-  
-  <!-- Period Filter & Export Toolbar -->
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="d-flex align-items-center">
-      <label for="rm-period-filter" class="mr-2 mb-0 font-weight-bold">Periode:</label>
-      <input type="month" id="rm-period-filter" class="form-control form-control-sm" value="{{ default_period }}">
-    </div>
-    <div>
-      <button id="rm-btn-export" class="btn btn-sm btn-success" disabled>
-        <i class="fa fa-file-excel"></i> Export Excel
-      </button>
-      <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-sm btn-secondary">
-        Worksheet View
-      </a>
-    </div>
-  </div>
+<div class="hf-page-container">
+  <div class="hf-console best-estimate-page rm-dashboard-page"
+       data-url-data="{% url 'bom:best_estimate:best_estimate_rm_dashboard_data_ajax' %}"
+       data-url-export="{% url 'bom:best_estimate:best_estimate_rm_export_excel' %}"
+       data-url-save-draft="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+       data-url-approve="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+       data-url-reject="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}">
 
-  <!-- Header Card (Info RM) -->
-  <div class="rm-header-card">
-    <div class="rm-header-title" id="rm-company-name">PT Otsuka Indonesia</div>
-    <div class="rm-meta-grid">
-      <div class="rm-meta-item">
-        <span class="rm-meta-label">Regional Manager</span>
-        <span class="rm-meta-value" id="rm-name">-</span>
+    <!-- 1. Breadcrumbs Navigation -->
+    <nav class="hf-breadcrumb">
+      <a href="/">Home</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">BOM & Operations</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">{{ t.page_title|default:'Best Estimate' }}</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <span class="current">{{ t.rm_review|default:'RM Review' }}</span>
+    </nav>
+
+    <!-- 2. Page Head with View Switcher -->
+    <div class="hf-page-head">
+      <div class="hf-page-title-box">
+        <div class="hf-header-icon-box">
+          <i class="fas fa-clipboard-check"></i>
+        </div>
+        <div>
+          <h2>{{ t.page_title|default:'Best Estimate' }} - {{ t.rm_review|default:'RM Review' }}</h2>
+          <p>{{ t.rm_dashboard_subtitle|default:'Regional consolidation, Area Manager forecast review, and submission approvals' }}</p>
+        </div>
       </div>
-      <div class="rm-meta-item">
-        <span class="rm-meta-label">Region</span>
-        <span class="rm-meta-value" id="rm-region-name">-</span>
-      </div>
-      <div class="rm-meta-item">
-        <span class="rm-meta-label">Region Code</span>
-        <span class="rm-meta-value" id="rm-region-code">-</span>
-      </div>
-      <div class="rm-meta-item" style="grid-column: span 2;">
-        <span class="rm-meta-label">Areas</span>
-        <div id="rm-areas-list" class="mt-1">
-          <span class="text-muted">Loading areas...</span>
+      <div class="hf-head-actions">
+        <!-- Segmented View Switcher -->
+        <div class="hf-view-switcher">
+          <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="hf-switch-btn" title="{{ t.worksheet|default:'Worksheet' }}">
+            <i class="fas fa-calculator mr-1"></i> {{ t.worksheet|default:'Worksheet' }}
+          </a>
+          <a href="{% url 'bom:best_estimate:best_estimate_rm_list' %}" class="hf-switch-btn active" title="{{ t.rm_review|default:'RM Review' }}">
+            <i class="fas fa-clipboard-check mr-1"></i> {{ t.rm_review|default:'RM Review' }}
+          </a>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Dashboard Grid -->
-  <div class="card">
-    <div class="card-body p-2">
+    <!-- 3. Metadata Header Info Card (Harmonized with Console Standard) -->
+    <div class="be-info-card">
+      <div class="be-page-headline">
+        <div>
+          <p class="be-company-name" id="rm-company-name">PT Otsuka Indonesia</p>
+          <h3 class="be-page-title" id="rm-page-title">REGIONAL MANAGER REVIEW (<span id="rm-period-title">{{ default_period }}</span>)</h3>
+        </div>
+        <div class="be-status-badge-wrap">
+          <span id="rm-status-label" class="badge badge-info be-status-pill">
+            RM Overview
+          </span>
+        </div>
+      </div>
+      <div class="be-info-grid">
+        <div class="be-info-item">
+          <span class="be-info-label">Regional Manager</span>
+          <span class="be-info-value" id="rm-name">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">Region</span>
+          <span class="be-info-value" id="rm-region-name">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">Region Code</span>
+          <span class="be-info-value font-mono-numbers" id="rm-region-code">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">{{ t.col_period|default:'Period' }}</span>
+          <span class="be-info-value font-mono-numbers" id="rm-period-meta">{{ default_period }}</span>
+        </div>
+        <div class="be-info-item" style="grid-column: 1 / -1;">
+          <span class="be-info-label">Covered AM Areas</span>
+          <div id="rm-areas-list" class="mt-1 d-flex flex-wrap" style="gap: 6px;">
+            <span class="text-muted">Loading areas...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Period Filter & Actions Toolbar -->
+    <div class="be-toolbar">
+      <div class="be-toolbar-filters">
+        <div class="be-filter-group be-period-filter-wrapper position-relative">
+          <label class="be-filter-label" for="rm-period-filter">
+            <i class="fas fa-calendar-alt text-primary mr-1"></i> {{ t.col_period|default:'Period' }}
+          </label>
+          <div class="input-group be-period-group" id="rm-period-picker-trigger" style="cursor: pointer; width: 170px;">
+            <input type="text" id="rm-period-filter" readonly class="form-control be-filter-input font-mono-numbers text-center font-weight-bold" value="{{ default_period }}" title="{{ t.select_period|default:'Select Period' }}" style="cursor: pointer; background-color: #ffffff !important;">
+            <div class="input-group-append">
+              <button class="btn be-picker-btn" type="button" id="rm-period-btn" title="{{ t.select_period|default:'Select Period' }}">
+                <i class="fas fa-calendar-alt"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Built-in HiveForest Month Picker Popover -->
+          <div class="hf-month-popover" id="rm-month-popover" style="display: none;">
+            <div class="hf-month-popover-header">
+              <button type="button" class="hf-month-nav-btn" id="rm-year-prev"><i class="fas fa-chevron-left"></i></button>
+              <span class="hf-month-year-label" id="rm-year-label">2026</span>
+              <button type="button" class="hf-month-nav-btn" id="rm-year-next"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="hf-month-grid" id="rm-month-grid"></div>
+          </div>
+        </div>
+      </div>
+      <div class="be-toolbar-actions">
+        <!-- Export Excel -->
+        <button id="rm-btn-export" class="hf-btn-excel" disabled title="{{ t.btn_export_excel|default:'Export Excel' }}">
+          <i class="fas fa-file-excel mr-1"></i> {{ t.btn_export_excel|default:'Export Excel' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Consolidation Table Card -->
+    <div class="card be-table-card">
+      <div class="be-table-header-bar">
+        <div class="d-flex align-items-center">
+          <i class="fas fa-table text-primary mr-2"></i>
+          <span class="font-weight-bold" style="font-size: 0.92rem; color: #0f172a;">Regional Consolidation & Review Worksheet</span>
+        </div>
+        <div class="small text-muted">
+          <i class="fas fa-info-circle mr-1 text-info"></i> Review Area Managers estimates and approve submission
+        </div>
+      </div>
+      <div class="card-body p-2">
       
       <!-- Top Scrollbar -->
       <div class="rm-scroll-top-wrapper" id="rm-scroll-top-wrapper">
@@ -380,9 +420,9 @@
           </tbody>
         </table>
       </div>
-
     </div>
   </div>
+</div>
 </div>
 {% endblock %}
 
@@ -391,5 +431,5 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="{% static 'bom/js/best_estimate_rm.js' %}?v=20260721-3"></script>
+  <script src="{% static 'bom/js/best_estimate_rm.js' %}?v=20261016-5"></script>
 {% endblock %}

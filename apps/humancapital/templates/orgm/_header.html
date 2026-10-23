@@ -1,0 +1,39 @@
+{% load i18n static console_i18n_tags custom_filters_tags %}
+{% console_js_i18n %}
+<script src="{% static_v 'custom/js/console_select.js' %}"></script>
+<div class="console-header orgm-header">
+    <div class="console-header-inner">
+        <div class="console-brand">
+            <div class="console-logo"><i class="fas fa-sitemap"></i></div>
+            <div>
+                <h1>{% trans "Organization Management" %}</h1>
+                <p>{% trans "Structure and People" %}</p>
+            </div>
+        </div>
+        <nav class="console-tabs">
+            <a href="{% url 'humancapital:orgm-organization-list' %}" class="console-tab {% if active_orgm_tab == 'organization' %}active{% endif %}">{% trans "Organization" %}</a>
+            <a href="{% url 'humancapital:orgm-position-list' %}" class="console-tab {% if active_orgm_tab == 'position' %}active{% endif %}">{% trans "Position" %}</a>
+            <a href="{% url 'humancapital:orgm-employee-list' %}" class="console-tab {% if active_orgm_tab == 'employee' %}active{% endif %}">{% trans "Employee" %}</a>
+            <a href="{% url 'humancapital:orgm-assignment-list' %}" class="console-tab {% if active_orgm_tab == 'assignment' %}active{% endif %}">{% trans "Assignment" %}</a>
+            <a href="{% url 'humancapital:orgm-organogram' %}" class="console-tab {% if active_orgm_tab == 'organogram' %}active{% endif %}">{% trans "Organogram" %}</a>
+        </nav>
+    </div>
+</div>
+{# Same instant tab switching as Access Console: prerender console pages on hover (Chrome/Edge). #}
+<script type="speculationrules">
+{
+  "prerender": [{
+    "where": {
+      "and": [
+        {"href_matches": "/*/humancapital/orgm/*"},
+        {"not": {"href_matches": "*/ajax/*"}},
+        {"not": {"href_matches": "*/export/*"}},
+        {"not": {"href_matches": "*/delete/*"}},
+        {"not": {"href_matches": "*/data/*"}},
+        {"not": {"href_matches": "*/version/*"}}
+      ]
+    },
+    "eagerness": "moderate"
+  }]
+}
+</script>

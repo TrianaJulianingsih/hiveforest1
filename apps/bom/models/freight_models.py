@@ -5,7 +5,7 @@ from django.db.models.functions import Lower
 from django.utils.text import slugify
 
 from apps.base.models.abstract_models import GenericAbstract
-from apps.base.models.utils import EncryptedUploadTo
+from apps.base.models.utils_models import EncryptedUploadTo
 from apps.base.mixins import SystemLogModelMixin
 
 

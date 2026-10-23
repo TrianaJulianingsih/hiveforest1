@@ -139,8 +139,8 @@ $(document).ready(function () {
                     ${row.email
                         ? `<button type="button" class="hf-action-btn mail" onclick="confirmSendCredentials(${row.id}, '${label}', '${mailArg}')" title="${hfT('Send login email')}"><i class="far fa-envelope"></i></button>`
                         : `<button type="button" class="hf-action-btn mail" disabled title="${hfT('No email address on this user')}"><i class="far fa-envelope"></i></button>`}
-                    <button type="button" class="hf-action-btn ${isActive ? 'warn' : 'success'}" onclick="confirmToggleUser(${row.id}, '${label}', ${isActive})" title="${isActive ? hfT('Deactivate') : hfT('Activate')}">
-                        <i class="fas ${isActive ? 'fa-user-slash' : 'fa-user-check'}"></i>
+                    <button type="button" class="hf-action-btn ${isActive ? 'success' : 'muted'}" onclick="confirmToggleUser(${row.id}, '${label}', ${isActive})" title="${isActive ? hfT('Deactivate') : hfT('Activate')}">
+                        <i class="fas ${isActive ? 'fa-user-check' : 'fa-user-slash'}"></i>
                     </button>
                     <button type="button" class="hf-action-btn delete" onclick="confirmDeleteUser(${row.id}, '${label}')" title="${hfT('Delete')}"><i class="far fa-trash-alt"></i></button>`;
                 }

@@ -122,7 +122,7 @@ def sellingout_transactions(request):
     filters["date_from"] = filters["date_from"] or today.replace(day=1).isoformat()
     filters["date_to"] = filters["date_to"] or today.isoformat()
     context = {
-        "title": "Selling Out Transactions",
+        # "title": "Selling Out Transactions",
         "filters": filters,
         "businesses": businesses,
         "areas": Branch.objects.filter(deleted=False, status=1)

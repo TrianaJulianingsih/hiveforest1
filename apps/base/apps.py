@@ -44,6 +44,6 @@ class BaseConfig(AppConfig):
         connection_created.connect(create_test_schemas)
 
         # Role > Data Access: limit business/product data to the user's role scopes, app-wide
-        from apps.base.utils.data_scope_filter import install as install_data_scope
+        from apps.base.utils.data_scope_filter_utils import install as install_data_scope
         install_data_scope()
 

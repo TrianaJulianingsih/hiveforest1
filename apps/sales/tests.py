@@ -207,6 +207,58 @@ class SalesViewTests(TestCase):
             ).exists()
         )
 
+    def test_outlet_edit_view(self):
+        self.client.force_login(self.user)
+        outlet = Outlet.objects.create(name="Apotek Sehat", code="OUT-001", address="Jl. Merdeka")
+        
+        # Test GET
+        response = self.client.get(reverse("sales:outlet_edit", kwargs={"pk": outlet.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "sales/outlet_form.html")
+
+        # Test POST update
+        SystemLog.objects.all().delete()
+        post_data = {
+            "name": "Apotek Sehat Baru",
+            "code": outlet.code,
+            "address": "Jl. Sudirman No. 10",
+            "status": 1,
+        }
+        response = self.client.post(reverse("sales:outlet_edit", kwargs={"pk": outlet.pk}), post_data)
+        self.assertEqual(response.status_code, 302)
+        outlet.refresh_from_db()
+        self.assertEqual(outlet.name, "Apotek Sehat Baru")
+        self.assertEqual(outlet.address, "Jl. Sudirman No. 10")
+        self.assertTrue(
+            SystemLog.objects.filter(
+                action=LogAction.UPDATE,
+                module="Sales",
+                feature="Outlet Edit",
+            ).exists()
+        )
+
+    def test_outlet_delete_soft_delete(self):
+        self.client.force_login(self.user)
+        outlet = Outlet.objects.create(name="Apotek Tutup", code="OUT-DEL")
+
+        SystemLog.objects.all().delete()
+        response = self.client.post(
+            reverse("sales:outlet_delete", kwargs={"pk": outlet.pk}),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        outlet.refresh_from_db()
+        self.assertTrue(outlet.deleted)
+        self.assertIsNotNone(outlet.dat)
+        self.assertEqual(outlet.dby, self.user)
+        self.assertTrue(
+            SystemLog.objects.filter(
+                action=LogAction.DELETE,
+                module="Sales",
+                feature="Outlet Delete",
+            ).exists()
+        )
+
     def test_territory_matrix_view_logging(self):
         self.client.force_login(self.user)
         SystemLog.objects.all().delete()

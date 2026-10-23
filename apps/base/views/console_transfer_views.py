@@ -3,13 +3,12 @@ import csv
 import io
 import logging
 
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse_lazy
 from django.utils import timezone
-from apps.base.utils.console_i18n import ct as _
+from apps.base.utils.console_i18n_utils import ct as _
 from django.views import View
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
@@ -18,7 +17,7 @@ from openpyxl.utils import get_column_letter
 from apps.base.forms.group_forms import GroupForm
 from apps.base.forms.role_forms import RoleForm
 from apps.base.forms.user_forms import UserAccountForm
-from apps.base.mixins import SystemLogMixin
+from apps.base.mixins import ConsoleStaffRequiredMixin, SystemLogMixin
 from apps.base.models import Role
 from apps.base.models.system_log_models import LogAction
 from apps.base.user_models import ForcePasswordStatus
@@ -58,7 +57,7 @@ def xlsx_response(filename, title, headers, rows, widths=None):
 
 # ---------------------------------------------------------------- Export
 
-class ConsoleExport(LoginRequiredMixin, SystemLogMixin, View):
+class ConsoleExport(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """?fmt=csv|xlsx|json, honouring the list's current search, filters and sort. PDF is drawn client-side from json."""
     login_url = reverse_lazy("login")
     log_module = LOG_MODULE
@@ -216,7 +215,7 @@ def user_lookup(**filters):
     return users
 
 
-class ConsoleImportTemplate(LoginRequiredMixin, View):
+class ConsoleImportTemplate(ConsoleStaffRequiredMixin, View):
     login_url = reverse_lazy("login")
     importer = None
 
@@ -226,7 +225,7 @@ class ConsoleImportTemplate(LoginRequiredMixin, View):
                              widths={h: 30 for h in imp.headers})
 
 
-class ConsoleImport(LoginRequiredMixin, SystemLogMixin, View):
+class ConsoleImport(ConsoleStaffRequiredMixin, SystemLogMixin, View):
     """Validates every row first; any error means nothing is saved. Rows whose key already exists are skipped."""
     login_url = reverse_lazy("login")
     log_module = LOG_MODULE

@@ -408,15 +408,18 @@ $(document).ready(function() {
   const mapPoints = {{ map_points_json|safe }};
   let map = L.map('subdist-map').setView([-0.7893, 113.9213], 5); // Center on Indonesia
 
+  // Esri World Street Map (Free, Enterprise-Grade, No 403 Block Policy)
   const primaryTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 18,
-    attribution: 'Tiles &copy; Esri'
+    maxZoom: 19,
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom'
   }).addTo(map);
 
-  primaryTile.on('tileerror', function() {
-    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+  primaryTile.on('tileerror', function(error) {
+    console.warn('Esri tile error, fallback to CartoDB Voyager:', error);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
+      subdomains: 'abcd',
+      attribution: '&copy; CARTO'
     }).addTo(map);
   });
 

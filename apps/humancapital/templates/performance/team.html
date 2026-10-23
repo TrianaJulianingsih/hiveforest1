@@ -1,0 +1,233 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "Employee KPI" %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/sheet_styles.html" %}
+<style>
+    .kpi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+    @media (max-width: 991.98px) { .kpi-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .kpi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-stat {
+        display: block;
+        padding: 0.7rem 0.85rem;
+        border: 1px solid #c5d3e8;
+        border-radius: 0.35rem;
+        background: #fff;
+        color: #212529;
+        text-decoration: none;
+    }
+    .kpi-stat:hover { border-color: #2f5597; text-decoration: none; color: #212529; }
+    .kpi-stat.is-active { border-color: #2f5597; box-shadow: inset 0 -3px 0 #2f5597; background: #f4f7fb; }
+    .kpi-stat .stat-label { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6c757d; }
+    .kpi-stat .stat-value { display: flex; align-items: center; justify-content: space-between; font-size: 1.35rem; font-weight: 700; color: #2f5597; }
+    .kpi-stat .stat-value .fas { font-size: 0.95rem; color: #9db3d9; }
+    .kpi-stat.is-warn .stat-value { color: #b37400; }
+    .kpi-tools { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    .kpi-tool {
+        flex: 1 1 18rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid #e9eef5;
+        border-radius: 0.35rem;
+        background: #fafbfd;
+    }
+    .kpi-tool h3 { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #2f5597; margin: 0 0 0.25rem; }
+    .kpi-tool p { font-size: 0.8rem; color: #6c757d; margin: 0 0 0.6rem; }
+    .kpi-ratings { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.75rem; }
+    .kpi-ratings .kpi-rating { border: 1px solid #e9eef5; }
+    .kpi-progress { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: #6c757d; }
+    .kpi-progress .bar { flex: 1; height: 6px; min-width: 50px; background: #e9eef5; border-radius: 3px; overflow: hidden; }
+    .kpi-progress .bar span { display: block; height: 100%; background: #70ad47; }
+</style>
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% trans "Employee KPI" %}</b></h1>
+    </div>
+    <div class="card-body">
+        <div class="my-kpi-meta">
+            <div class="my-kpi-meta-top">
+                <div>
+                    <h2>{% trans "Performance Appraisal" %} {{ year }}</h2>
+                    <div class="meta-subtitle">
+                        {% trans "Every employee's KPI sheet, its status and score." %}
+                        {% if avg_final %}· {% trans "Average final score" %}: <b>{{ avg_final|floatformat:2 }}</b>{% endif %}
+                        {% if period %}<br><i class="far fa-calendar-alt mr-1"></i>{% trans "Targets" %}: {{ period.plan_start|date:"j M Y"|default:"…" }} – {{ period.plan_end|date:"j M Y"|default:"…" }} · {% trans "Scores" %}: {{ period.score_start|date:"j M Y"|default:"…" }} – {{ period.score_end|date:"j M Y"|default:"…" }}
+                        {% else %}<br><a href="{% url 'performance:settings' %}" class="text-white"><u>{% trans "Set the schedule (deadlines) for this year" %}</u></a>{% endif %}
+                    </div>
+                </div>
+                <form method="get" class="my-kpi-period-form">
+                    <div class="my-kpi-period-box" style="flex-wrap:wrap;gap:.5rem;">
+                        <span class="period-label">{% trans "Year" %}</span>
+                        <select name="year">
+                            {% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+                        </select>
+                        {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+                        <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" style="width:12rem" placeholder="{% trans 'Name or code' %}">
+                        <button type="submit" class="my-kpi-btn-load"><i class="fas fa-search"></i> {% trans "Show" %}</button>
+                    </div>
+                </form>
+            </div>
+            <div class="my-kpi-meta-footer">
+                <span class="footer-step"><span class="step-no">1</span>{% trans "Import Excel or create / copy the KPI" %}</span>
+                <span class="footer-step"><span class="step-no">2</span>{% trans "Employee sets targets, superior or HR approves" %}</span>
+                <span class="footer-step"><span class="step-no">3</span>{% trans "Employee fills scores and submits" %}</span>
+            </div>
+        </div>
+
+        <div class="kpi-stats">
+            {% for s in stats %}
+            <a class="kpi-stat{% if s.key == status %} is-active{% endif %}{% if s.count and s.key in 'waiting,none,overdue' and s.key %} is-warn{% endif %}"
+               href="?year={{ year }}{% if s.key %}&status={{ s.key }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">
+                <span class="stat-label">{{ s.label }}</span>
+                <span class="stat-value">{{ s.count }} <i class="fas {{ s.icon }}"></i></span>
+            </a>
+            {% endfor %}
+        </div>
+
+        <div class="kpi-tools">
+            <div class="kpi-tool">
+                <h3><i class="fas fa-file-excel mr-1"></i>{% trans "Import appraisal Excel" %}</h3>
+                <p>{% trans "Use for KPI that already exist in Excel. Each sheet is matched to an employee by NAME; the sheet goes straight to score filling." %}</p>
+                <button type="button" class="btn btn-sm btn-primary" id="kpi-import-toggle" aria-controls="kpi-import-panel" aria-expanded="false">
+                    <i class="fas fa-file-import"></i> {% trans "Import Excel" %}
+                </button>
+            </div>
+            <div class="kpi-tool">
+                <h3><i class="fas fa-copy mr-1"></i>{% blocktrans with prev=year|add:"-1" %}Copy from {{ prev }}{% endblocktrans %}</h3>
+                <p>
+                    {% blocktrans with prev=year|add:"-1" total=prev_year_count %}Create {{ year }} drafts for every employee who had a KPI in {{ prev }} ({{ total }} sheets). They review the targets and submit for approval.{% endblocktrans %}
+                </p>
+                <form method="post" action="{% url 'performance:copy_all' %}" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <button type="submit" class="btn btn-sm btn-primary"{% if not prev_year_count %} disabled{% endif %}
+                            data-confirm="{% blocktrans with prev=year|add:'-1' %}Create {{ year }} KPI drafts copied from {{ prev }}? Employees who already have a {{ year }} KPI are skipped.{% endblocktrans %}">
+                        <i class="fas fa-copy"></i> {% trans "Copy all" %}
+                    </button>
+                </form>
+            </div>
+            <div class="kpi-tool">
+                <h3><i class="fas fa-user-plus mr-1"></i>{% trans "One employee" %}</h3>
+                <p>{% trans "Open an employee to create, edit or review their KPI." %}</p>
+                <form method="get" action="{% url 'performance:my_kpi' %}" class="d-flex flex-wrap m-0" style="gap:.4rem">
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <select name="employee" class="form-control form-control-sm kpi-employee-select" required></select>
+                    <button type="submit" class="btn btn-sm btn-primary">{% trans "Open" %}</button>
+                </form>
+            </div>
+        </div>
+
+        {% include "performance/partials/kpi_import_card.html" %}
+
+        {% if status == "none" %}
+        <div class="my-kpi-meta">
+            <div class="table-responsive my-kpi-period-table-wrap pt-3">
+                <table class="table table-sm table-hover">
+                    <thead><tr><th style="width:4%">#</th><th>{% trans "Employee" %}</th><th>{% trans "Code" %}</th><th>{% trans "Level" %}</th><th class="text-right">{% trans "Actions" %}</th></tr></thead>
+                    <tbody>
+                        {% for emp in missing %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ emp.name }}</strong></td>
+                            <td>{{ emp.code }}</td>
+                            <td>{{ emp.employee_level.name|default:"-" }}</td>
+                            <td class="text-right">
+                                <a href="{% url 'performance:my_kpi' %}?employee={{ emp.pk }}&year={{ year }}" class="my-kpi-btn-action is-primary">
+                                    <i class="fas fa-plus"></i> {% trans "Create KPI" %}
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">{% trans "Every active employee has a KPI for this year." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="my-kpi-meta">
+            <div class="table-responsive my-kpi-period-table-wrap pt-3">
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th style="width:4%">#</th>
+                            <th>{% trans "Employee" %}</th>
+                            <th>{% trans "Level" %}</th>
+                            <th>{% trans "Source" %}</th>
+                            <th class="text-center">{% trans "Status" %}</th>
+                            <th style="width:14%">{% trans "Scores filled" %}</th>
+                            <th class="text-center">{% trans "Final" %}</th>
+                            <th class="text-right">{% trans "Actions" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ row.employee.name }}</strong><div class="small text-muted">{{ row.employee.code }}</div></td>
+                            <td>{{ row.employee.employee_level.name|default:"-" }}</td>
+                            <td class="small">
+                                {% if row.source == "import" %}<i class="fas fa-file-excel text-success"></i>{% elif row.source == "copy" %}<i class="fas fa-copy text-primary"></i>{% else %}<i class="fas fa-keyboard text-muted"></i>{% endif %}
+                                {{ row.get_source_display }}
+                            </td>
+                            <td class="text-center">
+                                <span class="status-pill is-{{ row.sheet_status }}">{{ row.get_sheet_status_display }}</span>
+                                {% if row.is_overdue %}<span class="status-pill is-overdue">{% trans "Overdue" %}</span>{% endif %}
+                                {% if row.approvers %}<div class="small text-muted">{% trans "approver" %}: {{ row.approvers|join:", " }}</div>{% endif %}
+                            </td>
+                            <td>
+                                {% if row.item_total %}
+                                <div class="kpi-progress">
+                                    <span class="bar"><span style="width:{% widthratio row.item_filled row.item_total 100 %}%"></span></span>
+                                    {{ row.item_filled }}/{{ row.item_total }}
+                                </div>
+                                {% else %}<span class="small text-muted">{% trans "no rows" %}</span>{% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if row.final_score != None %}
+                                <strong>{{ row.final_score|floatformat:2 }}</strong>
+                                {% if row.sheet_status == "submitted" %}<div class="kpi-rating rating-{{ row.rating_css }} p-0">{{ row.rating }}</div>{% endif %}
+                                {% else %}-{% endif %}
+                            </td>
+                            <td class="text-right">
+                                <span class="my-kpi-row-actions">
+                                    <a href="{% url 'performance:my_kpi' %}?employee={{ row.employee_id }}&year={{ row.year }}" class="my-kpi-btn-action is-primary">
+                                        {% if row.sheet_status == "waiting" %}<i class="fas fa-check"></i> {% trans "Review" %}{% else %}<i class="fas fa-eye"></i> {% trans "Open" %}{% endif %}
+                                    </a>
+                                    <a href="{% url 'performance:export_sheet' row.pk %}" class="my-kpi-btn-action is-download" title="{% trans 'Export Excel' %}"><i class="fas fa-download"></i></a>
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                {% if status or q %}{% trans "No KPI sheet matches the filter." %}{% else %}{% trans "No KPI for this year yet. Import the Excel, copy last year's, or open an employee to create one." %}{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if ratings %}
+            <div class="my-kpi-meta-footer">
+                <div class="kpi-ratings">
+                    <b class="mr-1">{% trans "Ratings (submitted)" %}:</b>
+                    {% for r in ratings %}<span class="kpi-rating rating-{{ r.css }}">{{ r.label }}: {{ r.count }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% include "performance/partials/confirm_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% include "performance/partials/kpi_employee_select_js.html" %}
+{% include "performance/partials/sheet_js.html" %}
+{% endblock %}

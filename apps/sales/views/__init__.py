@@ -1,5 +1,11 @@
 from .dashboard_views import sales_dashboard, ecatalog_dashboard, iqvia_itma_dashboard
-from .data_views import outlet_list_view, distributor_data, outlet_ajax
+from .data_views import (
+    outlet_list_view,
+    distributor_data,
+    outlet_ajax,
+    outlet_edit_view,
+    outlet_delete_view,
+)
 from .territory_views import (
     region_matrix_view,
     region_matrix_update,
@@ -35,6 +41,8 @@ __all__ = [
     "outlet_list_view",
     "distributor_data",
     "outlet_ajax",
+    "outlet_edit_view",
+    "outlet_delete_view",
     "region_matrix_view",
     "region_matrix_update",
     "area_matrix_view",

@@ -14,8 +14,8 @@ class AppVersion(GenericAbstract):
         unique=True,
         validators=[
             RegexValidator(
-                regex=r"^\d+\.\d+(\.\d+)?$",
-                message=_("Version format must be like: 1.0, 1.1, 2.0.1"),
+                regex=r"^\d+\.\d+(\.\d+)?(-[a-zA-Z0-9.-]+)?$",
+                message=_("Version format must be like: 1.0, 1.1, 2.0.1, 12.1-alpha"),
             )
         ],
         verbose_name=_("Version Number"),
@@ -87,7 +87,7 @@ class AppVersion(GenericAbstract):
         qs = cls.objects.prefetch_related("features")
         if connection.vendor == "postgresql":
             return qs.annotate(
-                _v_sort=RawSQL("string_to_array(version_number, '.')::int[]", ())
+                _v_sort=RawSQL("string_to_array(regexp_replace(version_number, '-.*', ''), '.')::int[]", ())
             ).order_by("-_v_sort", "-release_date", "-id")
         return qs.order_by("-release_date", "-id")
 
@@ -98,7 +98,7 @@ class AppVersion(GenericAbstract):
         if connection.vendor == "postgresql":
             return (
                 cls.objects.annotate(
-                    _v_sort=RawSQL("string_to_array(version_number, '.')::int[]", ())
+                    _v_sort=RawSQL("string_to_array(regexp_replace(version_number, '-.*', ''), '.')::int[]", ())
                 )
                 .order_by("-_v_sort", "-release_date", "-id")
                 .first()

@@ -14,7 +14,7 @@ from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.forms.profile_forms import PersonForm
 from apps.base.mixins import ModelMetadataMixin
 from apps.base.models.people_models import Person
-from apps.base.models.utils import get_nested_attr, toggle_status
+from apps.base.models.utils_models import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.crm.forms.kpdm_contact_form import KPDMContactForm
 from apps.crm.models.kpdm_models import KPDMContact

@@ -1,0 +1,212 @@
+{% load i18n %}
+{% comment %}
+HR import panel for the Performance Appraisal Excel (Employee KPI page). Opened by #kpi-import-toggle.
+{% endcomment %}
+<form method="post" action="{% url 'performance:import_excel' %}" enctype="multipart/form-data"
+      class="my-kpi-meta kpi-import-panel" id="kpi-import-panel" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="year" value="{{ year }}">
+
+    <div class="kpi-import-head">
+        <div class="kpi-import-icon" aria-hidden="true"><i class="fas fa-file-excel"></i></div>
+        <div class="kpi-import-copy">
+            <h3>{% trans "Import Performance Appraisal" %}</h3>
+            <p>{% trans "One sheet per employee, in the HR appraisal template. The year comes from PERIOD (J6) in each sheet, the employee from NAME (C4). Imported sheets go straight to score filling." %}</p>
+        </div>
+        <button type="button" class="close ml-auto" data-kpi-import-close aria-label="{% trans 'Close' %}"><span aria-hidden="true">&times;</span></button>
+    </div>
+
+    <div class="kpi-import-body">
+        <label class="kpi-import-dropzone" for="kpi-import-file">
+            <input type="file" name="file" id="kpi-import-file" accept=".xlsx,.xlsm" required>
+            <span class="kpi-import-drop-inner">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span class="kpi-import-drop-title">{% trans "Choose Excel file or drop here" %}</span>
+                <span class="kpi-import-drop-sub">{% trans "Accepted: .xlsx / .xlsm" %}</span>
+                <span class="kpi-import-filename" id="kpi-import-filename">{% trans "No file selected" %}</span>
+            </span>
+        </label>
+
+        <div class="d-flex flex-wrap align-items-center mt-3" style="gap:.5rem">
+            <label class="small text-muted mb-0" for="kpi-import-employee">{% trans "Employee (optional)" %}</label>
+            <select name="employee" id="kpi-import-employee" class="form-control form-control-sm kpi-employee-select"></select>
+            <small class="text-muted">{% trans "Only when the NAME in the Excel does not match; the file must then have one sheet." %}</small>
+        </div>
+
+        <div class="custom-control custom-checkbox mt-3">
+            <input type="checkbox" class="custom-control-input" id="kpi-import-overwrite" name="overwrite">
+            <label class="custom-control-label" for="kpi-import-overwrite">
+                {% trans "Overwrite" %}
+                <small class="text-muted d-block">{% trans "Needed when the employee already filled scores or submitted; their scores are replaced by the Excel." %}</small>
+            </label>
+        </div>
+    </div>
+
+    <div class="my-kpi-meta-footer kpi-import-actions">
+        <button type="submit" class="kpi-import-btn" id="kpi-import-submit" disabled>
+            <i class="fas fa-file-import"></i>
+            {% trans "Import" %}
+        </button>
+        <span>{% trans "SPICA behaviors missing in the settings are filled from the Excel automatically." %}</span>
+    </div>
+</form>
+
+<style>
+.kpi-import-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 1.1rem;
+    border-bottom: 1px solid #e9eef5;
+}
+.kpi-import-icon {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8f0fe;
+    color: #2f5597;
+    font-size: 1.05rem;
+}
+.kpi-import-copy h3 {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #2f5597;
+}
+.kpi-import-copy p {
+    margin: 0.2rem 0 0;
+    font-size: 0.82rem;
+    color: #6c757d;
+    line-height: 1.4;
+}
+.kpi-import-body { padding: 0.9rem 1.1rem; }
+.kpi-import-dropzone {
+    display: block;
+    position: relative;
+    margin: 0;
+    cursor: pointer;
+}
+.kpi-import-dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+.kpi-import-drop-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 6.5rem;
+    padding: 0.9rem 1.25rem;
+    text-align: center;
+    border: 1.5px dashed #c5d3e8;
+    border-radius: 0.35rem;
+    background: #f4f7fb;
+    transition: border-color .15s ease, background .15s ease;
+}
+.kpi-import-dropzone:hover .kpi-import-drop-inner,
+.kpi-import-dropzone.is-dragover .kpi-import-drop-inner {
+    border-color: #2f5597;
+    background: #e8f0fe;
+}
+.kpi-import-dropzone.has-file .kpi-import-drop-inner {
+    border-style: solid;
+    border-color: #2f5597;
+    background: #fff;
+}
+.kpi-import-drop-inner > .fas { font-size: 1.35rem; color: #4472c4; }
+.kpi-import-drop-title { font-size: 0.875rem; font-weight: 700; color: #212529; }
+.kpi-import-drop-sub { font-size: 0.75rem; color: #6c757d; }
+.kpi-import-filename {
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #2f5597;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.kpi-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+.kpi-import-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.95rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #fff;
+    background: #2f5597;
+    border: none;
+    border-radius: 0.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+    cursor: pointer;
+}
+.kpi-import-btn:hover:not(:disabled),
+.kpi-import-btn:focus:not(:disabled) { background: #274a82; color: #fff; outline: none; }
+.kpi-import-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 575.98px) {
+    .kpi-import-actions { flex-direction: column; align-items: stretch; }
+    .kpi-import-btn { justify-content: center; }
+}
+</style>
+<script>
+(function () {
+    var form = document.getElementById('kpi-import-panel');
+    if (!form) return;
+    var input = document.getElementById('kpi-import-file');
+    var nameEl = document.getElementById('kpi-import-filename');
+    var btn = document.getElementById('kpi-import-submit');
+    var zone = form.querySelector('.kpi-import-dropzone');
+    var toggle = document.getElementById('kpi-import-toggle');
+    var emptyLabel = '{% trans "No file selected"|escapejs %}';
+
+    function setOpen(open) {
+        form.hidden = !open;
+        if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (toggle) toggle.addEventListener('click', function () { setOpen(form.hidden); });
+    form.querySelectorAll('[data-kpi-import-close]').forEach(function (el) {
+        el.addEventListener('click', function () { setOpen(false); });
+    });
+
+    function syncFile() {
+        var file = input.files && input.files[0];
+        nameEl.textContent = file ? file.name : emptyLabel;
+        zone.classList.toggle('has-file', !!file);
+        btn.disabled = !file;
+    }
+    input.addEventListener('change', syncFile);
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        zone.addEventListener(evt, function (e) { e.preventDefault(); zone.classList.add('is-dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+        zone.addEventListener(evt, function (e) { e.preventDefault(); zone.classList.remove('is-dragover'); });
+    });
+    zone.addEventListener('drop', function (e) {
+        var files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+        input.files = files;
+        syncFile();
+    });
+    form.addEventListener('submit', function () {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> {% trans "Importing..."|escapejs %}';
+    });
+})();
+</script>

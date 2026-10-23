@@ -1,0 +1,29 @@
+{% extends "admin/change_list.html" %}
+{% load static translation_tags %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'custom/css/qad_sd.css' %}">
+{% endblock %}
+
+{% block content %}
+  {{ block.super }}
+  {% get_translations 'qad_sales_distribution' as t %}
+  <script src="{% static 'custom/js/qad_sd_nested_rows.js' %}"></script>
+  <script>
+    $(function () {
+      const $table = $('#result_list')
+      if (!$table.length || !$.fn.dataTable.isDataTable($table)) return
+      const texts = {
+        loading: '{{ t.loading_detail|default:"Loading detail lines..."|escapejs }}',
+        failed: '{{ t.load_detail_failed|default:"Failed to load detail lines."|escapejs }}',
+        expandAll: '{{ t.btn_expand_all|default:"Expand all"|escapejs }}',
+        collapseAll: '{{ t.btn_collapse_all|default:"Collapse all"|escapejs }}',
+      }
+      const $container = $table.closest('.dt-container')
+      const $toolbar = QadSdNestedRows.toolbar(texts)
+      $toolbar.insertBefore($container.length ? $container : $table)
+      QadSdNestedRows.attach($table.DataTable(), $table, $toolbar, texts)
+    })
+  </script>
+{% endblock %}

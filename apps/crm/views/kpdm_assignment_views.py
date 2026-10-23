@@ -14,7 +14,7 @@ from django.views.generic import CreateView, DetailView, UpdateView
 
 from apps.base.datatable.views_datatable import AjaxDatatable
 from apps.base.mixins import ModelMetadataMixin
-from apps.base.models.utils import get_nested_attr, toggle_status
+from apps.base.models.utils_models import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.crm.forms.kpdm_assignment_form import KPDMAssignmentForm
 from apps.crm.forms.kpdm_contact_form import KPDMContactForm

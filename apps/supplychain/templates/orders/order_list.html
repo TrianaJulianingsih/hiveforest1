@@ -1,113 +1,1044 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: orders/order_list.html                               ║ #}
+{# ║  Type: Django Template                                    ║ #}
+{# ║  Purpose: Master Distributor Order Directory & Table View  ║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/supplychain/templates/orders/order_list.html   ║ #}
+{# ║  Reference: /en/supplychain/purchase-orders/               ║ #}
+{# ║  Created: 2026-10-21 by HiveForest                        ║ #}
+{# ║  Updates: 2026-10-21 - Standardized to Master PO Layout   ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends "main.html" %}
-{% load i18n static %}
-{% block datatable_css %}
-    {{  block.super  }}
-{% endblock %}
+{% load i18n static translation_tags custom_filters_tags %}
+
 {% block content %}
-<div class="card hiveforest">
-    <div class="card-header">
-        <h3 class="card-title"><b>Distributor Order List</b></h3>
-    </div> <!-- Card Header end -->
-    <div class="card-body">
-        <div class="card-toolbar hiveforest">
-            <a href="{% url 'supplychain:order_add' %}" class="btn btn-primary track-click" data-feature="Add Order Button" data-description="User clicked Add Order button">Add Order</a>
+{{ block.super }}
+{% get_translations 'order' as t %}
+
+<link rel="stylesheet" href="{% static 'custom/css/hiveforest-crud-master.css' %}">
+
+<style>
+  /* ═══════════════════════════════════════════════════════════════════
+     CRITICAL STYLES FOR FLUSH ALIGNMENT & COMPACT TABLE (PO STANDARD)
+     ═══════════════════════════════════════════════════════════════════ */
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .po-header-avatar {
+    width: 42px;
+    height: 42px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+  }
+
+  .badge-record-count {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .btn-po-create {
+    height: 38px;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px;
+    padding: 0 1.15rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    transition: all 0.2s ease;
+    text-decoration: none !important;
+  }
+  .btn-po-create:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+    transform: translateY(-1px);
+    color: #ffffff !important;
+  }
+
+  /* 2. Integrated KPI Section (Matches PO Standard with flush alignment) */
+  .po-kpi-bar {
+    background-color: #f8fafc !important;
+    padding: 1rem 1.5rem !important;
+    border-bottom: 1px solid #edf2f7;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .po-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.85rem !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  @media (max-width: 1200px) {
+    .po-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .po-kpi-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  .kpi-tile {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    height: 100%;
+    box-sizing: border-box !important;
+  }
+  .kpi-tile:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+  }
+
+  .kpi-tile-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+
+  .kpi-tile-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+
+  .kpi-tile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  .kpi-blue { border-left: 4px solid #2563eb; }
+  .kpi-blue .kpi-tile-icon { background-color: #eff6ff; color: #2563eb; }
+
+  .kpi-green { border-left: 4px solid #10b981; }
+  .kpi-green .kpi-tile-icon { background-color: #ecfdf5; color: #10b981; }
+
+  .kpi-amber { border-left: 4px solid #f59e0b; }
+  .kpi-amber .kpi-tile-icon { background-color: #fffbeb; color: #f59e0b; }
+
+  .kpi-purple { border-left: 4px solid #8b5cf6; }
+  .kpi-purple .kpi-tile-icon { background-color: #f5f3ff; color: #8b5cf6; }
+
+  /* 3. DataTable Section & 100% Flush Alignment */
+  .po-table-container {
+    padding: 1.25rem 1.5rem !important;
+    background-color: #ffffff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Filter Bar (100% Flush, no grey border wrapper) */
+  .po-filter-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.65rem !important;
+    margin: 0 0 1rem 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .po-search-input {
+    flex: 2 1 14rem !important;
+    min-width: 13rem !important;
+    height: 38px !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  .po-search-input input {
+    height: 38px !important;
+    width: 100% !important;
+    border-radius: 0.45rem !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0 0.75rem 0 2.2rem !important;
+    font-size: 0.85rem !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    box-sizing: border-box !important;
+    line-height: 36px !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    margin: 0 !important;
+    outline: none !important;
+  }
+  .po-search-input input:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+  }
+  .po-search-input i {
+    position: absolute !important;
+    left: 0.75rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #64748b !important;
+    font-size: 0.85rem !important;
+    pointer-events: none !important;
+    line-height: 1 !important;
+  }
+
+  .po-filter-item {
+    height: 38px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 1 1 11rem !important;
+    min-width: 9rem !important;
+    max-width: 16rem !important;
+  }
+  .po-filter-item .select2-container {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .po-filter-item .select2-container--bootstrap4 .select2-selection--single {
+    height: 38px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    background-color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 0.65rem !important;
+    box-sizing: border-box !important;
+  }
+  .po-filter-item .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    font-size: 0.8125rem !important;
+    line-height: 36px !important;
+    color: #334155 !important;
+    padding-left: 0 !important;
+  }
+
+  .hf-status-toggle {
+    display: inline-flex !important;
+    background: rgba(234, 236, 238, 0.6) !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    padding: 3px !important;
+    height: 38px !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .hf-status-toggle button {
+    border: none !important;
+    background: transparent !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    padding: 0 0.85rem !important;
+    border-radius: 0.35rem !important;
+    color: #64748b !important;
+    cursor: pointer !important;
+    height: 30px !important;
+    line-height: 30px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.15s ease !important;
+    white-space: nowrap !important;
+  }
+  .hf-status-toggle button:hover {
+    color: #0f172a !important;
+  }
+  .hf-status-toggle button.active {
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(29, 31, 35, 0.12) !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+  }
+
+  .po-filter-entries {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    flex-shrink: 0 !important;
+    height: 38px !important;
+    margin-left: auto !important;
+  }
+  .po-entries-label {
+    font-size: 0.82rem !important;
+    color: #475569 !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    user-select: none !important;
+    white-space: nowrap !important;
+  }
+  .po-entries-select {
+    height: 38px !important;
+    line-height: 36px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    background-color: #ffffff !important;
+    font-size: 0.82rem !important;
+    color: #1e293b !important;
+    font-weight: 500 !important;
+    padding: 0 1.6rem 0 0.65rem !important;
+    cursor: pointer !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+  }
+
+  .po-btn-reset {
+    height: 38px !important;
+    background-color: #ffffff !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.45rem !important;
+    padding: 0 0.85rem !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    outline: none !important;
+  }
+  .po-btn-reset:hover {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
+
+  /* Flush Alignment Between Filter Bar, Table, and Container */
+  .po-table-container .table-responsive {
+    margin-top: 0 !important;
+    margin-bottom: 0.5rem !important;
+    overflow-x: auto !important;
+    padding: 0 !important;
+    border: none !important;
+    width: 100% !important;
+  }
+
+  .po-table-container .dt-container,
+  .po-table-container .dataTables_wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .po-table-container .dt-container .row,
+  .po-table-container .dataTables_wrapper .row,
+  .po-table-container .dt-layout-row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .po-table-container .dt-container .row>[class*="col-"],
+  .po-table-container .dataTables_wrapper .row>[class*="col-"],
+  .po-table-container .dt-layout-cell,
+  .po-table-container .dt-layout-table,
+  .po-table-container .dt-layout-table>div {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .po-table-container table.dataTable,
+  .po-table-container #order_table {
+    clear: both !important;
+    margin-top: 0 !important;
+    margin-bottom: 0.5rem !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .table-po {
+    font-size: 0.78rem !important;
+    letter-spacing: -0.15px !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  .table-po th {
+    background-color: #f8fafc !important;
+    color: #475569 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.35px !important;
+    border-top: none !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+    vertical-align: middle !important;
+    padding: 0.5rem 0.5rem !important;
+    height: 38px !important;
+    white-space: nowrap !important;
+  }
+  .table-po td {
+    vertical-align: middle !important;
+    font-size: 0.78rem !important;
+    padding: 0.5rem 0.5rem !important;
+    line-height: 1.3 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  .table-po tbody tr:hover {
+    background-color: #f8fafc !important;
+  }
+
+  .po-number-link {
+    font-weight: 700;
+    color: #2563eb;
+    text-decoration: none;
+  }
+  .po-number-link:hover {
+    text-decoration: underline;
+    color: #1d4ed8;
+  }
+
+  /* Compact Standardized Action Buttons 26x26px */
+  .table-actions-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .row-action-btn {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    padding: 0 !important;
+    border-radius: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0.74rem !important;
+    cursor: pointer !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
+    text-decoration: none !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  }
+  .row-action-btn.btn-view {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border-color: #bfdbfe !important;
+  }
+  .row-action-btn.btn-view:hover {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35) !important;
+    transform: translateY(-1px) !important;
+  }
+  .row-action-btn.btn-edit {
+    background-color: #fffbeb !important;
+    color: #d97706 !important;
+    border-color: #fde68a !important;
+  }
+  .row-action-btn.btn-edit:hover {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+    border-color: #d97706 !important;
+    box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35) !important;
+    transform: translateY(-1px) !important;
+  }
+  .row-action-btn.btn-delete-row {
+    background-color: #fef2f2 !important;
+    color: #dc2626 !important;
+    border-color: #fecaca !important;
+  }
+  .row-action-btn.btn-delete-row:hover {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #dc2626 !important;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  /* Modern Unified DataTables Pagination (Replaces Old Admin Green Buttons) */
+  .dataTables_wrapper .dataTables_paginate {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    margin-top: 0.75rem !important;
+    padding: 0 !important;
+  }
+
+  .dataTables_wrapper .dataTables_paginate .paginate_button {
+    background-color: #ffffff !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    margin: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
+
+  .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+  .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25) !important;
+  }
+
+  .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+  .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+    opacity: 0.6 !important;
+  }
+
+  .dataTables_wrapper .dataTables_info {
+    font-size: 0.8125rem !important;
+    color: #64748b !important;
+    font-weight: 500 !important;
+    padding-top: 0.75rem !important;
+  }
+
+  /* Hide default DataTables controls since custom filter bar is used */
+  .dataTables_wrapper .dataTables_filter,
+  .dataTables_wrapper .dataTables_length {
+    display: none !important;
+  }
+</style>
+
+<div class="container-fluid py-3 px-3">
+  <!-- UNIFIED MASTER CONTAINER -->
+  <div class="po-unified-card">
+
+    <!-- 1. Header with Title & Action Buttons -->
+    <div class="po-header-section d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center">
+        <div class="po-header-avatar mr-3">
+          <i class="fas fa-clipboard-list"></i>
         </div>
-        <table id="header_table" class="table table-bordered table-striped table-responsive display compact">
-            <thead>
-                <tr>
-                    <th class="hv-centered"><input type="checkbox" id="action-toggle" class="track-click" data-feature="Order List Select All Checkbox" data-description="User toggled Select All checkbox in Order List" aria-label="Select all objects on this page for an action"></th>
-                    <th class="hv-lefted">ID</th>
-                    <th>Order No</th>
-                    <th>Distributor</th>
-                    <th>Branch</th>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th>Due</th>
-                    <th>Description</th>
-                    <th>Remarks</th>
-                    <th>Lines</th>
-                    <th>Value</th>
-                    <th>Progress</th>
-                    <th>Status</th>
-                    <th>Created At</th>
-                    <th>Created By</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="order-header-body">
-                {% for order in orders %}
-                <tr>
-                    <td class="hv-centered">
-                        <input type="checkbox" name="_selected_action" value="9" class="action-select" aria-label="Select this object for an action">
-                    </td>
-                    <td class="hv-lefted">{{  order.id  }}</td>
-                    <td class="hv-lefted"><a href="{% url 'supplychain:order_view' order.id %}" class="track-click" data-feature="Order View Detail Link" data-description="User clicked Order No link for {{  order.orderno  }}" data-metadata='{"order_id": {{  order.id  }}, "order_no": "{{  order.orderno  }}"}'>{{  order.orderno  }}</a></td>
-                    <td class="hv-centered">{{  order.distributor.initial  }}</td>
-                    <td class="hv-lefted">{{  order.branch  }}</td>
-                    <td class="hv-centered">{{  order.ordertype  }}</td>
-                    <td class="hv-righted">{{  order.orderdate  }}</td>
-                    <td class="hv-righted">{{  order.orderdue  }}</td>
-                    <td class="hv-lefted">{{  order.description  }}</td>
-                    <td class="hv-lefted">{{  order.remark  }}</td>
-                    <td class="hv-righted">{{  order.lines|default:0  }}</td>
-                    <td class="hv-righted">{{  order.sum_amount|default:0|floatformat:"g"  }}</td>
-                    <td class="hv-centered">{{  order.progress  }}</td>
-                    <td class="hv-centered">{{  order.get_status_display  }}</td>
-                    <td class="hv-righted">{{  order.cat  }}</td>
-                    <td class="hv-lefted">{% if order.cby %}{{ order.cby.first_name|default:order.cby.last_name|default:order.cby.username }}{% else %}-{% endif %}</td>
-                    <td class="hv-centered">
-                        <div class="btn-group">
-                            <a href="{% url 'supplychain:order_view' order.id %}" class="btn btn-sm btn-primary hv-btn-mini track-click" data-feature="Order View Detail Button" data-description="User clicked View icon for Order ID {{  order.id  }}" data-metadata='{"order_id": {{  order.id  }}}'><i class="far fa-eye"></i></a>
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm dropdown-toggle dropdown-icon hv-btn-mini" data-toggle="dropdown" aria-expanded="true" style="border-color: blue;"></button>
-                                <div class="dropdown-menu" style="position: absolute; transform: translate3d(-69px, 38px, 0px); top: 0px; left: 0px; color:blue; will-change: transform; min-width: 14px !important; padding: 0.25rem;" x-placement="bottom-start">                                    
-                                    <a href="{% url 'supplychain:order_edit' order.id %}" class="btn btn-sm btn-success hv-btn-mini hv-action-btn track-click" data-feature="Order Edit Button" data-description="User clicked Edit icon for Order ID {{  order.id  }}" data-metadata='{"order_id": {{  order.id  }}}'><i class="far fa-edit"></i></a>                                         
-                                    <form action="#" method="POST" style="display: inline;">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn btn-danger btn-sm hv-btn-mini hv-action-btn track-click" data-feature="Order Delete Button" data-description="User clicked Delete icon for Order ID {{  order.id  }}" onclick="return confirm('Are you sure?')"><i class="far fa-trash-alt"></i></button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
+        <div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="m-0 font-weight-bold text-dark" style="font-size: 1.15rem;">
+              {{ t.page_title|default:'Distributor Orders' }}
+            </h5>
+            <span class="badge-record-count ml-2">
+              {{ orders|length }} {{ t.records|default:'records' }}
+            </span>
+          </div>
+          <small class="text-muted d-block mt-0.5">{{ t.page_subtitle|default:'Monitoring and master management of distributor orders' }}</small>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="po-actions-group">
+        {% if can_add %}
+        <a href="{% url 'supplychain:order_add' %}"
+           class="btn-po-create track-click"
+           data-feature="Add Order Button"
+           data-description="User clicked Add Order button">
+          <i class="fas fa-plus mr-1"></i>
+          <span>{{ t.btn_add|default:'New Order' }}</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- 2. Integrated KPI Metrics Strip (Grid Aligned Flush With Table) -->
+    <div class="po-kpi-bar">
+      <div class="po-kpi-grid">
+        <!-- KPI 1: Total Orders -->
+        <div class="kpi-tile kpi-blue">
+          <div>
+            <div class="kpi-tile-title">{{ t.kpi_total_orders|default:'Total Orders' }}</div>
+            <div class="kpi-tile-value">
+              {{ total_orders }} <span class="text-muted font-weight-normal" style="font-size: 0.6em;">{{ t.unit_orders|default:'Orders' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-boxes"></i>
+          </div>
+        </div>
+
+        <!-- KPI 2: Active Orders -->
+        <div class="kpi-tile kpi-green">
+          <div>
+            <div class="kpi-tile-title">{{ t.kpi_active_orders|default:'Active Orders' }}</div>
+            <div class="kpi-tile-value">
+              {{ active_orders }} <span class="text-muted font-weight-normal" style="font-size: 0.6em;">{{ t.unit_active|default:'Active' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+        </div>
+
+        <!-- KPI 3: Total Distributors -->
+        <div class="kpi-tile kpi-amber">
+          <div>
+            <div class="kpi-tile-title">{{ t.kpi_distributors|default:'Distributors' }}</div>
+            <div class="kpi-tile-value">
+              {{ distributor_count }} <span class="text-muted font-weight-normal" style="font-size: 0.6em;">{{ t.unit_distrib|default:'Distributors' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-truck-loading"></i>
+          </div>
+        </div>
+
+        <!-- KPI 4: Branches -->
+        <div class="kpi-tile kpi-purple">
+          <div>
+            <div class="kpi-tile-title">{{ t.kpi_branches|default:'Branches' }}</div>
+            <div class="kpi-tile-value">
+              {{ branch_count }} <span class="text-muted font-weight-normal" style="font-size: 0.6em;">{{ t.unit_branches|default:'Branches' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-code-branch"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. DataTable Section -->
+    <div class="po-table-container">
+
+      <!-- UNIFIED RESPONSIVE FILTER BAR -->
+      <div class="po-filter-bar">
+        <!-- 1. Search Order (Flexible auto-grow across width) -->
+        <div class="po-search-input">
+          <i class="fas fa-search"></i>
+          <input type="text" id="po-custom-search"
+            placeholder="{{ t.search_placeholder|default:'Search Order No, distributor, branch...' }}">
+        </div>
+
+        <!-- 2. Filter Distributor (Select list with search) -->
+        <div class="po-filter-item">
+          <select id="filter-distributor" class="form-control po-select2" aria-label="{{ t.filter_all_distributors|default:'All Distributors' }}">
+            <option value="" selected>{{ t.filter_all_distributors|default:'All Distributors' }}</option>
+            {% for d in filter_distributors %}
+            <option value="{{ d.initial|default:d.name }}">{{ d.name }} ({{ d.initial|default:d.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 3. Filter Branch (Select list with search) -->
+        <div class="po-filter-item">
+          <select id="filter-branch" class="form-control po-select2" aria-label="{{ t.filter_all_branches|default:'All Branches' }}">
+            <option value="" selected>{{ t.filter_all_branches|default:'All Branches' }}</option>
+            {% for b in filter_branches %}
+            <option value="{{ b.name }}">{{ b.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 4. Filter Order Type (Select list with search) -->
+        <div class="po-filter-item">
+          <select id="filter-ordertype" class="form-control po-select2" aria-label="{{ t.filter_all_ordertypes|default:'All Order Types' }}">
+            <option value="" selected>{{ t.filter_all_ordertypes|default:'All Order Types' }}</option>
+            {% for ot in filter_ordertypes %}
+            <option value="{{ ot.name }}">{{ ot.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 5. Filter Status (Segmented Toggle Pill) -->
+        <div class="hf-status-toggle" id="po-status-toggle">
+          <button type="button" class="active" data-value="">{{ t.filter_all_status|default:'All Status' }}</button>
+          <button type="button" data-value="Active">{{ t.status_active|default:'Active' }}</button>
+          <button type="button" data-value="Inactive">{{ t.status_inactive|default:'Inactive' }}</button>
+        </div>
+
+        <!-- 6. Show entries -->
+        <div class="po-filter-entries">
+          <span class="po-entries-label">{{ t.dt_show|default:'Show' }}</span>
+          <select id="po-page-length" class="po-entries-select" aria-label="{{ t.dt_entries|default:'entries' }}">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="-1">{{ t.dt_all|default:'All' }}</option>
+          </select>
+          <span class="po-entries-label">{{ t.dt_entries|default:'entries' }}</span>
+        </div>
+
+        <!-- 7. Reset -->
+        <button type="button" id="btn-reset-filters" class="po-btn-reset track-click"
+          data-feature="Reset Order Filters"
+          data-description="User clicked reset filters button in order list"
+          title="{{ t.btn_reset_filters|default:'Reset' }}">
+          <i class="fas fa-undo"></i>
+          <span>{{ t.btn_reset|default:'Reset' }}</span>
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table id="order_table" class="table table-striped table-bordered table-hover table-po w-100">
+          <thead>
+            <tr>
+              <th style="width: 36px; max-width: 40px;" class="text-center">{{ t.col_id|default:'#' }}</th>
+              <th style="min-width: 110px;">{{ t.col_order_no|default:'Order No' }}</th>
+              <th style="width: 95px; white-space: nowrap;" class="text-center">{{ t.col_distributor|default:'Distributor' }}</th>
+              <th style="min-width: 140px;">{{ t.col_branch|default:'Branch' }}</th>
+              <th style="width: 95px; white-space: nowrap;" class="text-center">{{ t.col_type|default:'Type' }}</th>
+              <th style="width: 95px; white-space: nowrap;" class="text-center">{{ t.col_date|default:'Order Date' }}</th>
+              <th style="width: 95px; white-space: nowrap;" class="text-center">{{ t.col_due|default:'Due Date' }}</th>
+              <th style="min-width: 130px;">{{ t.col_desc|default:'Description' }}</th>
+              <th style="width: 60px; white-space: nowrap;" class="text-right">{{ t.col_lines|default:'Lines' }}</th>
+              <th style="width: 105px; white-space: nowrap;" class="text-right">{{ t.col_value|default:'Total Value' }}</th>
+              <th style="width: 85px; white-space: nowrap;" class="text-center">{{ t.col_progress|default:'Progress' }}</th>
+              <th style="width: 75px; white-space: nowrap;" class="text-center">{{ t.col_status|default:'Status' }}</th>
+              <th style="width: 90px; min-width: 90px; white-space: nowrap;" class="text-center">{{ t.col_actions|default:'Actions' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr id="row-{{ order.id }}">
+              <td class="text-center text-muted font-weight-bold">{{ forloop.counter }}</td>
+              <td>
+                <a href="{% url 'supplychain:order_view' order.id %}" class="po-number-link track-click"
+                  data-feature="Order View Detail Link" data-description="User clicked Order No link for {{ order.orderno }}">
+                  {{ order.orderno }}
+                </a>
+              </td>
+              <td class="text-center">
+                <span class="badge badge-light border text-primary font-weight-bold px-2 py-0.5" style="font-size: 0.74rem;">
+                  {{ order.distributor.initial|default:order.distributor.name|default:'-' }}
+                </span>
+              </td>
+              <td>
+                <span class="font-weight-500 text-dark">{{ order.branch.name|default:order.branch|default:'-' }}</span>
+              </td>
+              <td class="text-center">
+                {% if order.ordertype %}
+                <span class="badge badge-light border text-dark px-2 py-0.5" style="font-size: 0.74rem;">
+                  {{ order.ordertype.name|default:order.ordertype }}
+                </span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if order.orderdate %}
+                <span class="text-dark">{{ order.orderdate|date:"Y-m-d" }}</span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if order.orderdue %}
+                <span class="text-dark">{{ order.orderdue|date:"Y-m-d" }}</span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="text-truncate d-inline-block" style="max-width: 160px;" title="{{ order.description|default:'-' }}">
+                  {{ order.description|default:'-' }}
+                </span>
+              </td>
+              <td class="text-right font-weight-bold text-dark">{{ order.lines|default:0 }}</td>
+              <td class="text-right font-weight-bold text-success">{{ order.sum_amount|format_num:2|default:"0.00" }}</td>
+              <td class="text-center">
+                {% if order.progress %}
+                <span class="badge badge-warning px-2 py-0.5" style="background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 700; font-size: 0.72rem;">
+                  {{ order.progress.name|default:order.progress }}
+                </span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if order.status == 1 %}
+                  <span class="badge badge-success px-2 py-1">{{ t.status_active|default:'Active' }}</span>
+                {% else %}
+                  <span class="badge badge-secondary px-2 py-1">{{ t.status_inactive|default:'Inactive' }}</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                <div class="table-actions-cell">
+                  <!-- Detail View Button -->
+                  <a href="{% url 'supplychain:order_view' order.id %}"
+                    class="row-action-btn btn-view track-click"
+                    title="{{ t.action_detail|default:'View Detail' }}"
+                    data-feature="Order View Detail Button"
+                    data-description="User clicked View icon for Order ID {{ order.id }}">
+                    <i class="fas fa-eye"></i>
+                  </a>
+
+                  {% if can_edit %}
+                  <!-- Edit Button -->
+                  <a href="{% url 'supplychain:order_edit' order.id %}"
+                    class="row-action-btn btn-edit track-click"
+                    title="{{ t.action_edit|default:'Edit' }}"
+                    data-feature="Order Edit Button"
+                    data-description="User clicked Edit icon for Order ID {{ order.id }}">
+                    <i class="fas fa-pen"></i>
+                  </a>
+                  {% endif %}
+
+                  {% if can_delete %}
+                  <!-- Delete Button -->
+                  <button type="button"
+                    class="row-action-btn btn-delete-row btn-delete-order track-click"
+                    title="{{ t.action_delete|default:'Delete' }}"
+                    data-id="{{ order.id }}"
+                    data-code="{{ order.orderno }}"
+                    data-name="{{ order.name }}"
+                    data-url="{% url 'supplychain:order_delete' order.id %}"
+                    data-feature="Order Delete Button"
+                    data-description="User clicked Delete icon for Order ID {{ order.id }}">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="13" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox fa-2x mb-2 text-secondary d-block" style="opacity: 0.4;"></i>
+                {{ t.dt_empty_table|default:'No orders available' }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
-    </div> <!-- Card Body end -->
-</div> <!-- Card end -->
-{% endblock %}
-{% block datatable_js %}
-    {{  block.super  }}
-    <script src="{% static 'custom/js/header_table_datatable.js' %}"></script>
-    <script>
-    function logClick(feature, description, metadata) {
-        const url = '/api/log-click/';
-        const body = JSON.stringify({
-            module: 'SupplyChain',
-            feature: feature,
-            description: description,
-            metadata: metadata || {}
-        });
-        
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': '{{  csrf_token  }}'
-            },
-            body: body,
-            keepalive: true
-        }).catch(err => console.error('Click logging failed', err));
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="{% static 'custom/js/hiveforest-crud-master.js' %}"></script>
+<script>
+  $(document).ready(function () {
+    if ($.fn.DataTable.isDataTable('#order_table')) {
+      $('#order_table').DataTable().destroy();
+    }
+    const table = $('#order_table').DataTable({
+      responsive: false,
+      autoWidth: false,
+      order: [[1, 'desc']],
+      columnDefs: [
+        { orderable: false, targets: [0, 12] },
+        { className: "text-center", targets: [0, 2, 4, 5, 6, 10, 11, 12] },
+        { className: "text-right", targets: [8, 9] }
+      ],
+      pageLength: 25,
+      lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "{{ t.dt_all|default:'All'|escapejs }}"]],
+      language: {
+        search: "{{ t.dt_search|default:'_INPUT_'|escapejs }}",
+        searchPlaceholder: "{{ t.dt_search_placeholder|default:'Search Order No, distributor, branch...'|escapejs }}",
+        lengthMenu: "{{ t.dt_length_menu|default:'Show _MENU_ entries'|escapejs }}",
+        info: "{{ t.dt_info|default:'Showing _START_ to _END_ of _TOTAL_ entries'|escapejs }}",
+        infoEmpty: "{{ t.dt_info_empty|default:'Showing 0 to 0 of 0 entries'|escapejs }}",
+        infoFiltered: "{{ t.dt_info_filtered|default:'(filtered from _MAX_ total entries)'|escapejs }}",
+        zeroRecords: "{{ t.dt_zero_records|default:'No matching records found'|escapejs }}",
+        emptyTable: "{{ t.dt_empty_table|default:'No orders available'|escapejs }}",
+        paginate: {
+          first: "{{ t.dt_first|default:'First'|escapejs }}",
+          last: "{{ t.dt_last|default:'Last'|escapejs }}",
+          next: "{{ t.dt_next|default:'Next'|escapejs }}",
+          previous: "{{ t.dt_previous|default:'Previous'|escapejs }}"
+        }
+      }
+    });
+
+    // Initialize Select2 with search enabled
+    if ($.fn.select2) {
+      $('.po-select2').select2({
+        theme: 'bootstrap4',
+        width: '100%',
+        minimumResultsForSearch: 0
+      });
     }
 
-    $(document).on('click', '.track-click', function() {
-        const feature = $(this).attr('data-feature');
-        const description = $(this).attr('data-description');
-        const metadata = JSON.parse($(this).attr('data-metadata') || '{}');
-        if (feature) {
-            logClick(feature, description, metadata);
-        }
+    // Bind Filter Controls
+    $('#po-page-length').on('change', function () {
+      table.page.len(parseInt($(this).val(), 10)).draw();
     });
-    </script>
-{% endblock %}
+
+    $('#filter-distributor').on('change', function () {
+      table.column(2).search($(this).val() || '').draw();
+    });
+
+    $('#filter-branch').on('change', function () {
+      table.column(3).search($(this).val() || '').draw();
+    });
+
+    $('#filter-ordertype').on('change', function () {
+      table.column(4).search($(this).val() || '').draw();
+    });
+
+    $('#po-status-toggle').on('click', 'button', function () {
+      $(this).addClass('active').siblings().removeClass('active');
+      const val = $(this).data('value');
+      if (val) {
+        table.column(11).search('^\\s*' + val + '\\s*$', true, false).draw();
+      } else {
+        table.column(11).search('').draw();
+      }
+    });
+
+    let searchTimer = null;
+    $('#po-custom-search').on('keyup input', function () {
+      clearTimeout(searchTimer);
+      const val = this.value;
+      searchTimer = setTimeout(function () {
+        table.search(val).draw();
+      }, 200);
+    });
+
+    $('#btn-reset-filters').on('click', function () {
+      $('#po-custom-search').val('');
+      $('#filter-distributor').val('').trigger('change');
+      $('#filter-branch').val('').trigger('change');
+      $('#filter-ordertype').val('').trigger('change');
+      $('#po-status-toggle button[data-value=""]').addClass('active').siblings().removeClass('active');
+      $('#po-page-length').val('25');
+      table.page.len(25);
+      table.search('').columns().search('').draw();
+    });
+
+    // SweetAlert2 Soft Delete Handler
+    $(document).on('click', '.btn-delete-order', function (e) {
+      e.preventDefault();
+      const btn = $(this);
+      const orderId = btn.data('id');
+      const orderCode = btn.data('code') || ('#' + orderId);
+      const orderUrl = btn.data('url');
+      const csrfToken = '{{ csrf_token }}';
+
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: '{{ t.confirm_delete_title|default:"Hapus Order?"|escapejs }}',
+          text: '{{ t.confirm_delete_text|default:"Apakah Anda yakin ingin menghapus Order"|escapejs }} ' + orderCode + '?',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: '{{ t.btn_confirm_delete|default:"Ya, Hapus!"|escapejs }}',
+          cancelButtonText: '{{ t.btn_cancel|default:"Batal"|escapejs }}'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            $.ajax({
+              url: orderUrl,
+              type: 'POST',
+              headers: { 'X-CSRFToken': csrfToken },
+              success: function (res) {
+                table.row(btn.closest('tr')).remove().draw(false);
+                Swal.fire({
+                  icon: 'success',
+                  title: '{{ t.msg_deleted_title|default:"Terhapus!"|escapejs }}',
+                  text: (res && res.message) ? res.message : '{{ t.msg_deleted_text|default:"Order berhasil dihapus."|escapejs }}',
+                  timer: 1500,
+                  showConfirmButton: false
+                });
+              },
+              error: function (xhr) {
+                Swal.fire({
+                  icon: 'error',
+                  title: 'Gagal',
+                  text: (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal menghapus Order.'
+                });
+              }
+            });
+          }
+        });
+      } else {
+        if (confirm('Hapus Order ' + orderCode + '?')) {
+          $.ajax({
+            url: orderUrl,
+            type: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            success: function () {
+              table.row(btn.closest('tr')).remove().draw(false);
+            },
+            error: function () {
+              alert('Gagal menghapus Order.');
+            }
+          });
+        }
+      }
+    });
+  });
+</script>
+{% endblock content %}

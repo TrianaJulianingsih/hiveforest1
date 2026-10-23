@@ -78,7 +78,13 @@ def get_module_translations(module_code, language="en"):
 
 def clear_translation_cache(module_code=None):
     if module_code:
-        for lang in ["en", "id"]:
+        for lang in ["en", "id", "en-us", "id-id"]:
             cache.delete(f"trans_module_{module_code}_{lang}")
     else:
-        cache.delete_pattern("trans_*")
+        if hasattr(cache, "delete_pattern"):
+            try:
+                cache.delete_pattern("trans_*")
+            except Exception:
+                cache.clear()
+        else:
+            cache.clear()

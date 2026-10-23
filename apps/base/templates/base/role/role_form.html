@@ -453,8 +453,12 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 mt-5 pt-4 border-t border-[#DFE1E4]">
+        <div class="flex items-center gap-3 mt-5 pt-4 border-t border-[#DFE1E4]" style="justify-content:flex-end;">
             <a href="{{ back_url }}" class="px-3 py-2 text-xs font-medium text-[#7A7E84] hover:text-[#1D1F23]">{% trans "Cancel" %}</a>
+            <button type="submit" name="action" value="apply" class="flex items-center gap-1.5 px-4 py-2 bg-white border border-[#4A6CC4] text-[#4A6CC4] rounded text-xs font-medium shadow-sm hover:bg-[#F5F8FF]">
+                <i class="fas fa-check"></i>
+                {% trans "Apply" %}
+            </button>
             <button type="submit" name="action" value="save" class="flex items-center gap-1.5 px-4 py-2 bg-[#4A6CC4] text-white rounded text-xs font-medium shadow-sm hover:bg-[#3F5DAD]">
                 <img src="{% static 'custom/base/role_form/assets/IMG_6.svg' %}" class="w-3.5 h-3.5" alt="">
                 {% trans "Save role" %}

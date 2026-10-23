@@ -1,0 +1,86 @@
+<ul class="list-group striped-list hiveforest">
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Product Master</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_productmaster_changelist' %}" class="track-click" data-feature="Product Master Link"
+      data-description="Clicked Product Master list link"
+      data-metadata='{"target": "{% url "admin:regulatory_productmaster_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Product Master</a>
+  </li>
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Product</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_product_changelist' %}" class="track-click" data-feature="Products Link"
+      data-description="Clicked Products list link"
+      data-metadata='{"target": "{% url "admin:regulatory_product_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Products</a> |
+    <a href="{% url 'admin:regulatory_productbrand_changelist' %}" class="track-click" data-feature="Product Brands Link"
+      data-description="Clicked Product Brands list link"
+      data-metadata='{"target": "{% url "admin:regulatory_productbrand_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Product Brands</a> |
+    <a href="{% url 'admin:regulatory_producttype_changelist' %}" class="track-click" data-feature="Product Types Link"
+      data-description="Clicked Product Types list link"
+      data-metadata='{"target": "{% url "admin:regulatory_producttype_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Types</a> |
+    <a href="{% url 'admin:regulatory_dosageform_changelist' %}" class="track-click" data-feature="Dosage Forms Link"
+      data-description="Clicked Dosage Forms list link"
+      data-metadata='{"target": "{% url "admin:regulatory_dosageform_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Dosage Forms</a> |
+    <a href="{% url 'admin:regulatory_routeofadministration_changelist' %}" class="track-click" data-feature="Routes of Administration Link"
+      data-description="Clicked Routes of Administration list link"
+      data-metadata='{"target": "{% url "admin:regulatory_routeofadministration_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Routes</a> |
+    <a href="{% url 'admin:regulatory_strength_changelist' %}" class="track-click" data-feature="Strengths Link"
+      data-description="Clicked Strengths list link"
+      data-metadata='{"target": "{% url "admin:regulatory_strength_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Strengths</a>
+  </li>
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Packaging</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_packsize_changelist' %}" class="track-click" data-feature="Pack Sizes Link"
+      data-description="Clicked Pack Sizes list link"
+      data-metadata='{"target": "{% url "admin:regulatory_packsize_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Pack Sizes</a> |
+    <a href="{% url 'admin:regulatory_shelflife_changelist' %}" class="track-click" data-feature="Shelf Lives Link"
+      data-description="Clicked Shelf Lives list link"
+      data-metadata='{"target": "{% url "admin:regulatory_shelflife_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Shelf Lives</a> |
+    <a href="{% url 'admin:regulatory_storagecondition_changelist' %}" class="track-click" data-feature="Storage Conditions Link"
+      data-description="Clicked Storage Conditions list link"
+      data-metadata='{"target": "{% url "admin:regulatory_storagecondition_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Storage Conditions</a>
+  </li>
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Status</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_regulatorystatus_changelist' %}" class="track-click" data-feature="Regulatory Statuses Link"
+      data-description="Clicked Regulatory Statuses list link"
+      data-metadata='{"target": "{% url "admin:regulatory_regulatorystatus_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Regulatory Statuses</a> |
+    <a href="{% url 'admin:regulatory_commercialstatus_changelist' %}" class="track-click" data-feature="Commercial Statuses Link"
+      data-description="Clicked Commercial Statuses list link"
+      data-metadata='{"target": "{% url "admin:regulatory_commercialstatus_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Commercial Statuses</a>
+  </li>
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Substance</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_substance_changelist' %}" class="track-click" data-feature="Substances Link"
+      data-description="Clicked Substances list link"
+      data-metadata='{"target": "{% url "admin:regulatory_substance_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Substances</a> |
+    <a href="{% url 'admin:regulatory_drugsubstance_changelist' %}" class="track-click" data-feature="Drug Substances Link"
+      data-description="Clicked Drug Substances list link"
+      data-metadata='{"target": "{% url "admin:regulatory_drugsubstance_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Drug Substances</a> |
+    <a href="{% url 'admin:regulatory_supplier_changelist' %}" class="track-click" data-feature="Suppliers Link"
+      data-description="Clicked Suppliers list link"
+      data-metadata='{"target": "{% url "admin:regulatory_supplier_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Suppliers</a>
+  </li>
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Company</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:regulatory_maholder_changelist' %}" class="track-click" data-feature="MA Holders Link"
+      data-description="Clicked MA Holders list link"
+      data-metadata='{"target": "{% url "admin:regulatory_maholder_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>MA Holders</a> |
+    <a href="{% url 'admin:regulatory_productmanufacturer_changelist' %}" class="track-click" data-feature="Drug Product Manufacturers Link"
+      data-description="Clicked Drug Product Manufacturers list link"
+      data-metadata='{"target": "{% url "admin:regulatory_productmanufacturer_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Drug Product Manufacturers</a> |
+    <a href="{% url 'admin:regulatory_manufacturingsite_changelist' %}" class="track-click" data-feature="Manufacturing Sites Link"
+      data-description="Clicked Manufacturing Sites list link"
+      data-metadata='{"target": "{% url "admin:regulatory_manufacturingsite_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Manufacturing Sites</a>
+  </li>
+</ul>

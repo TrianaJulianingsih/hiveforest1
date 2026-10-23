@@ -1,0 +1,107 @@
+{# ╔════════════════════════════════════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: period_list                                                                         ║ #}
+{# ║  Type: Template                                                                           ║ #}
+{# ║  Purpose: Catalog list of Employee KPI Periods                                            ║ #}
+{# ╟────────────────────────────────────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/humancapital/templates/performance/period_list.html                          ║ #}
+{# ║  Created: 2026-10-14 by Antigravity                                                        ║ #}
+{# ║  Updates: Created for performance module consolidation in humancapital                     ║ #}
+{# ╚════════════════════════════════════════════════════════════════════════════════════════════╝ #}
+{% extends "main.html" %}
+{% load i18n static %}
+
+{% block title %}HiveForest | {% trans "KPI Periods Catalog" %}{% endblock %}
+
+{% block content_header %}
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2 align-items-center">
+            <div class="col-sm-6">
+                <h1 class="m-0 font-weight-bold text-dark">
+                    <i class="fas fa-calendar-check text-primary mr-2"></i>{% trans "KPI Periods Catalog" %}
+                </h1>
+                <p class="text-muted small mb-0 mt-1">{% trans "Registered performance appraisal periods and evaluation line counts" %}</p>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right bg-transparent p-0 mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i></a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'humancapital:hcd-landing' %}">{% trans "Human Capital" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'performance:dashboard' %}">{% trans "Performance" %}</a></li>
+                    <li class="breadcrumb-item active">{% trans "KPI Periods" %}</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card card-primary card-outline shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title font-weight-bold text-dark">
+                <i class="fas fa-list text-primary mr-2"></i>{% trans "Appraisal Periods" %}
+            </h3>
+            <div class="card-tools">
+                {% if can_manual %}
+                <a href="{% url 'performance:period_manual_create' %}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus mr-1"></i> {% trans "Add New Period" %}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th style="width: 50px;" class="text-center">#</th>
+                            <th>{% trans "Employee" %}</th>
+                            <th style="width: 120px;" class="text-center">{% trans "Year" %}</th>
+                            <th>{% trans "Company / Entity" %}</th>
+                            <th style="width: 140px;" class="text-center">{% trans "KPI Lines" %}</th>
+                            <th style="width: 160px;">{% trans "Created" %}</th>
+                            <th style="width: 180px;" class="text-center">{% trans "Actions" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in periods %}
+                        <tr>
+                            <td class="text-center font-weight-bold text-muted">{{ forloop.counter }}</td>
+                            <td class="font-weight-bold text-dark">
+                                <a href="{% url 'performance:individual' %}?employee={{ p.employee_id }}&year={{ p.year }}">
+                                    <i class="fas fa-user mr-1 text-primary"></i> {{ p.employee.name }}
+                                </a>
+                            </td>
+                            <td class="text-center"><span class="badge badge-primary px-2 py-1 font-weight-bold">{{ p.year }}</span></td>
+                            <td>{{ p.company_name|default:"—" }}</td>
+                            <td class="text-center">
+                                <span class="badge badge-info px-2 py-1">{{ p.lines.count }} {% trans "lines" %}</span>
+                            </td>
+                            <td class="small text-muted">{{ p.created_at|date:"Y-m-d H:i" }}</td>
+                            <td class="text-center">
+                                <a href="{% url 'performance:individual' %}?employee={{ p.employee_id }}&year={{ p.year }}" class="btn btn-xs btn-outline-info mr-1" title="{% trans 'View Scorecard' %}">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if can_manual %}
+                                <a href="{% url 'performance:period_manual_edit' p.pk %}" class="btn btn-xs btn-outline-primary" title="{% trans 'Edit Period' %}">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-folder-open fa-2x mb-2 text-muted"></i>
+                                <p class="mb-0">{% trans "No KPI periods have been registered yet." %}</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

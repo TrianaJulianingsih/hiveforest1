@@ -1,6 +1,6 @@
 from django.db import migrations
 
-from apps.base.utils.console_i18n import MODULE_CODE, MODULE_NAME, key_for
+from apps.base.utils.console_i18n_utils import MODULE_CODE, MODULE_NAME, key_for
 from apps.base.utils.translation_utils import clear_translation_cache
 
 # Console Access (Users / Roles / Groups / Access) — English -> Indonesian. Keys come from key_for(english);

@@ -4,7 +4,7 @@ from django import template
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 
-from apps.base.utils.console_i18n import ct, js_strings
+from apps.base.utils.console_i18n_utils import ct, js_strings
 
 register = template.Library()
 
@@ -38,3 +38,9 @@ def console_js_i18n():
         "window.hfT=function(s,v){var t=(window.HF_I18N||{})[s]||s;"
         "if(v){Object.keys(v).forEach(function(k){t=t.split('{'+k+'}').join(v[k]);});}return t;};</script>"
     )
+
+
+@register.filter(name="ct")
+def ct_filter(value):
+    """{{ field.label|ct }}: console translation for text held in a variable."""
+    return ct(value)

@@ -4,28 +4,125 @@
     margin-left: 0;
 }
 
-/* Indent nested levels with link padding, not list margin: links have a fixed width, so a
-   margin pushed them (and their arrows) past the sidebar edge. Text positions are unchanged. */
 .nav-sidebar .nav-treeview .nav-treeview,
 .nav-sidebar .nav-treeview .nav-treeview .nav-treeview {
     margin-left: 0;
 }
 
-.nav-sidebar .nav-treeview .nav-link {
+/* Indent nested levels with link padding only when expanded or hovered */
+body:not(.sidebar-collapse) .nav-sidebar .nav-treeview .nav-link,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-treeview .nav-link {
     padding-left: 1.5rem;
 }
 
-.nav-sidebar .nav-treeview .nav-treeview .nav-link {
+body:not(.sidebar-collapse) .nav-sidebar .nav-treeview .nav-treeview .nav-link,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-treeview .nav-treeview .nav-link {
     padding-left: 3rem;
 }
 
-.nav-sidebar .nav-treeview .nav-treeview .nav-treeview .nav-link {
+body:not(.sidebar-collapse) .nav-sidebar .nav-treeview .nav-treeview .nav-treeview .nav-link,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-treeview .nav-treeview .nav-treeview .nav-link {
     padding-left: 5rem;
 }
 
 /* Keep every arrow at the same distance from the sidebar's right edge */
 .nav-sidebar .nav-link > p > .right {
     right: 0.9rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR COLLAPSED (MINI) REFINEMENT & CLEANUP
+   Ensures clean, elegant, non-broken layout when sidebar is collapsed
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1. Hide search block and treeviews in collapsed mode when not hovered */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .form-inline,
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) [data-widget="sidebar-search"],
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar .nav-treeview {
+    display: none !important;
+}
+
+/* 2. Top-level navigation items: centered square icon tiles */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar {
+    padding: 0 !important;
+}
+
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    margin: 4px 0 !important;
+}
+
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link {
+    width: 2.85rem !important;
+    height: 2.85rem !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    transition: all 0.2s ease !important;
+}
+
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link > .nav-icon,
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link > i {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    text-align: center !important;
+    font-size: 1.15rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    float: none !important;
+}
+
+/* 3. Hide text label and arrows inside nav-link when collapsed */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link > p {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+/* 4. Brand Link / Logo centering */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.8rem 0 !important;
+    text-align: center !important;
+    width: 100% !important;
+}
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link .brand-image {
+    margin: 0 auto !important;
+    float: none !important;
+}
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .brand-link .brand-text {
+    display: none !important;
+}
+
+/* 5. User Panel profile image centering */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .user-panel {
+    display: flex !important;
+    justify-content: center !important;
+    padding: 0.7rem 0 !important;
+    margin-bottom: 0.5rem !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .user-panel .image {
+    margin: 0 auto !important;
+    padding: 0 !important;
+    float: none !important;
+    text-align: center !important;
+}
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover) .user-panel .info {
+    display: none !important;
 }
 </style>
 
@@ -55,35 +152,12 @@
         </div>
     </div>
     <nav class="mt-2" aria-label="Main navigation">
-        <ul class="nav nav-pills nav-sidebar flex-column text-sm" data-widget="treeview" role="menu" data-accordion="false">
+        <ul class="nav nav-pills nav-sidebar flex-column text-sm" data-widget="treeview" role="menu" data-accordion="true">
             {% for app in apps_access %}
-                {% if app.code != "BA" %}
+                {% if app.status == 1 %}
                     {% include "app_nav_item.html" with app=app menu_access=menu_access mods_access=mods_access %}
                 {% endif %}
             {% endfor %}
-
-            {% if user.is_staff %}
-                <li id="app-SA" class="nav-item has-treeview" role="none">
-                    <a href="#" class="nav-link" role="menuitem" aria-haspopup="true" aria-expanded="false">
-                        <i class="nav-icon fas fa-cogs" aria-hidden="true"></i>
-                        <p class="mb-0">{% trans "SITE ADMINISTRATION" %}<i class="right fas fa-angle-left" aria-hidden="true"></i></p>
-                    </a>
-                    <ul class="nav nav-treeview" role="group" aria-label="Site Administration sub menus">
-                        {% trans "User Management" as user_mgmt_label %}
-                        {% for app in apps_access %}
-                            {% if app.code == "BA" %}
-                                {% include "app_nav_item.html" with app=app menu_access=menu_access mods_access=mods_access label=user_mgmt_label %}
-                            {% endif %}
-                        {% endfor %}
-                        <li class="nav-item" role="none">
-                            <a href="/admin" class="nav-link {% active 'admin' %}" role="menuitem">
-                                <i class="nav-icon fas fa-toolbox" aria-hidden="true"></i>
-                                <p class="mb-0">{% trans "Django Admin" %}</p>
-                            </a>
-                        </li>
-                    </ul>
-                </li>
-            {% endif %}
         </ul>
     </nav>
 </div>
@@ -145,76 +219,69 @@ document.addEventListener('DOMContentLoaded', function () {
         return `${normalizedPath}?${new URLSearchParams(params).toString()}`;
     }
 
-    function activateLink(link, persist=true){
-        console.log('=== ACTIVATE LINK START ===');
-        console.log('Link clicked:', link.textContent.trim());
-        
+    function activateLink(link){
         if(!link) return;
         
-        sidebarRoot.querySelectorAll('.nav-link.active').forEach(l=>l.classList.remove('active'));
+        sidebarRoot.querySelectorAll('.nav-link.active').forEach(l => l.classList.remove('active'));
         link.classList.add('active');
         
-        const opened = [];
-        
         setTimeout(() => {
-            const allTreeviews = document.querySelectorAll('li.nav-item.has-treeview');
+            const allTreeviews = sidebarRoot.querySelectorAll('li.nav-item.has-treeview');
             allTreeviews.forEach(treeview => {
                 if (treeview.contains(link)) {
-                    console.log('Forcing open:', treeview.id);
                     treeview.classList.add('menu-open');
                     treeview.classList.remove('menu-closed');
                     
-                    if (treeview.id && !opened.includes(treeview.id)) {
-                        opened.push(treeview.id);
-                    }
-                    
-                    // const treeviewLink = treeview.querySelector('> a.nav-link');
                     const treeviewLink = treeview.querySelector(':scope > a.nav-link');
                     if (treeviewLink) {
                         treeviewLink.classList.add('active');
                         treeviewLink.setAttribute('aria-expanded', 'true');
                     }
+                    const subTree = treeview.querySelector(':scope > .nav-treeview');
+                    if (subTree) {
+                        subTree.style.display = 'block';
+                    }
+                } else {
+                    treeview.classList.remove('menu-open');
+                    const treeviewLink = treeview.querySelector(':scope > a.nav-link');
+                    if (treeviewLink) {
+                        treeviewLink.classList.remove('active');
+                        treeviewLink.setAttribute('aria-expanded', 'false');
+                    }
+                    const subTree = treeview.querySelector(':scope > .nav-treeview');
+                    if (subTree) {
+                        subTree.style.display = 'none';
+                    }
                 }
             });
-            
-            if(persist){
-                localStorage.setItem('hf_open_menus', JSON.stringify(opened));
-            }
         }, 50);
-        
-        if(persist){
-            localStorage.setItem('hf_active_href', link.getAttribute('href'));
-        }
     }
 
-    try{
-        const opened = JSON.parse(localStorage.getItem('hf_open_menus')||'[]');
-        opened.forEach(id=>{ 
-            const li=document.getElementById(id); 
-            if(li) li.classList.add('menu-open'); 
+    // Purge stale localStorage menu memory to avoid ghost-opening menus from past sessions
+    try {
+        localStorage.removeItem('hf_open_menus');
+        localStorage.removeItem('hf_active_href');
+    } catch(err) {}
+
+    // Accordion click handler: collapse sibling menus when any treeview toggle is clicked
+    if (window.jQuery) {
+        $(sidebarRoot).on('click', '.nav-item.has-treeview > a.nav-link', function(e) {
+            const parentLi = $(this).closest('li.has-treeview');
+            parentLi.siblings('li.has-treeview.menu-open').each(function() {
+                const $sibling = $(this);
+                $sibling.removeClass('menu-open is-opening');
+                $sibling.find('> a.nav-link').removeClass('active').attr('aria-expanded', 'false');
+                $sibling.find('> .nav-treeview').stop(true, true).slideUp(200);
+                $sibling.find('.has-treeview.menu-open').removeClass('menu-open is-opening');
+                $sibling.find('.nav-treeview').stop(true, true).slideUp(200);
+            });
         });
-        
-        const activeHref = localStorage.getItem('hf_active_href');
-        if(activeHref){
-            const found = allLinks.find(a => a.getAttribute('href') === activeHref);
-            if(found) activateLink(found, false);
-        }
-    }catch(err){  }
+    }
 
     allLinks.forEach(a => {
         a.addEventListener('click', function(e) {
-            console.log('Menu clicked:', this.textContent.trim(), 'href:', this.getAttribute('href'));
-            
             if(this.getAttribute('href') && this.getAttribute('href') !== '#') {
-                activateLink(this, true);
-            }
-            else if (this.getAttribute('href') === '#') {
-                setTimeout(() => {
-                    const openedMenus = Array.from(document.querySelectorAll('.has-treeview.menu-open'))
-                        .map(el => el.id)
-                        .filter(id => id);
-                    localStorage.setItem('hf_open_menus', JSON.stringify(openedMenus));
-                }, 100);
+                activateLink(this);
             }
         });
     });
@@ -252,12 +319,13 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
         
         for (let strategy of strategies) {
-            for (let link of allLinks) {
-                if (strategy(link)) {
-                    console.log('Match found with strategy:', strategy.name, link.textContent.trim());
-                    activateLink(link, false);
-                    return true;
-                }
+            // Most specific match wins: /humancapital/orgm beats /humancapital (Home) on /humancapital/orgm/...
+            const matches = allLinks.filter(strategy);
+            if (matches.length) {
+                const link = matches.reduce((best, l) => normalizeHref(l.getAttribute('href')).length > normalizeHref(best.getAttribute('href')).length ? l : best);
+                console.log('Match found:', link.textContent.trim());
+                activateLink(link, false);
+                return true;
             }
         }
         return false;

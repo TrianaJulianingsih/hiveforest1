@@ -32,7 +32,7 @@ def log_authentication_attempt(
     if request and getattr(request, "session", None):
         session_key = request.session.session_key or ""
 
-    return AuthenticationLog.objects.create(
+    auth_log = AuthenticationLog.objects.create(
         user=user,
         username=username or getattr(user, "username", ""),
         ip_address=get_client_ip(request) if request else None,
@@ -45,6 +45,43 @@ def log_authentication_attempt(
         login_time=timezone.now(),
         logout_time=timezone.now() if result == AuthenticationResult.LOGOUT else None,
     )
+
+    # Synchronize to base_system_log for unified cross-application audit logging
+    try:
+        from apps.base.services.system_log_service import SystemLogService
+        from apps.base.models.system_log_models import LogAction, LogStatus
+
+        act = LogAction.LOGIN if result in [AuthenticationResult.SUCCESS, AuthenticationResult.FAILED] else LogAction.LOGOUT
+        st = LogStatus.SUCCESS if result == AuthenticationResult.SUCCESS else LogStatus.ERROR
+        user_name = username or (getattr(user, 'username', '') if user else 'anonymous')
+        desc = f"User '{user_name}' login {result.lower()} via {method}."
+        if failure_reason:
+            desc += f" Reason: {failure_reason}"
+
+        SystemLogService.log(
+            request=request,
+            user=user,
+            action=act,
+            module="Authentication",
+            feature="Login" if act == LogAction.LOGIN else "Logout",
+            description=desc,
+            status=st,
+            error_message=failure_reason if failure_reason else None,
+            metadata={
+                "login_method": method,
+                "login_result": result,
+                "failure_reason": failure_reason,
+                "browser": browser,
+                "operating_system": operating_system,
+                "log_group": "AUTHENTICATION",
+            },
+            log_type="AUTH",
+        )
+    except Exception:
+        pass
+
+    return auth_log
+
 
 
 def mark_logout(request, user):

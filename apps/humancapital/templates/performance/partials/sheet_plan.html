@@ -1,0 +1,132 @@
+{% load i18n %}
+{% comment %}
+Target editor (sheet status draft, or waiting for HR). Rows are posted as row=<key> plus
+<key>-<field>; <key> is the item id, or new<N> for rows added in the browser.
+{% endcomment %}
+<input type="hidden" name="plan_editor" value="1">
+<div class="appraisal-scroll">
+    <table class="appraisal-grid plan-grid">
+        <colgroup>
+            <col style="width:34px"><col style="width:170px"><col style="width:78px">
+            <col style="width:240px"><col style="width:66px"><col style="width:70px">
+            <col style="width:96px"><col style="width:96px"><col style="width:96px">
+            <col style="width:96px"><col style="width:96px"><col style="width:38px">
+        </colgroup>
+        <thead>
+            <tr>
+                <th rowspan="2">{% trans "No" %}</th>
+                <th rowspan="2">{% trans "Strategic Objective" %}</th>
+                <th rowspan="2">{% trans "KPI ID" %}</th>
+                <th rowspan="2">{% trans "Key Performance Indicator" %}</th>
+                <th rowspan="2">{% trans "UoM" %}</th>
+                <th rowspan="2">{% trans "Weight" %}<br><small>(%)</small></th>
+                <th colspan="5">{% trans "Target (score band)" %}</th>
+                <th rowspan="2"></th>
+            </tr>
+            <tr>
+                <th class="band-5">5</th><th class="band-4">4</th><th class="band-3">3</th>
+                <th class="band-2">2</th><th class="band-1">1</th>
+            </tr>
+        </thead>
+        {% for section in sections %}
+        <tbody class="plan-section" data-perspective="{{ section.perspective.pk|default:'' }}">
+            <tr class="sheet-group-row">
+                <td colspan="5">
+                    {{ section.perspective.name|default:_("Other")|upper }}
+                    {% if section.perspective and not section.perspective.status %}<span class="sheet-group-desc">({% trans "inactive" %})</span>{% endif %}
+                </td>
+                <td class="num"><span class="js-section-weight">0</span>%</td>
+                <td colspan="6" class="text-right">
+                    {% if section.perspective.status %}
+                    <button type="button" class="plan-add-btn js-add-row" data-perspective="{{ section.perspective.pk }}">
+                        <i class="fas fa-plus"></i> {% trans "Add KPI" %}
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% for it in section.rows %}
+            <tr class="sheet-goal-row plan-row">
+                <td class="num js-row-no"></td>
+                <td>
+                    <input type="hidden" name="row" value="{{ it.pk }}">
+                    <input type="hidden" name="{{ it.pk }}-perspective" value="{{ it.perspective_id|default:'' }}">
+                    <textarea class="form-control form-control-sm" name="{{ it.pk }}-objective" rows="2" placeholder="{% trans '(same as above)' %}">{{ it.edit_objective }}</textarea>
+                </td>
+                <td><input class="form-control form-control-sm" name="{{ it.pk }}-code" value="{{ it.code }}" placeholder="{% trans 'auto' %}"></td>
+                <td>
+                    <textarea class="form-control form-control-sm" name="{{ it.pk }}-indicator" rows="2">{{ it.indicator }}</textarea>
+                    {% if it.cascaded_from.sheet %}<span class="kpi-cascade-badge" title="{% trans 'Cascaded from the superior' %}"><i class="fas fa-level-down-alt"></i> {{ it.cascaded_from.sheet.employee.name }}</span>{% endif %}
+                </td>
+                <td><input class="form-control form-control-sm" name="{{ it.pk }}-uom" value="{{ it.uom }}" placeholder="%, #, $"></td>
+                <td><input class="form-control form-control-sm js-weight" type="number" step="0.01" min="0" max="100" name="{{ it.pk }}-weight" value="{{ it.weight|default_if_none:''|floatformat:'-2' }}"></td>
+                {% for n, text in it.bands %}
+                <td><input class="form-control form-control-sm" name="{{ it.pk }}-band_{{ n }}" value="{{ text }}"></td>
+                {% endfor %}
+                <td class="num"><button type="button" class="plan-del-btn js-del-row" title="{% trans 'Remove' %}"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>
+            {% endfor %}
+            <tr class="plan-empty-row"{% if section.rows %} hidden{% endif %}>
+                <td colspan="12" class="text-muted text-center small py-2">{% trans "No KPI in this perspective yet." %}</td>
+            </tr>
+        </tbody>
+        {% endfor %}
+        <tbody>
+            <tr class="plan-total-row">
+                <td colspan="5" class="text-right font-weight-bold">{% trans "Total KPI weight" %}</td>
+                <td class="num font-weight-bold"><span class="js-kpi-total">0</span>%</td>
+                <td colspan="6"><span class="js-kpi-total-hint small"></span></td>
+            </tr>
+            {% if not template_mode %}
+            <tr class="sheet-group-row">
+                <td colspan="5">{% trans "SPICA CORE VALUE" %} <span class="sheet-group-desc">- {% trans "behavior per level, from SPICA Core Values settings" %}</span></td>
+                <td class="num"><span class="js-value-total">0</span>%</td>
+                <td colspan="6"></td>
+            </tr>
+            {% for it in value_items %}
+            <tr class="sheet-goal-row">
+                <td class="num">{{ forloop.counter }}</td>
+                <td colspan="3">
+                    <strong>{{ it.indicator }}</strong>
+                    <div class="small text-muted">{{ it.objective|default:_("(no behavior set for this level)")|linebreaksbr }}</div>
+                </td>
+                <td class="num small">{{ it.uom }}</td>
+                <td><input class="form-control form-control-sm js-value-weight" type="number" step="0.01" min="0" max="100" name="{{ it.pk }}-weight" value="{{ it.weight|default_if_none:''|floatformat:'-2' }}"></td>
+                {% for n, text in it.bands %}<td class="cell-band">{{ text }}</td>{% endfor %}
+                <td></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="12" class="text-muted text-center small py-2">{% trans "No active SPICA core values." %}</td></tr>
+            {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<template id="plan-row-template">
+    <tr class="sheet-goal-row plan-row is-new">
+        <td class="num js-row-no"></td>
+        <td>
+            <input type="hidden" name="row" value="__KEY__">
+            <input type="hidden" name="__KEY__-perspective" value="__PERSPECTIVE__">
+            <textarea class="form-control form-control-sm" name="__KEY__-objective" rows="2" placeholder="{% trans '(same as above)' %}"></textarea>
+        </td>
+        <td><input class="form-control form-control-sm" name="__KEY__-code" placeholder="{% trans 'auto' %}"></td>
+        <td><textarea class="form-control form-control-sm" name="__KEY__-indicator" rows="2"></textarea></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-uom" placeholder="%, #, $"></td>
+        <td><input class="form-control form-control-sm js-weight" type="number" step="0.01" min="0" max="100" name="__KEY__-weight"></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-band_5"></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-band_4"></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-band_3"></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-band_2"></td>
+        <td><input class="form-control form-control-sm" name="__KEY__-band_1"></td>
+        <td class="num"><button type="button" class="plan-del-btn js-del-row" title="{% trans 'Remove' %}"><i class="fas fa-trash-alt"></i></button></td>
+    </tr>
+</template>
+
+{% if plan_errors %}
+<div class="plan-checklist mt-3">
+    <div class="font-weight-bold mb-1"><i class="fas fa-clipboard-check mr-1"></i>{% trans "Before submitting" %}</div>
+    <ul class="mb-0">{% for err in plan_errors %}<li>{{ err }}</li>{% endfor %}</ul>
+    <div class="small text-muted mt-1">{% trans "This list updates after you save." %}</div>
+</div>
+{% endif %}

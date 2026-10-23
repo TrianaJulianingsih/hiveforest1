@@ -1,0 +1,156 @@
+{# ╔════════════════════════════════════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: manual_period_form                                                                 ║ #}
+{# ║  Type: Template                                                                           ║ #}
+{# ║  Purpose: Form for creating or editing an Employee KPI Period with dynamic lines formset  ║ #}
+{# ╟────────────────────────────────────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/humancapital/templates/performance/manual_period_form.html                   ║ #}
+{# ║  Created: 2026-10-14 by Antigravity                                                        ║ #}
+{# ║  Updates: Created for performance module consolidation in humancapital                     ║ #}
+{# ╚════════════════════════════════════════════════════════════════════════════════════════════╝ #}
+{% extends "main.html" %}
+{% load i18n static %}
+
+{% block title %}HiveForest | {% if is_create %}{% trans "Create KPI Period" %}{% else %}{% trans "Edit KPI Period" %}{% endif %}{% endblock %}
+
+{% block content_header %}
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2 align-items-center">
+            <div class="col-sm-6">
+                <h1 class="m-0 font-weight-bold text-dark">
+                    <i class="fas fa-edit text-primary mr-2"></i>{% if is_create %}{% trans "Create KPI Period" %}{% else %}{% trans "Edit KPI Period" %}{% endif %}
+                </h1>
+                <p class="text-muted small mb-0 mt-1">{% trans "Configure appraisal period metadata and line item objectives" %}</p>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right bg-transparent p-0 mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i></a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'humancapital:hcd-landing' %}">{% trans "Human Capital" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'performance:dashboard' %}">{% trans "Performance" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'performance:period_list' %}">{% trans "KPI Periods" %}</a></li>
+                    <li class="breadcrumb-item active">{% if is_create %}{% trans "New Period" %}{% else %}{% trans "Edit" %}{% endif %}</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <form method="post" id="kpiPeriodForm">
+        {% csrf_token %}
+        <!-- Period Header Card -->
+        <div class="card card-primary card-outline shadow-sm mb-4">
+            <div class="card-header">
+                <h3 class="card-title font-weight-bold text-dark">
+                    <i class="fas fa-info-circle mr-2 text-primary"></i>{% trans "Period Information" %}
+                </h3>
+            </div>
+            <div class="card-body">
+                {% if period_form.non_field_errors %}
+                <div class="alert alert-danger">{{ period_form.non_field_errors }}</div>
+                {% endif %}
+                <div class="row">
+                    <div class="col-md-5">
+                        <div class="form-group">
+                            <label class="font-weight-bold">{{ period_form.employee.label }} <span class="text-danger">*</span></label>
+                            {{ period_form.employee }}
+                            {% if period_form.employee.errors %}<div class="text-danger small mt-1">{{ period_form.employee.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="font-weight-bold">{{ period_form.year.label }} <span class="text-danger">*</span></label>
+                            {{ period_form.year }}
+                            {% if period_form.year.errors %}<div class="text-danger small mt-1">{{ period_form.year.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="font-weight-bold">{{ period_form.company_name.label }}</label>
+                            {{ period_form.company_name }}
+                            {% if period_form.company_name.errors %}<div class="text-danger small mt-1">{{ period_form.company_name.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Lines Formset Card -->
+        <div class="card card-info card-outline shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title font-weight-bold text-dark">
+                    <i class="fas fa-tasks mr-2 text-info"></i>{% trans "KPI Lines & Indicators" %}
+                </h3>
+            </div>
+            <div class="card-body p-0">
+                {{ formset.management_form }}
+                {% if formset.non_form_errors %}
+                <div class="alert alert-danger m-3">{{ formset.non_form_errors }}</div>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 70px;" class="text-center">{% trans "No" %}</th>
+                                <th style="width: 140px;">{% trans "Code" %}</th>
+                                <th style="width: 180px;">{% trans "Group" %}</th>
+                                <th style="width: 220px;">{% trans "Objective" %}</th>
+                                <th>{% trans "Indicator" %}</th>
+                                <th style="width: 90px;">{% trans "UoM" %}</th>
+                                <th style="width: 90px;">{% trans "Weight" %}</th>
+                                <th style="width: 110px;">{% trans "Target" %}</th>
+                                <th style="width: 110px;">{% trans "Achieve" %}</th>
+                                <th style="width: 90px;">{% trans "Score" %}</th>
+                                {% if formset.can_delete %}
+                                <th style="width: 60px;" class="text-center">{% trans "Del" %}</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for form in formset %}
+                            <tr>
+                                <td class="text-center">
+                                    {{ form.id }}
+                                    {{ form.line_no }}
+                                </td>
+                                <td>{{ form.external_code }}</td>
+                                <td>{{ form.performance_group }}</td>
+                                <td>{{ form.performance_objective }}</td>
+                                <td>{{ form.indicator }}</td>
+                                <td>{{ form.uom }}</td>
+                                <td>{{ form.weight }}</td>
+                                <td>{{ form.target }}</td>
+                                <td>{{ form.achievement }}</td>
+                                <td>{{ form.final_score }}</td>
+                                {% if formset.can_delete %}
+                                <td class="text-center">{{ form.DELETE }}</td>
+                                {% endif %}
+                            </tr>
+                            {% if form.errors %}
+                            <tr>
+                                <td colspan="11" class="bg-light-danger py-1">
+                                    <div class="text-danger small font-weight-bold">
+                                        {{ form.errors }}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                <a href="{% url 'performance:period_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times mr-1"></i> {% trans "Cancel" %}
+                </a>
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="fas fa-save mr-1"></i> {% trans "Save Period & Lines" %}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

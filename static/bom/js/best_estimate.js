@@ -66,6 +66,8 @@ const BestEstimate = {
         const periodFilter = document.getElementById('be-period-filter');
         if (periodFilter) {
             this.activePeriod = periodFilter.value;
+            this.initMonthPicker();
+
             periodFilter.addEventListener('change', async () => {
                 await this.flushPendingChanges();
                 this.activePeriod = periodFilter.value;
@@ -76,6 +78,9 @@ const BestEstimate = {
                 const headerFilter = document.getElementById('be-header-filter');
                 if (headerFilter) {
                     headerFilter.value = '';
+                    if (window.jQuery && $.fn.select2 && $(headerFilter).hasClass('select2-hidden-accessible')) {
+                        $(headerFilter).val('').trigger('change.select2');
+                    }
                 }
 
                 this.loadWorksheet();
@@ -84,11 +89,25 @@ const BestEstimate = {
 
         const headerFilter = document.getElementById('be-header-filter');
         if (headerFilter) {
-            headerFilter.addEventListener('change', async () => {
-                await this.flushPendingChanges();
-                this.headerId = headerFilter.value || null;
-                this.loadWorksheet();
-            });
+            if (window.jQuery) {
+                $(headerFilter).on('change', async (e) => {
+                    const newVal = e.target.value || null;
+                    if (newVal && newVal !== this.headerId) {
+                        await this.flushPendingChanges();
+                        this.headerId = newVal;
+                        this.loadWorksheet();
+                    }
+                });
+            } else {
+                headerFilter.addEventListener('change', async () => {
+                    const newVal = headerFilter.value || null;
+                    if (newVal && newVal !== this.headerId) {
+                        await this.flushPendingChanges();
+                        this.headerId = newVal;
+                        this.loadWorksheet();
+                    }
+                });
+            }
         }
 
         const tableEl = document.querySelector('.be-table');
@@ -108,6 +127,88 @@ const BestEstimate = {
         }
 
         this.loadWorksheet();
+    },
+
+    initMonthPicker() {
+        const input = document.getElementById('be-period-filter');
+        const trigger = document.getElementById('be-period-picker-trigger');
+        const popover = document.getElementById('be-month-popover');
+        const yearLabel = document.getElementById('be-year-label');
+        const prevBtn = document.getElementById('be-year-prev');
+        const nextBtn = document.getElementById('be-year-next');
+        const monthGrid = document.getElementById('be-month-grid');
+
+        if (!input || !popover || !yearLabel || !monthGrid) return;
+
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        let [currentYear, currentMonth] = (input.value || new Date().toISOString().slice(0, 7)).split('-').map(Number);
+        let viewingYear = currentYear || new Date().getFullYear();
+
+        const renderGrid = () => {
+            yearLabel.textContent = viewingYear;
+            monthGrid.innerHTML = '';
+            monthNames.forEach((name, idx) => {
+                const monthNum = idx + 1;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hf-month-btn';
+                if (viewingYear === currentYear && monthNum === currentMonth) {
+                    btn.classList.add('active');
+                }
+                btn.textContent = name;
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    currentYear = viewingYear;
+                    currentMonth = monthNum;
+                    const formatted = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+                    input.value = formatted;
+                    popover.style.display = 'none';
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                monthGrid.appendChild(btn);
+            });
+        };
+
+        const togglePopover = (e) => {
+            if (e) e.stopPropagation();
+            const isVisible = popover.style.display !== 'none';
+            if (isVisible) {
+                popover.style.display = 'none';
+            } else {
+                const parts = (input.value || '').split('-').map(Number);
+                if (parts.length === 2 && !isNaN(parts[0])) {
+                    currentYear = parts[0];
+                    currentMonth = parts[1];
+                    viewingYear = currentYear;
+                }
+                renderGrid();
+                popover.style.display = 'block';
+            }
+        };
+
+        if (trigger) {
+            trigger.addEventListener('click', togglePopover);
+        } else {
+            input.addEventListener('click', togglePopover);
+        }
+
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            viewingYear--;
+            renderGrid();
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            viewingYear++;
+            renderGrid();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!popover.contains(e.target) && (!trigger || !trigger.contains(e.target))) {
+                popover.style.display = 'none';
+            }
+        });
     },
 
     scheduleAutoSave() {
@@ -248,7 +349,12 @@ const BestEstimate = {
             return;
         }
 
-        select.innerHTML = '<option value="">- Select Worksheet -</option>';
+        // Safely destroy existing Select2 instance if present before updating options
+        if (window.jQuery && $.fn.select2 && $(select).hasClass('select2-hidden-accessible')) {
+            $(select).select2('destroy');
+        }
+
+        select.innerHTML = '<option value="">- Search / Select Worksheet -</option>';
         options.forEach((option) => {
             const el = document.createElement('option');
             el.value = option.id;
@@ -259,7 +365,17 @@ const BestEstimate = {
             select.appendChild(el);
         });
 
-        wrapper.style.display = options.length > 1 ? 'block' : 'none';
+        const shouldShow = options.length > 1;
+        wrapper.style.display = shouldShow ? 'block' : 'none';
+
+        if (shouldShow && window.jQuery && $.fn.select2) {
+            $(select).select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                placeholder: '- Search / Select Worksheet -',
+                allowClear: false
+            });
+        }
     },
 
     renderWorksheet(data) {

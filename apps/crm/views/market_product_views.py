@@ -13,7 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.base.datatable.views_datatable import AjaxDatatable
-from apps.base.models.utils import get_nested_attr, toggle_status
+from apps.base.models.utils_models import get_nested_attr, toggle_status
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.base.mixins import ModelMetadataMixin
 

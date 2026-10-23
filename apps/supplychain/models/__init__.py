@@ -37,10 +37,24 @@ from .purchase_order_models import (
     PurchaseOrderExportHeader,
     PurchaseOrderExportDetail,
     PurchaseOrder,
+)
+from .customer_models import (
+    Customer,
+    CustomerAddress,
+    CustomerContact,
+    AddressType,
+)
+from .incoterm_models import (
+    Incoterm,
     Incoterms,
 )
 
 __all__ = [
+    "Customer",
+    "CustomerAddress",
+    "CustomerContact",
+    "AddressType",
+    "Incoterm",
     "OrderStatus",
     "OrderType",
     "DistributorItem",

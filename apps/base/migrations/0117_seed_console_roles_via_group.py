@@ -1,6 +1,6 @@
 from django.db import migrations
 
-from apps.base.utils.console_i18n import seed_phrases, unseed_phrases
+from apps.base.utils.console_i18n_utils import seed_phrases, unseed_phrases
 
 # Users list Roles column (direct vs inherited from a work group) and Role form panel toggles.
 ENTRIES = [

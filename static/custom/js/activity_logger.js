@@ -72,7 +72,7 @@
         // Infer module from URL
         let module = 'UI';
         const url = window.location.pathname;
-        const apps = ['supplychain', 'sales', 'crm', 'bom', 'cms', 'finance', 'humancapital', 'performance', 'base', 'admin', 'users'];
+        const apps = ['regulatory', 'supplychain', 'sales', 'crm', 'bom', 'cms', 'finance', 'humancapital', 'performance', 'base', 'admin', 'users'];
         for (let i = 0; i < apps.length; i++) {
             if (url.includes('/' + apps[i] + '/')) {
                 module = apps[i].toUpperCase();

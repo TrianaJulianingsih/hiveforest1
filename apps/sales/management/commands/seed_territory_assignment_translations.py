@@ -97,6 +97,7 @@ ASSIGNMENT_KEYS = {
     "msg_product_group_assigned": ("Product group assigned.", "Grup produk telah ditugaskan."),
     "msg_product_group_unassigned": ("Product group unassigned.", "Penugasan grup produk telah dibatalkan."),
     "msg_product_group_no_change": ("No change. This product group is already in that assignment state.", "Tidak ada perubahan. Status penugasan grup produk ini sudah sesuai."),
+    "msg_product_group_load_failed": ("Could not load the product groups. Open the tab again to retry.", "Grup produk gagal dimuat. Buka tab ini lagi untuk mencoba ulang."),
     "tab_all":                ("All",                       "Semua"),
     "lbl_no_regency":         ("(No Regency)",              "(Tanpa Kabupaten/Kota)"),
 

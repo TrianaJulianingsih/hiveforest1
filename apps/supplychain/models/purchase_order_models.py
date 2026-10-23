@@ -1,22 +1,11 @@
+import re
+from datetime import date
 from decimal import Decimal
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
-
-
-class Incoterms(models.TextChoices):
-    FOB = "FOB", "FOB - Free on Board"
-    CIF = "CIF", "CIF - Cost, Insurance, and Freight"
-    EXW = "EXW", "EXW - Ex Works"
-    FCA = "FCA", "FCA - Free Carrier"
-    CPT = "CPT", "CPT - Carriage Paid To"
-    CIP = "CIP", "CIP - Carriage and Insurance Paid to"
-    DAP = "DAP", "DAP - Delivered at Place"
-    DPU = "DPU", "DPU - Delivered at Place Unloaded"
-    DDP = "DDP", "DDP - Delivered Duty Paid"
-    CFR = "CFR", "CFR - Cost and Freight"
-    FAS = "FAS", "FAS - Free Alongside Ship"
+from apps.supplychain.models.incoterm_models import Incoterms
 
 
 # ╔══════════════════════════════════════════════════════════════╗
@@ -26,7 +15,8 @@ class Incoterms(models.TextChoices):
 # ╟──────────────────────────────────────────────────────────────╢
 # ║  Path: apps/supplychain/models/purchase_order_models.py      ║
 # ║  Created: Sep/25-2026 by Faisal S                            ║
-# ║  Updates: Sep/28-2026 Header/Detail Refactoring              ║
+# ║  Updates: Oct/19-2026 - Auto generate po_no & coo_no,        ║
+# ║           Incoterm FK relation                               ║
 # ╚══════════════════════════════════════════════════════════════╝
 class POExportHeader(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(
@@ -35,12 +25,13 @@ class POExportHeader(SystemLogModelMixin, GenericAbstract):
         blank=True,
         default="",
         verbose_name=_("Code"),
+        help_text=_("Country Code / Reference Code (relasi dari country_id)"),
     )
     po_no = models.CharField(
         max_length=100,
         db_index=True,
         verbose_name=_("PO Number"),
-        help_text=_("Purchase Order Number"),
+        help_text=_("Purchase Order Number (auto: YYYY-COO-CODE)"),
     )
     po_id = models.CharField(
         max_length=50,
@@ -58,6 +49,15 @@ class POExportHeader(SystemLogModelMixin, GenericAbstract):
         verbose_name=_("Country"),
         help_text=_("Origin/Destination Country"),
     )
+    customer = models.ForeignKey(
+        "supplychain.Customer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="po_export_headers",
+        verbose_name=_("Customer / Company"),
+        help_text=_("Purchasing Customer / Company"),
+    )
     purchase_date = models.DateField(
         null=True,
         blank=True,
@@ -69,7 +69,7 @@ class POExportHeader(SystemLogModelMixin, GenericAbstract):
         null=True,
         blank=True,
         verbose_name=_("COO Number"),
-        help_text=_("Certificate of Origin Number"),
+        help_text=_("Certificate of Origin Number (auto group by country)"),
     )
     coo_date = models.DateField(
         null=True,
@@ -86,12 +86,21 @@ class POExportHeader(SystemLogModelMixin, GenericAbstract):
         verbose_name=_("Currency"),
         help_text=_("PO Transaction Currency"),
     )
+    incoterm = models.ForeignKey(
+        "supplychain.Incoterm",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="po_export_headers",
+        verbose_name=_("Incoterm"),
+        help_text=_("International Commercial Terms from supplychain_incoterm"),
+    )
     incoterms = models.CharField(
         max_length=30,
         choices=Incoterms.choices,
         default=Incoterms.FOB,
-        verbose_name=_("Incoterms"),
-        help_text=_("International Commercial Terms (e.g. FOB, CIF, EXW)"),
+        verbose_name=_("Incoterms (Legacy Code)"),
+        help_text=_("Legacy / String fallback for Incoterms code"),
     )
     eta_requested = models.DateField(
         null=True,
@@ -121,22 +130,98 @@ class POExportHeader(SystemLogModelMixin, GenericAbstract):
         return f"{self.po_no}" + (f" - {country_name}" if country_name else "")
 
     @property
+    def company_name(self):
+        """Returns the customer name if assigned, or empty string."""
+        return self.customer.name if self.customer else ""
+
+    @property
     def total_qty(self):
+        val = getattr(self, "_annotated_total_qty", None)
+        if val is not None:
+            return val
         return sum(d.qty for d in self.details.filter(deleted=False)) or Decimal("0.00")
+
+    @total_qty.setter
+    def total_qty(self, value):
+        self._annotated_total_qty = value
 
     @property
     def total_amount(self):
+        val = getattr(self, "_annotated_total_amount", None)
+        if val is not None:
+            return val
         return sum(d.total for d in self.details.filter(deleted=False)) or Decimal("0.0000")
+
+    @total_amount.setter
+    def total_amount(self, value):
+        self._annotated_total_amount = value
 
     @property
     def items_count(self):
         return self.details.filter(deleted=False).count()
 
+    @classmethod
+    def generate_next_numbers(cls, country, purchase_date=None, exclude_pk=None):
+        """
+        Generate coo_no and po_no according to the user specification:
+        - coo_no: group by country dan automatis (e.g. 008 -> 009, 005 -> 006)
+        - po_no: tahun-coo_no-supplychain_po_export_header.code(relasi dari country_id)
+        """
+        if not country:
+            return "", ""
+
+        qs = cls.objects.filter(country=country)
+        if exclude_pk:
+            qs = qs.exclude(pk=exclude_pk)
+
+        max_num = 0
+        for p in qs:
+            if p.coo_no:
+                digits = re.findall(r"\d+", str(p.coo_no))
+                if digits:
+                    val = int(digits[-1])
+                    if val > max_num:
+                        max_num = val
+
+        next_coo_int = max_num + 1
+        coo_no = f"{next_coo_int:03d}"
+
+        year = purchase_date.year if purchase_date else date.today().year
+        country_code = country.code.upper() if (country and country.code) else "XX"
+        po_no = f"{year}-{coo_no}-{country_code}"
+        return coo_no, po_no
+
     def save(self, *args, **kwargs):
+        # Sync Incoterm FK and legacy CharField
+        if self.incoterm:
+            self.incoterms = self.incoterm.code
+        elif self.incoterms:
+            from apps.supplychain.models.incoterm_models import Incoterm
+            inco_obj = Incoterm.objects.filter(code=self.incoterms, deleted=False).first()
+            if inco_obj:
+                self.incoterm = inco_obj
+
+        # Sync country code
+        country_code = self.country.code.upper() if (self.country and self.country.code) else ""
+        if country_code:
+            self.code = country_code
+
+        # Auto-calculate coo_no and po_no if missing
+        if self.country and (not self.coo_no or not self.po_no):
+            gen_coo, gen_po = self.generate_next_numbers(
+                country=self.country,
+                purchase_date=self.purchase_date,
+                exclude_pk=self.pk,
+            )
+            if not self.coo_no:
+                self.coo_no = gen_coo
+            if not self.po_no:
+                self.po_no = gen_po
+
         if self.po_no:
             self.name = self.po_no
             if not self.code:
-                self.code = self.po_no
+                self.code = country_code or self.po_no
 
         if self.remarks and not self.remark:
             self.remark = self.remarks[:255] if self.remarks else ""
