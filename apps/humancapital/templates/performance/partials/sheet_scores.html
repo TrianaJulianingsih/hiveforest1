@@ -1,0 +1,81 @@
+{% load i18n %}
+{% comment %}
+Read-only targets; with score_mode the employee picks the achievement (1-5) per row.
+Score columns only appear once the targets are approved.
+{% endcomment %}
+{% with show_scores=sheet.targets_locked %}
+<div class="appraisal-scroll">
+    <table class="appraisal-grid{% if not show_scores %} is-plan-only{% endif %}"
+           data-kpi-pct="{{ sheet.kpi_pct }}" data-value-pct="{{ sheet.value_pct }}" data-penalty="{{ summary.penalty }}">
+        <colgroup>
+            <col style="width:32px"><col style="width:150px"><col style="width:64px">
+            <col style="width:220px"><col style="width:56px"><col style="width:52px">
+            <col style="width:72px"><col style="width:72px"><col style="width:72px">
+            <col style="width:72px"><col style="width:72px">
+            {% if show_scores %}<col style="width:130px"><col style="width:56px"><col style="width:150px">{% endif %}
+        </colgroup>
+        <thead>
+            <tr>
+                <th rowspan="2">{% trans "No" %}</th>
+                <th rowspan="2">{% trans "Strategic Objective" %}</th>
+                <th rowspan="2">{% trans "KPI ID" %}</th>
+                <th rowspan="2">{% trans "Key Performance Indicator" %}</th>
+                <th rowspan="2">{% trans "UoM" %}</th>
+                <th rowspan="2">{% trans "Weight" %}</th>
+                <th colspan="5">{% trans "Target" %}</th>
+                {% if show_scores %}
+                <th rowspan="2">{% trans "Achievement" %}<br><small>(1-5)</small></th>
+                <th rowspan="2">{% trans "Final" %}</th>
+                <th rowspan="2">{% trans "Notes / evidence" %}</th>
+                {% endif %}
+            </tr>
+            <tr>
+                <th class="band-5">5</th><th class="band-4">4</th><th class="band-3">3</th>
+                <th class="band-2">2</th><th class="band-1">1</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for section in sections %}
+            <tr class="sheet-group-row">
+                <td colspan="5">{{ section.perspective.name|default:_("Other")|upper }}</td>
+                <td class="num">{{ section.weight_sum|floatformat:"-2" }}%</td>
+                <td colspan="5"></td>
+                {% if show_scores %}
+                <td></td>
+                <td class="num"><span class="js-section-final">{{ section.score_sum|floatformat:2|default:"" }}</span></td>
+                <td></td>
+                {% endif %}
+            </tr>
+            {% for it in section.rows %}
+            {% include "performance/partials/sheet_score_row.html" with label=section.perspective.code %}
+            {% endfor %}
+            {% empty %}
+            <tr><td colspan="14" class="text-center text-muted py-4">{% trans "No KPI yet." %}</td></tr>
+            {% endfor %}
+
+            <tr class="sheet-model-row">
+                <td colspan="5">{% trans "INDIVIDUAL PERFORMANCE" %} ({{ sheet.kpi_pct|floatformat:"-2" }}%)</td>
+                <td class="num">{{ summary.kpi_weight_total|floatformat:"-2" }}%</td>
+                <td colspan="5" class="text-right">{% if show_scores %}{% trans "Subtotal" %} [A]{% endif %}</td>
+                {% if show_scores %}<td></td><td class="num"><span class="js-subtotal-kpi">{{ summary.subtotal_kpi|floatformat:2|default:"-" }}</span></td><td></td>{% endif %}
+            </tr>
+
+            <tr class="sheet-group-row">
+                <td colspan="5">{% trans "SPICA CORE VALUE" %}</td>
+                <td class="num">{{ summary.value_weight_total|floatformat:"-2" }}%</td>
+                <td colspan="5"></td>
+                {% if show_scores %}<td></td><td class="num"><span class="js-section-final">{{ value_score_sum|floatformat:2|default:"" }}</span></td><td></td>{% endif %}
+            </tr>
+            {% for it in value_items %}
+            {% include "performance/partials/sheet_score_row.html" with is_value=True %}
+            {% endfor %}
+            <tr class="sheet-model-row">
+                <td colspan="5">{% trans "SPICA CORE VALUE" %} ({{ sheet.value_pct|floatformat:"-2" }}%)</td>
+                <td class="num">{{ summary.value_weight_total|floatformat:"-2" }}%</td>
+                <td colspan="5" class="text-right">{% if show_scores %}{% trans "Subtotal" %} [B]{% endif %}</td>
+                {% if show_scores %}<td></td><td class="num"><span class="js-subtotal-value">{{ summary.subtotal_value|floatformat:2|default:"-" }}</span></td><td></td>{% endif %}
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endwith %}

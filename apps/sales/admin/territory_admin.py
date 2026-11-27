@@ -35,7 +35,7 @@ from apps.sales.models.sales_models import RepOffice
 from apps.sales.models.customer_models import Customer
 from apps.humancapital.models.business_models import Business
 from apps.humancapital.models.structure_models import Position, Assignment
-from apps.base.models.locations import Province, Regency
+from apps.base.models.location_models import Province, Regency
 
 @register_if_not_registered(SalesTeam)
 class SalesTeamAdmin(MassActionMixin, BaseModelAdmin):

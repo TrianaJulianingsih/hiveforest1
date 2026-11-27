@@ -1,0 +1,69 @@
+{% extends 'main.html' %}
+{% load static %}
+{% block content %}
+<style>
+.ach-page{--ach-ink:#111820;--ach-muted:#8292a9;background:#f4f7fa;min-height:80vh;padding:32px clamp(16px,3vw,44px) 70px;color:var(--ach-ink)}
+.ach-page *{box-sizing:border-box}
+.ach-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:30px}
+.ach-eyebrow{font-size:11px;font-weight:800;color:#07506b;letter-spacing:.04em;margin:0 0 16px}
+.ach-heading h1{font-size:30px;line-height:1.2;margin:0 0 4px;font-weight:800}
+.ach-subtitle{font-size:12px;color:var(--ach-muted);margin:0}
+.ach-filters{display:flex;gap:16px;align-items:center}
+.ach-filters select{appearance:auto;border:0;border-radius:10px;background:white;color:#8b9bb1;padding:13px 16px;min-width:105px;font-size:15px}
+.ach-summary{background:#052a37;color:white;border-radius:17px;display:grid;grid-template-columns:minmax(230px,38%) 1fr;align-items:center;padding:36px 38px;min-height:175px;gap:36px;margin-bottom:28px}
+.ach-summary-count{display:flex;align-items:center;gap:20px;border-right:1px solid #62747b;min-height:106px}
+.ach-summary-icon{display:grid;place-items:center;width:72px;height:72px;border-radius:16px;background:#813852;font-size:35px}
+.ach-summary-label{color:#a3b8c5;font-size:12px;font-weight:700}
+.ach-summary-number{font-size:34px;font-weight:800;line-height:1.2;margin:4px 0}
+.ach-summary-year{color:#70d13c;font-size:11px}
+.ach-summary-note{font-size:12px;font-weight:700;color:#ff476a;text-align:center}
+.ach-section{margin-top:24px}
+.ach-section-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.ach-section-head h2{font-size:20px;font-weight:500;margin:0 0 4px}
+.ach-nav{display:flex;gap:10px}
+.ach-nav button{width:44px;height:44px;border:0;background:white;border-radius:10px;font-size:28px;cursor:pointer;color:#111}
+.ach-nav button:disabled{opacity:.35;cursor:not-allowed}
+.ach-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ach-latest-track{display:flex;gap:24px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ach-latest-track::-webkit-scrollbar{display:none}
+.ach-latest-track .ach-certificate{flex:0 0 calc((100% - 48px)/3);scroll-snap-align:start}
+.ach-certificate{min-width:0;background:#fff;border-radius:17px;padding:20px 22px 18px;display:flex;flex-direction:column;min-height:340px}
+.ach-cert-top{display:flex;justify-content:space-between;align-items:start;border-bottom:1px solid #e3e3e3;padding-bottom:19px;font-size:13px;line-height:1.3}
+.ach-cert-seal{font-size:27px;filter:grayscale(1);opacity:.55}
+.ach-cert-body{text-align:center;padding:22px 0 20px;flex:1}
+.ach-given{font-size:10px;color:#555;margin:0 0 10px}
+.ach-person{font-size:20px;font-weight:800;overflow-wrap:anywhere;margin:0 0 12px}
+.ach-success{font-size:10px;color:#8290a6;font-weight:700;margin:0 0 6px}
+.ach-topic{color:#ff416b;font-size:13px;line-height:1.4;margin:0 0 20px;min-height:36px}
+.ach-cert-details{display:grid;grid-template-columns:1fr 1.7fr;background:#e9eef6;border-radius:10px;padding:12px 8px}
+.ach-cert-details>div+div{border-left:1px solid #d6dce7}
+.ach-detail-label{font-size:10px;color:#9aaac1;font-weight:700;margin-bottom:5px}
+.ach-detail-value{font-size:12px;font-weight:800}
+.ach-cert-footer{border-top:1px solid #e2e2e2;padding-top:15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ach-code{font-size:9px;color:#555;overflow-wrap:anywhere}
+.ach-download{border:0;background:transparent;color:#f94c71;font-size:11px;font-weight:700;white-space:nowrap}
+.ach-download:disabled{color:#9da6b5;cursor:not-allowed}
+.ach-empty{background:white;border-radius:16px;padding:48px 24px;text-align:center;color:#71849a;font-size:14px}
+.ach-month-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 18px}
+.ach-month-head h2{font-size:20px;font-weight:500;margin:0}
+.ach-more{background:none;border:0;color:#168aff;font-size:12px;cursor:pointer}
+.ach-back{display:inline-block;color:#0b5773;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:16px}
+@media(max-width:1100px){.ach-grid{gap:14px}.ach-latest-track{gap:14px}.ach-latest-track .ach-certificate{flex-basis:calc((100% - 28px)/3)}.ach-certificate{padding:15px 13px}.ach-person{font-size:17px}}
+@media(max-width:750px){.ach-heading{align-items:start;flex-direction:column}.ach-summary{grid-template-columns:1fr;padding:25px;gap:18px}.ach-summary-count{border-right:0;border-bottom:1px solid #62747b;padding-bottom:18px}.ach-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ach-latest-track .ach-certificate{flex-basis:calc((100% - 14px)/2)}}
+@media(max-width:500px){.ach-page{padding:20px 13px 40px}.ach-filters{width:100%;gap:8px}.ach-filters select{flex:1;min-width:0}.ach-grid{grid-template-columns:1fr}.ach-latest-track .ach-certificate{flex-basis:85%}.ach-heading h1{font-size:25px}}
+</style>
+<div class="ach-page">
+ <a class="ach-back" href="{% url 'learning_user_dashboard' %}">‹ Back to Dashboard</a>
+ <div class="ach-heading"><div><p class="ach-eyebrow">MY ACHIEVEMENTS</p><h1>Certificate</h1><p class="ach-subtitle">Celebrate every achievement along your learning journey.</p></div>
+ <form method="get" class="ach-filters"><select name="year" aria-label="Year" onchange="this.form.submit()">{% for y in year_options %}<option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select><select name="month" aria-label="Month" onchange="this.form.submit()"><option value="all" {% if selected_month == 'all' %}selected{% endif %}>All months</option>{% for month in month_options %}<option value="{{ month.value }}" {% if selected_month == month.value %}selected{% endif %}>{{ month.label }}</option>{% endfor %}</select></form></div>
+ <section class="ach-summary"><div class="ach-summary-count"><div class="ach-summary-icon">♙</div><div><div class="ach-summary-label">Total Certificates</div><div class="ach-summary-number">{{ total_certificates }}</div><div class="ach-summary-year">{{ certificates_this_year }} achieved this year</div></div></div><div class="ach-summary-note">This page only displays certificates for training sessions that have been completed and passed.</div></section>
+ <section class="ach-section"><div class="ach-section-head"><div><h2>Latest Certificate</h2><p class="ach-subtitle">Official documents confirming completion of training.</p></div><div class="ach-nav"><button type="button" onclick="scrollCertificates(-1)" aria-label="Previous certificates">‹</button><button type="button" onclick="scrollCertificates(1)" aria-label="Next certificates">›</button></div></div>
+ {% if latest_certificates %}<div class="ach-latest-track" id="ach-latest-track">{% for cert in latest_certificates %}{% include 'learning_tracker/partials/certificate_card.html' %}{% endfor %}</div>{% else %}<div class="ach-empty">No certificates available for the selected period.</div>{% endif %}</section>
+ <section class="ach-section"><div class="ach-month-head"><h2>{% if selected_month_label %}{{ selected_month_label }}{% else %}Certificates in {{ selected_year }}{% endif %}</h2><button type="button" class="ach-more" id="ach-show-more" hidden>Show more</button></div>
+ {% if certificates %}<div class="ach-grid" id="ach-all-grid">{% for cert in certificates %}{% include 'learning_tracker/partials/certificate_card.html' %}{% endfor %}</div>{% else %}<div class="ach-empty">No certificates available for the selected period.</div>{% endif %}</section>
+</div>
+<script>
+function scrollCertificates(direction){const list=document.getElementById('ach-latest-track');if(!list)return;const card=list.querySelector('.ach-certificate');if(!card)return;list.scrollBy({left:direction*(card.getBoundingClientRect().width+parseFloat(getComputedStyle(list).gap||0)),behavior:'smooth'});}
+(function(){const grid=document.getElementById('ach-all-grid'),btn=document.getElementById('ach-show-more');if(!grid||!btn)return;const cards=[...grid.children];if(cards.length<=3)return;let expanded=false;function update(){cards.forEach((card,i)=>card.hidden=!expanded&&i>=3);btn.textContent=expanded?'Show less':'Show more';}btn.hidden=false;btn.addEventListener('click',()=>{expanded=!expanded;update()});update();})();
+</script>
+{% endblock %}

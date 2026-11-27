@@ -11,6 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="shortcut icon" href="{% static 'favicon.ico' %}" />
     <title>HIVEFOREST | Login</title>
+    <script src="{% static 'custom/js/security_guard.min.js' %}"></script>
     <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}" />
     <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}" />
     <link rel="stylesheet" href="{% static 'custom/css/custom.css' %}" />
@@ -121,16 +122,6 @@
     <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <script src="{% static 'adminlte/js/adminlte.min.js' %}"></script>
     <script>
-      // If this page is restored from the browser's back/forward cache
-      // (e.g. hitting Back after logging in), its CSRF token was minted
-      // before Django rotated the token on that login, so any resubmit
-      // from here fails CSRF verification. Force a real reload instead.
-      window.addEventListener('pageshow', function(event) {
-        if (event.persisted) {
-          window.location.reload();
-        }
-      });
-
       $(document).ready(function() {
         $('#username').focus();
         const togglePassword = $('#togglePassword');

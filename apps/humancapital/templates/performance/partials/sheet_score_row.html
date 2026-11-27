@@ -1,0 +1,44 @@
+{% load i18n %}
+<tr class="sheet-goal-row kpi-line-row{% if score_mode and it.score is None %} is-missing{% endif %}"
+    data-weight="{{ it.weight|default_if_none:'' }}" data-type="{{ it.item_type }}">
+    {% if is_value %}
+    <td class="num">{{ forloop.counter }}</td>
+    <td colspan="3" class="cell-obj">
+        <strong class="d-block text-body">{{ it.indicator }}</strong>
+        {{ it.objective|linebreaksbr }}
+    </td>
+    {% else %}
+    <td class="num">{% if it.obj_rowspan %}{{ label }}{% endif %}</td>
+    {% if it.obj_rowspan %}
+    <td class="cell-obj" rowspan="{{ it.obj_rowspan }}">{{ it.objective|linebreaksbr }}</td>
+    {% endif %}
+    <td><strong>{{ it.code|default:"-" }}</strong></td>
+    <td>
+        <strong>{{ it.indicator|linebreaksbr }}</strong>
+        {% if it.cascaded_from.sheet %}<br><span class="kpi-cascade-badge" title="{% trans 'Cascaded from the superior' %}"><i class="fas fa-level-down-alt"></i> {{ it.cascaded_from.sheet.employee.name }}</span>{% endif %}
+    </td>
+    {% endif %}
+    <td class="num small">{{ it.uom }}</td>
+    <td class="num">{{ it.weight|floatformat:"-2" }}%</td>
+    {% for n, text in it.bands %}<td class="cell-band">{{ text }}</td>{% endfor %}
+    {% if sheet.targets_locked %}
+    <td>
+        {% if score_mode %}
+        <select class="form-control form-control-sm js-score" name="{{ it.pk }}-score" aria-label="{% trans 'Achievement' %}">
+            <option value="">-</option>
+            {% for n, text in it.bands %}
+            <option value="{{ n }}" title="{{ text }}"{% if it.score == n %} selected{% endif %}>{{ n }}{% if text %} · {{ text|truncatechars:16 }}{% endif %}</option>
+            {% endfor %}
+        </select>
+        {% else %}
+        <div class="num font-weight-bold">{{ it.score|default_if_none:"-" }}</div>
+        {% endif %}
+    </td>
+    <td class="num"><span class="kpi-score-display font-weight-bold js-final">{{ it.final_score|floatformat:2|default:"" }}</span></td>
+    <td>
+        {% if score_mode %}
+        <input class="form-control form-control-sm" type="text" name="{{ it.pk }}-notes" value="{{ it.notes }}" maxlength="500" placeholder="{% trans 'Actual / evidence' %}">
+        {% else %}{{ it.notes }}{% endif %}
+    </td>
+    {% endif %}
+</tr>

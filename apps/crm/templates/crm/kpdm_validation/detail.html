@@ -1,0 +1,234 @@
+{% extends "main.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card card-primary card-outline hiveforest">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h2 class="mb-0">{{ card_title }}</h2>
+            <span>
+                {% if kpdmassignment.approval_status == 1 %}
+                    <span class="badge badge-success px-3 py-2" style="font-size:0.95rem;">Approved</span>
+                {% elif kpdmassignment.approval_status == 2 %}
+                    <span class="badge badge-danger px-3 py-2" style="font-size:0.95rem;">Rejected</span>
+                {% else %}
+                    <span class="badge badge-warning px-3 py-2" style="font-size:0.95rem;">Pending</span>
+                {% endif %}
+            </span>
+        </div>
+        <div class="card-body hiveforest">
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th style="width:40%">Code</th>
+                            <td>{{ kpdmassignment.code|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Customer</th>
+                            <td>{{ kpdmassignment.customer.name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Contact</th>
+                            <td>{{ kpdmassignment.contact.person.name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Title Structural</th>
+                            <td>{{ kpdmassignment.title_structural.name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Title Functional</th>
+                            <td>{{ kpdmassignment.title_functional.name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Department</th>
+                            <td>{{ kpdmassignment.department.name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Program</th>
+                            <td>
+                                {% if programs %}
+                                    {% for prog in programs %}
+                                        <span class="badge badge-pill badge-primary px-2 py-1 mr-1 mb-1" style="font-size: 85%;">{{ prog }}</span>
+                                    {% endfor %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Subgroup Product</th>
+                            <td>
+                                {% if subgroups %}
+                                    <div class="d-flex flex-wrap" style="gap: 6px;">
+                                        {% for sub in subgroups %}
+                                            <span class="badge badge-pill badge-info px-2 py-1" style="font-size: 85%;">{{ sub }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Product</th>
+                            <td>
+                                {% if products %}
+                                    <div class="d-flex flex-wrap" style="gap: 6px;">
+                                        {% for prod in products %}
+                                            <span class="badge badge-pill badge-secondary px-2 py-1" style="font-size: 85%;">{{ prod }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Effective At</th>
+                            <td>{{ kpdmassignment.effective_at|date:"M d, Y"|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Terminated At</th>
+                            <td>{{ kpdmassignment.terminated_at|date:"M d, Y"|default:"-" }}</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th style="width:40%">Assigned By</th>
+                            <td>{{ kpdmassignment.assigned_by.get_full_name|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Assigned At</th>
+                            <td>{{ kpdmassignment.assigned_at|date:"M d, Y H:i"|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Submitted By</th>
+                            <td>{{ kpdmassignment.submitted_by.get_full_name|default:"-" }}</td>
+                        </tr>
+                        {% if kpdmassignment.approved_by %}
+                        <tr>
+                            <th>Approved By</th>
+                            <td>{{ kpdmassignment.approved_by.get_full_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Approved At</th>
+                            <td>{{ kpdmassignment.approved_at|date:"M d, Y H:i"|default:"-" }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if kpdmassignment.approval_note %}
+                        <tr>
+                            <th>Rejection Note</th>
+                            <td class="text-danger">{{ kpdmassignment.approval_note }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <th>Description</th>
+                            <td>{{ kpdmassignment.description|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Remark</th>
+                            <td>{{ kpdmassignment.remark|default:"-" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex align-items-center" style="gap:8px;">
+            {% if kpdmassignment.approval_status == 0 %}
+            <!-- Approve -->
+            <form id="approve-form" method="POST" action="{% url 'crm:kpdmvalidation-approve' kpdmassignment.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'crm:kpdmvalidation-list' %}">
+                <button type="button" class="btn btn-success px-3 py-1" id="btn-approve">
+                    <i class="fas fa-check"></i> Approve
+                </button>
+            </form>
+
+            <!-- Reject -->
+            <button type="button" class="btn btn-danger px-3 py-1" data-toggle="modal" data-target="#rejectModal">
+                <i class="fas fa-times"></i> Reject
+            </button>
+            {% elif kpdmassignment.approval_status == 1 %}
+            <span class="text-muted"><i class="fas fa-check-circle text-success"></i> This assignment has been approved.</span>
+            {% elif kpdmassignment.approval_status == 2 %}
+            <span class="text-muted"><i class="fas fa-times-circle text-danger"></i> This assignment was rejected and is awaiting revision from the submitter.</span>
+            {% endif %}
+
+            <a href="{{ list_url }}" class="btn btn-secondary px-3 py-1">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1" role="dialog" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'crm:kpdmvalidation-reject' kpdmassignment.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'crm:kpdmvalidation-list' %}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rejectModalLabel">Reject KPDM Assignment</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>Rejecting: <strong>{{ kpdmassignment.name }}</strong></p>
+                    <div class="form-group">
+                        <label for="rejection_note">Rejection Note <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="rejection_note" name="approval_note" rows="3" placeholder="Provide a reason for rejection..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Confirm Reject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const approveForm = document.getElementById('approve-form');
+        const btnApprove = document.getElementById('btn-approve');
+        
+        if (btnApprove && approveForm) {
+            btnApprove.addEventListener('click', function (e) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Approve Assignment?',
+                    text: "Apakah Anda yakin ingin menyetujui KPDM Assignment ini?",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#28a745',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Ya, Approve!',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        approveForm.submit();
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

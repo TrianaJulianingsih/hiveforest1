@@ -1,0 +1,5 @@
+<article class="ach-certificate">
+ <div class="ach-cert-top"><span>Certificate<br>of Completion</span><span class="ach-cert-seal" aria-hidden="true">♙</span></div>
+ <div class="ach-cert-body"><p class="ach-given">Given to</p><h3 class="ach-person">{{ cert.employee_name }}</h3><p class="ach-success">for successfully completing</p><p class="ach-topic">{{ cert.topic }}</p><div class="ach-cert-details"><div><div class="ach-detail-label">SCORE</div><div class="ach-detail-value">{{ cert.score }}</div></div><div><div class="ach-detail-label">DATE</div><div class="ach-detail-value">{{ cert.date|date:'d F Y' }}</div></div></div></div>
+ <div class="ach-cert-footer"><span class="ach-code">{{ cert.code }}</span><button class="ach-download" type="button" disabled title="PDF certificate generation is not yet connected">Download →</button></div>
+</article>

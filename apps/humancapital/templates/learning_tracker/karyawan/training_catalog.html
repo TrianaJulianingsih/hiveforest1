@@ -1,0 +1,285 @@
+{% extends 'main.html' %}
+{% load static %}
+{% block content %}
+<style>
+.tc-page{background:#f5f8fb;min-height:100vh;padding:34px clamp(18px,3.2vw,50px) 70px;color:#101820;font-family:inherit}
+.tc-page *{box-sizing:border-box}.tc-eyebrow{color:#0a506a;font-size:12px;font-weight:800;letter-spacing:.03em;margin:0 0 18px}.tc-title{font-size:32px;line-height:1.1;font-weight:800;margin:0}.tc-subtitle{color:#8090a9;font-size:13px;margin:5px 0 34px}.tc-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 165px;
+    gap: 14px;
+    margin-bottom: 20px;
+    max-width: 1050px;
+}
+.tc-search{position:relative}
+.tc-search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+.tc-search input,
+.tc-sort {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #e1e5e9;
+    background: white;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    color: #31435b;
+}
+.tc-search input{padding:0 14px 0 42px; text-align: left;}
+.tc-search input::placeholder{color:#9cabc2}
+.tc-search input:focus,.tc-sort:focus{outline:2px solid #8ebcd0;outline-offset:1px}
+.tc-sort {
+    padding: 0 12px;
+    color: #8a9ab1;
+    cursor: pointer;
+}
+.tc-categories{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:33px}
+.tc-category{background:white;color:#98a6bd;border:1px solid #e0e4e9;border-radius:999px;padding:12px 26px;min-height:48px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tc-category[aria-pressed="true"]{background:#080808;color:#fff;border-color:#080808}
+.tc-count{font-size:12px;color:#8090a9;margin:0 0 24px}.tc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}.tc-card{background:white;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}.tc-cover{height:175px;background:#adadad;position:relative}.tc-pill{position:absolute;left:14px;top:13px;padding:9px 15px;border-radius:25px;background:#ffd4d9;color:#ed3764;font-size:12px;font-weight:700}.tc-card-body{padding:19px 22px 15px;display:flex;flex-direction:column;flex:1}.tc-card-title{font-size:14px;line-height:1.3;font-weight:800;margin:0 0 20px;min-height:36px}.tc-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px 8px;font-size:11px;color:#505761}.tc-meta span{display:flex;align-items:center;gap:6px;min-width:0}.tc-meta svg{flex-shrink:0;color:#f03d6c}.tc-meta .tc-time{grid-column:1/-1}.tc-card-footer{border-top:1px solid #e5e7ea;margin-top:22px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.tc-seats{font-size:11px;color:#667184}.tc-register{border:0;background:#ed3d6b;color:white;border-radius:9px;padding:11px 13px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}.tc-register:hover{background:#cc2755}.tc-register:disabled{background:#b8bec8;cursor:not-allowed}.tc-empty{padding:40px;text-align:center;background:white;border-radius:14px;color:#7889a7}.tc-back{display:inline-block;color:#0b506d;text-decoration:none;margin-bottom:28px;font-size:13px}.tc-back:hover{text-decoration:underline}.tc-notice{margin-top:18px;font-size:12px;color:#64758d}.tc-dialog{border:0;border-radius:16px;max-width:430px;width:calc(100% - 30px);padding:28px;box-shadow:0 20px 50px #0003}.tc-dialog::backdrop{background:#0007}.tc-dialog-head{display:flex;align-items:start;justify-content:space-between;gap:15px}.tc-dialog-head h2{font-size:20px;margin:0 0 12px}.tc-close{border:0;background:#edf2f6;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:22px}.tc-dialog p{line-height:1.6;color:#53667b;font-size:14px}.tc-dialog-action{background:#0b506d;color:white;border:0;border-radius:9px;padding:11px 20px;cursor:pointer}.tc-card[hidden]{display:none!important}
+
+.tc-registration-info {
+    background: #f5f8fb;
+    border-radius: 10px;
+    padding: 15px;
+    margin: 12px 0 18px;
+}
+
+.tc-registration-info p {
+    margin: 5px 0;
+    font-size: 13px;
+}
+
+.tc-form-group {
+    margin-bottom: 16px;
+}
+
+.tc-form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 7px;
+    color: #31435b;
+}
+
+.tc-form-group textarea {
+    width: 100%;
+    min-height: 95px;
+    border: 1px solid #dce3ea;
+    border-radius: 9px;
+    padding: 12px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.tc-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.tc-btn-cancel {
+    background: #edf2f6;
+    color: #31435b;
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 18px;
+    cursor: pointer;
+}
+
+.tc-btn-confirm {
+    background: #ed3d6b;
+    color: white;
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+@media(max-width:1050px){.tc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.tc-page{padding:22px 15px 50px}.tc-tools{grid-template-columns:1fr}.tc-grid{grid-template-columns:1fr}.tc-title{font-size:26px}.tc-cover{height:165px}.tc-category{padding:10px 18px}.tc-search input,.tc-sort{height:54px}}
+</style>
+<div class="tc-page">
+  <p class="tc-eyebrow">EXPLORE &amp; GROW</p>
+  <h1 class="tc-title">Upcoming Public Training</h1>
+  <p class="tc-subtitle">Discover the best program to support your career growth.</p>
+  <div class="tc-tools">
+    <label class="tc-search"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg><input id="tc-query" type="search" placeholder="Search for topic or training name..." aria-label="Search training"></label>
+    <select class="tc-sort" id="tc-sort" aria-label="Sort training"><option value="asc">Nearest Date</option><option value="desc">Farthest Date</option><option value="az">Name A–Z</option></select>
+  </div>
+  <div class="tc-categories" id="tc-categories" aria-label="Filter by category"><button type="button" class="tc-category" data-category="All" aria-pressed="true">All</button>{% for category in categories %}<button type="button" class="tc-category" data-category="{{ category }}" aria-pressed="false">{{ category }}</button>{% endfor %}</div>
+  <p class="tc-count" id="tc-count" aria-live="polite"></p>
+  <div class="tc-grid" id="tc-grid">
+  {% for training in trainings %}
+    <article class="tc-card" data-title="{{ training.title|lower }}" data-category="{{ training.category }}" data-date="{{ training.date|date:'Y-m-d' }}">
+      <div class="tc-cover"><span class="tc-pill">{{ training.category }}</span></div>
+      <div class="tc-card-body">
+        <h2 class="tc-card-title">{{ training.title }}</h2>
+        <div class="tc-meta">
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 11h18"/></svg>{{ training.date|date:'d F Y' }}</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg>{{ training.trainer|default:'-' }}</span>
+          <span class="tc-time"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 3"/></svg>{{ training.time }}</span>
+        </div>
+        <div class="tc-card-footer"><span class="tc-seats">♧ {{ training.seats }} Seats available</span><button type="button" class="tc-register" data-schedule-id="{{ training.id }}" data-title="{{ training.title }}" {% if training.seats <= 0 %}disabled{% endif %}> Register Now </button></div>
+      </div>
+    </article>
+  {% empty %}
+    <div class="tc-empty">Belum ada training yang tersedia.</div>
+  {% endfor %}
+  </div>
+  <p class="tc-empty" id="tc-no-results" hidden>Tidak ada training yang sesuai dengan filter.</p>
+  <p class="tc-notice">Daftar training berasal dari data yang dikirim view Django. Pendaftaran belum diaktifkan sampai proses enrollment terhubung.</p>
+</div>
+
+<dialog class="tc-dialog" id="tc-dialog">
+    <div class="tc-dialog-head">
+        <h2>Training Registration</h2>
+        <button type="button"
+                class="tc-close"
+                id="tc-close"
+                aria-label="Close">
+            ×
+        </button>
+    </div>
+
+    <form id="tc-registration-form">
+        {% csrf_token %}
+
+        <input type="hidden"
+               id="tc-schedule-id"
+               name="schedule_id">
+
+        <div class="tc-registration-info">
+            <p>
+                <strong>Training:</strong>
+                <span id="tc-training-name">-</span>
+            </p>
+
+            <p>
+                <strong>Employee:</strong>
+                {{ request.user.get_full_name|default:request.user.username }}
+            </p>
+        </div>
+
+        <div class="tc-form-group">
+            <label for="tc-registration-reason">
+                Reason for Registration
+            </label>
+
+            <textarea
+                id="tc-registration-reason"
+                name="registration_reason"
+                placeholder="Explain why you want to join this training..."
+                maxlength="1000"
+                required></textarea>
+        </div>
+
+        <div class="tc-form-actions">
+            <button type="button"
+                    class="tc-btn-cancel"
+                    id="tc-cancel">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="tc-btn-confirm"
+                    id="tc-confirm">
+                Confirm Registration
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+(()=>{'use strict';
+ const grid=document.getElementById('tc-grid'),cards=[...grid.querySelectorAll('.tc-card')],query=document.getElementById('tc-query'),sort=document.getElementById('tc-sort'),buttons=[...document.querySelectorAll('.tc-category')],count=document.getElementById('tc-count'),empty=document.getElementById('tc-no-results');let category='All';
+ function refresh(){const q=query.value.toLocaleLowerCase().trim();let visible=cards.filter(c=>(category==='All'||c.dataset.category===category)&&(`${c.dataset.title} ${c.dataset.category.toLowerCase()}`).includes(q));cards.forEach(c=>c.hidden=!visible.includes(c));visible.sort((a,b)=>sort.value==='az'?a.dataset.title.localeCompare(b.dataset.title):sort.value==='desc'?b.dataset.date.localeCompare(a.dataset.date):a.dataset.date.localeCompare(b.dataset.date));visible.forEach(c=>grid.appendChild(c));count.textContent=`Showing ${visible.length} training session${visible.length===1?'':'s'}`;empty.hidden=visible.length!==0||cards.length===0;}
+ buttons.forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));refresh()}));query.addEventListener('input',refresh);sort.addEventListener('change',refresh);
+
+const dialog = document.getElementById("tc-dialog");
+
+const registrationForm = document.getElementById(
+    "tc-registration-form"
+);
+
+const scheduleInput = document.getElementById(
+    "tc-schedule-id"
+);
+
+const trainingName = document.getElementById(
+    "tc-training-name"
+);
+
+const reasonInput = document.getElementById(
+    "tc-registration-reason"
+);
+
+// Membuka popup
+document.querySelectorAll(".tc-register").forEach(button => {
+    button.addEventListener("click", () => {
+        registrationForm.reset();
+
+        scheduleInput.value = button.dataset.scheduleId;
+        trainingName.textContent = button.dataset.title;
+
+        dialog.showModal();
+    });
+});
+
+// Menutup popup
+document.getElementById("tc-close").addEventListener(
+    "click",
+    () => dialog.close()
+);
+
+document.getElementById("tc-cancel").addEventListener(
+    "click",
+    () => dialog.close()
+);
+
+// Confirm Registration
+registrationForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (!scheduleInput.value || !reasonInput.value.trim()) {
+        alert("Please complete the registration form.");
+        return;
+    }
+
+    // Backend Enrollment belum dihubungkan.
+    // Jangan menampilkan pesan berhasil sebelum data tersimpan.
+    alert("Registration form is ready. Backend integration is pending.");
+});
+
+dialog.addEventListener("click", event => {
+    if (event.target === dialog) {
+        dialog.close();
+    }
+});
+
+const selectedScheduleId = new URLSearchParams(
+    window.location.search
+).get("schedule_id");
+
+if (selectedScheduleId) {
+    const selectedButton = [...document.querySelectorAll(".tc-register")]
+        .find(button => button.dataset.scheduleId === selectedScheduleId);
+
+    if (selectedButton && !selectedButton.disabled) {
+        selectedButton.click();
+    }
+}
+
+refresh();
+document.querySelectorAll('.tc-register').forEach(b=>b.addEventListener('click',()=>{document.getElementById('tc-dialog-message').textContent=`Pendaftaran untuk “${b.dataset.title}” belum terhubung ke sistem enrollment. Tombol ini belum menyimpan pendaftaran.`;if(dialog.showModal)dialog.showModal()}));document.getElementById('tc-close').addEventListener('click',()=>dialog.close());document.getElementById('tc-ok').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});refresh();
+})();
+</script>
+{% endblock %}

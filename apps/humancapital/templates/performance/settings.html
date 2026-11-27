@@ -1,0 +1,180 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "KPI Settings" %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/settings_styles.html" %}
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% trans "Periods, Perspectives & Weights" %}</b></h1>
+        <div class="card-tools">
+            <a href="{% url 'performance:core_values' %}" class="kpi-hv-btn is-sm is-muted"><i class="fas fa-star"></i> {% trans "SPICA Core Values" %}</a>
+            <a href="{% url 'performance:template_list' %}" class="kpi-hv-btn is-sm is-muted"><i class="fas fa-copy"></i> {% trans "KPI Templates" %}</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post" class="set-panel mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_periods">
+            <div class="set-panel-head">
+                <h2>{% trans "KPI periods" %}</h2>
+                <p>{% trans "When employees (and superiors) may set targets and fill scores. Outside these dates their buttons are locked; HR can always act. An empty date means no limit; a year without a period is open." %}</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm set-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width:7rem">{% trans "Year" %}</th>
+                            <th>{% trans "Target setting from" %}</th>
+                            <th>{% trans "until" %}</th>
+                            <th>{% trans "Score filling from" %}</th>
+                            <th>{% trans "until" %}</th>
+                            <th class="text-center" style="width:5rem">{% trans "Remove" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in periods %}
+                        <tr>
+                            <td><input type="hidden" name="row" value="{{ p.pk }}"><input type="number" name="{{ p.pk }}-year" value="{{ p.year }}" class="form-control form-control-sm" min="2000" max="2100" required></td>
+                            <td><input type="date" name="{{ p.pk }}-plan_start" value="{{ p.plan_start|date:'Y-m-d' }}" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="{{ p.pk }}-plan_end" value="{{ p.plan_end|date:'Y-m-d' }}" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="{{ p.pk }}-score_start" value="{{ p.score_start|date:'Y-m-d' }}" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="{{ p.pk }}-score_end" value="{{ p.score_end|date:'Y-m-d' }}" class="form-control form-control-sm"></td>
+                            <td class="text-center"><input type="checkbox" name="{{ p.pk }}-remove"></td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="is-new">
+                            <td><input type="hidden" name="row" value="new"><input type="number" name="new-year" class="form-control form-control-sm" min="2000" max="2100" placeholder="{{ next_year }}"></td>
+                            <td><input type="date" name="new-plan_start" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="new-plan_end" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="new-score_start" class="form-control form-control-sm"></td>
+                            <td><input type="date" name="new-score_end" class="form-control form-control-sm"></td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="set-panel-foot">
+                <span class="small text-muted">{% trans "Late sheets appear under “Overdue” on Employee KPI." %}</span>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i> {% trans "Save periods" %}</button>
+            </div>
+        </form>
+
+        <div class="set-grid">
+            <form method="post" class="set-panel">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_perspectives">
+                <div class="set-panel-head">
+                    <h2>{% trans "KPI perspectives" %}</h2>
+                    <p>{% trans "Sections of the KPI block (balanced scorecard). The code is the letter on the sheet; the prefix numbers new KPI IDs (FI → FI.001)." %}</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm set-table mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width:5rem">{% trans "Order" %}</th>
+                                <th style="width:6rem">{% trans "Code" %}</th>
+                                <th>{% trans "Name" %}</th>
+                                <th style="width:7rem">{% trans "KPI ID prefix" %}</th>
+                                <th class="text-center" style="width:5rem">{% trans "Active" %}</th>
+                                <th class="text-center" style="width:5rem">{% trans "Remove" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in perspectives %}
+                            <tr{% if not p.status %} class="is-inactive"{% endif %}>
+                                <td><input type="hidden" name="row" value="{{ p.pk }}"><input type="number" min="0" name="{{ p.pk }}-sort_order" value="{{ p.sort_order }}" class="form-control form-control-sm"></td>
+                                <td><input name="{{ p.pk }}-code" value="{{ p.code }}" class="form-control form-control-sm" maxlength="10" required></td>
+                                <td><input name="{{ p.pk }}-name" value="{{ p.name }}" class="form-control form-control-sm" maxlength="100" required></td>
+                                <td><input name="{{ p.pk }}-kpi_prefix" value="{{ p.kpi_prefix }}" class="form-control form-control-sm" maxlength="10"></td>
+                                <td class="text-center"><input type="checkbox" name="{{ p.pk }}-active"{% if p.status %} checked{% endif %}></td>
+                                <td class="text-center">
+                                    <input type="checkbox" name="{{ p.pk }}-remove" title="{% if p.used %}{% trans 'Used by KPI sheets: it will be deactivated' %}{% endif %}">
+                                    {% if p.used %}<div class="small text-muted">{% blocktrans with n=p.used %}{{ n }} KPI{% endblocktrans %}</div>{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="is-new">
+                                <td><input type="hidden" name="row" value="new"><input type="number" min="0" name="new-sort_order" class="form-control form-control-sm" placeholder="{{ perspectives|length|add:1 }}"></td>
+                                <td><input name="new-code" class="form-control form-control-sm" maxlength="10" placeholder="{% trans 'New' %}"></td>
+                                <td><input name="new-name" class="form-control form-control-sm" maxlength="100" placeholder="{% trans 'Add a perspective…' %}"></td>
+                                <td><input name="new-kpi_prefix" class="form-control form-control-sm" maxlength="10"></td>
+                                <td class="text-center"><input type="checkbox" name="new-active" checked></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="set-panel-foot">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i> {% trans "Save perspectives" %}</button>
+                </div>
+            </form>
+
+            <form method="post" class="set-panel">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_weights">
+                <div class="set-panel-head">
+                    <h2>{% trans "Final score weight per level" %}</h2>
+                    <p>{% trans "Final score = KPI × KPI% + SPICA × SPICA%. Used when a sheet is created or imported (an Excel with “(80%)” in its labels keeps its own weight)." %}</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm set-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Employee level" %}</th>
+                                <th style="width:7rem">KPI %</th>
+                                <th style="width:7rem">SPICA %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in level_rows %}
+                            <tr>
+                                <td>{{ row.level.name }}{% if row.is_default %} <span class="small text-muted">({% trans "default" %})</span>{% endif %}</td>
+                                <td><input type="number" step="0.01" min="0" max="100" name="kpi_{{ row.level.pk }}" value="{{ row.kpi_pct|floatformat:'-2' }}" class="form-control form-control-sm js-pct-a" data-pair="value_{{ row.level.pk }}"></td>
+                                <td><input type="number" step="0.01" min="0" max="100" name="value_{{ row.level.pk }}" value="{{ row.value_pct|floatformat:'-2' }}" class="form-control form-control-sm" id="value_{{ row.level.pk }}"></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-muted text-center py-3">{% trans "No employee levels. Add them in Human Capital first." %}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="set-panel-foot">
+                    <span class="small text-muted">{% trans "Typing KPI % fills SPICA % with the rest." %}</span>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i> {% trans "Save weights" %}</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="set-panel mt-3">
+            <div class="set-panel-head">
+                <h2>{% trans "Fixed rules" %}</h2>
+                <p>{% trans "Same as the HR Excel template." %}</p>
+            </div>
+            <ul class="set-rules">
+                <li>{% trans "Every KPI and core value gets an achievement score 1–5 against its 5 target bands; row final = score × weight." %}</li>
+                <li>{% trans "KPI weights add up to 100%; SPICA weights add up to 100% (split evenly by default)." %}</li>
+                <li>{% trans "Disciplinary (ST/SP), set by HR: none 0, SP1 3, SP2 4, SP3 5 × 5% is subtracted from the total." %}</li>
+                <li>{% trans "Rating: > 4 Special (A) · ≥ 3.7 Above (B+) · ≥ 3 Meet (B) · ≥ 2.7 Almost meet (C) · below: Below expectation (D-)." %}</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".js-pct-a").forEach(function (el) {
+    el.addEventListener("input", function () {
+      var n = Number(String(el.value).replace(",", "."));
+      var pair = document.getElementById(el.getAttribute("data-pair"));
+      if (pair && el.value !== "" && isFinite(n)) pair.value = Math.round((100 - n) * 100) / 100;
+    });
+  });
+});
+</script>
+{% endblock %}

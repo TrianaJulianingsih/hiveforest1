@@ -6,8 +6,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 # Sellingout report views.
-from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import DecimalField, F, Q, Sum, Value
+from django.db.models import DecimalField, F, Sum, Value
 from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear, NullIf
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -17,6 +16,11 @@ from django.utils import timezone
 from apps.sales.models.product_models import Product
 from apps.sales.models.sales_models import AnnualTarget, SellingOut
 from apps.sales.models.territory_models import SalesArea, SalesRegion
+from apps.sales.utils.business_scope_utils import (
+    apply_business_scope as _apply_business_scope,
+    business_choices as _business_choices,
+    get_allowed_business_ids as _get_allowed_business_ids,
+)
 from apps.supplychain.models.distributions_models import Branch
 
 MONTHS = [(number, calendar.month_abbr[number]) for number in range(1, 13)]
@@ -25,20 +29,6 @@ REPORT_MODELS = [
     ("tmbg", "Period View"),
     ("cibg", "Region View"),
 ]
-
-
-def _business_choices():
-    """Pasangan (id, label) business aktif dari humancapital_business."""
-    from apps.humancapital.models.business_models import Business
-
-    return [
-        (business_id, _text_or(code, name))
-        for business_id, code, name in Business.objects.filter(
-            deleted=False, status=1
-        )
-        .order_by("code")
-        .values_list("id", "code", "name")
-    ]
 
 
 def _cibg_squeeze(value):
@@ -62,17 +52,6 @@ def _cibg_branch_key(code, initial, shortname):
     if branch_code == "BLP" or branch_initial == "BLP":
         return "LAMPUNG"
     return _normalize_cibg_code(shortname)
-
-
-def _apply_business_scope(queryset, allowed_business_ids, field="business_id"):
-    """None = tanpa batas (superuser); set kosong = tidak boleh melihat apa pun."""
-
-    if allowed_business_ids is None:
-        return queryset
-    business_ids = sorted(int(value) for value in allowed_business_ids)
-    if not business_ids:
-        return queryset.none()
-    return queryset.filter(**{f"{field}__in": business_ids})
 
 
 def _apply_id_filter(queryset, field, values):
@@ -182,60 +161,6 @@ def _parse_filter_ids(values):
         if value and value not in parsed:
             parsed.append(value)
     return parsed
-
-
-def _get_allowed_business_ids(user):
-    """Return business IDs allowed for the current user's active assignment. """
-    
-    all_business_ids = {str(business_id) for business_id, _ in _business_choices()}
-    if user.is_superuser:
-        return None
-
-    try:
-        person_id = user.userprofile.person_id
-    except (AttributeError, ObjectDoesNotExist):
-        return set()
-
-    if not person_id:
-        return set()
-
-    # Business is not stored directly on Assignment. The existing territory
-    # structure links an assignment's position organization to a region, and
-    # the region owns the business.
-    from apps.humancapital.models.structure_models import Assignment
-    from apps.sales.models.territory_models import SalesRegion
-
-    today = timezone.localdate()
-    active_date_filter = (
-        (Q(effective__isnull=True) | Q(effective__lte=today))
-        & (Q(terminated__isnull=True) | Q(terminated__gte=today))
-    )
-
-    organization_ids = (
-        Assignment.objects.filter(
-            employee__person_id=person_id,
-            status=1,
-            deleted=False,
-        )
-        .filter(active_date_filter)
-        .exclude(position__organization_id__isnull=True)
-        .values_list("position__organization_id", flat=True)
-    )
-
-    business_ids = (
-        SalesRegion.objects.filter(
-            position__organization_id__in=organization_ids,
-            status=1,
-            deleted=False,
-            business_id__in=all_business_ids,
-        )
-        .filter(active_date_filter)
-        .exclude(business_id__isnull=True)
-        .values_list("business_id", flat=True)
-        .distinct()
-    )
-
-    return {str(business_id) for business_id in business_ids}
 
 
 def _business_options(allowed_business_ids):
@@ -1397,7 +1322,7 @@ def sellingout_reports(request):
     ]
 
     base_context = {
-        "title": "Sellingout Reports",
+        # "title": "Sellingout Reports",
         "model_choices": model_choices,
         "selected_model": selected_model,
         "report_ready": False,

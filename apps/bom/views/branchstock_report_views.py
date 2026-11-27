@@ -1,3 +1,16 @@
+# ╔════════════════════════════════════════════════════════════╗
+# ║  Name: Branch Stock Report & Dashboard Views               ║
+# ║  Type: View                                                ║
+# ║  Purpose: Branch warehouse capacity, stock summary and     ║
+# ║           monitoring dashboard with interactive charts     ║
+# ╟────────────────────────────────────────────────────────────╢
+# ║  Path: apps/bom/views/branchstock_report_views.py          ║
+# ║  Created: 2026-10-15 by Senior Django Developer            ║
+# ║  Updates: 2026-10-16 - Fixed default date detection to use ║
+# ║           latest available transactions, fixed zero date   ║
+# ║           filtering bug, and enabled chart rendering       ║
+# ╚════════════════════════════════════════════════════════════╝
+
 from __future__ import annotations
 import json
 from collections import defaultdict
@@ -17,11 +30,12 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 
 from apps.base.models import WarehousePalette
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
-from apps.base.models.utils import get_permitted_branches
+from apps.base.models.system_log_models import LogAction
+from apps.base.models.utils_models import get_permitted_branches
 from apps.sales.models.product_models import Product
 from apps.supplychain.models.distributions_models import Branch, BranchStock
 
@@ -38,6 +52,19 @@ FILL_STANDARD = PatternFill(
 
 
 def _default_date_range() -> Tuple[date, date]:
+    latest_date = cache.get("branchstock_latest_trx_date")
+    if not latest_date:
+        latest_date = (
+            BranchStock.objects.order_by("-trx_date")
+            .values_list("trx_date", flat=True)
+            .first()
+        )
+        if latest_date:
+            cache.set("branchstock_latest_trx_date", latest_date, 60 * 15)
+
+    if latest_date:
+        return latest_date - timedelta(days=6), latest_date
+
     today = timezone.localdate()
     return today - timedelta(days=6), today
 
@@ -183,7 +210,7 @@ def _filter_zero_only_dates(
         return list(date_columns), summary_rows, percentage_rows, grand_totals, []
 
     visible_indices = [index for index, total in enumerate(grand_totals) if total != 0]
-    if len(visible_indices) == len(date_columns):
+    if not visible_indices or len(visible_indices) == len(date_columns):
         return list(date_columns), summary_rows, percentage_rows, grand_totals, []
 
     omitted_dates = [

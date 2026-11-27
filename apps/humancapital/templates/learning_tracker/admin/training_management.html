@@ -1,0 +1,547 @@
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+.tm-page {padding:22px 26px 32px;background:#f4f7fb;min-height:100vh;font-family:Arial,sans-serif;color:#101010;}
+.tm-page * {box-sizing:border-box;}
+.tm-header {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:35px;}
+.tm-header h1 {margin:0 0 4px;font-size:27px;font-weight:700;line-height:1.15;}
+.tm-header p {margin:0;color:#7b8da9;font-size:12px;}
+.tm-add {display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#104b63;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 3px 5px #0002;white-space:nowrap;}
+.tm-add .tm-plus {font-size:24px;font-weight:300;line-height:0.75;}
+.tm-panel {background:#fff;border:1px solid #e2e9f1;}
+.tm-toolbar {padding:22px 26px;display:flex;gap:18px;align-items:center;}
+.tm-search-wrap {width:420px;max-width:100%;height:43px;border:1px solid #d8d8d8;display:flex;align-items:center;gap:10px;padding:0 16px;}
+.tm-search-icon {font-size:23px;color:#9baac1;line-height:1;}
+.tm-search {min-width:0;flex:1;border:0;outline:0;font-size:14px;color:#26354a;background:transparent;}
+.tm-search::placeholder {color:#9aa9c0;opacity:1;}
+.tm-filter-wrap {position:relative;display:flex;align-items:center;min-width:125px;height:43px;border:1px solid #ddd;color:#9aa9c0;}
+.tm-filter-icon {font-size:18px;padding-left:14px;pointer-events:none;}
+.tm-filter {width:100%;height:100%;border:0;background:transparent;color:#8999b2;font-size:13px;padding-left:0 10px 0 12px;cursor:pointer;outline:0;appearance:none;}
+.tm-filter-wrap:after {content:'⌄';position:absolute;right:12px;pointer-events:none;color:#9aa9c0;}
+.tm-table-wrap {overflow-x:auto;}
+.tm-table {width:100%;min-width:950px;border-collapse:collapse;table-layout:auto;}
+.tm-table thead {background:#f8f9fb;}
+.tm-table th {padding:16px 18px;text-align:left;color:#70819e;font-size:11px;font-weight:700;white-space:nowrap;}
+.tm-table td {padding:16px 18px;border-top:1px solid #e8ebef;font-size:12px;vertical-align:middle;}
+.tm-table td:first-child {min-width:200px;}
+.tm-table strong {font-size:12px;font-weight:700;}
+.tm-table small {display:block;color:#8a9bb5;margin-top:3px;font-size:11px;}
+.tm-table .tm-nowrap {white-space:nowrap;}
+.tm-status {display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;}
+.tm-status-dot {display:inline-block;width:10px;height:10px;border-radius:50%;background:#22a779;flex:none;}
+.tm-status-dot.inactive {background:#aeb7c6;}
+.tm-actions {display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.tm-edit,.tm-delete {border:0;border-radius:6px;color:white;font-size:11px;font-weight:700;padding:7px 9px;cursor:pointer;box-shadow:0 3px 4px #0002;}
+.tm-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: white;
+    text-decoration: none;
+    background: #e68100;
+}
+.tm-delete {background:#ff1616;}
+.tm-footer {display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 22px;color:#7f90ad;font-size:12px;}
+.tm-pagination {display:flex;align-items:center;gap:6px;}
+.tm-pagination button {min-width:34px;height:34px;padding:0 9px;border:1px solid #e6eaf0;background:#fff;color:#6c7f9f;border-radius:7px;font-size:12px;cursor:pointer;}
+.tm-pagination button.active {background:#141b39;color:white;border-color:#141b39;font-weight:700;}
+.tm-pagination button:disabled {opacity:.45;cursor:not-allowed;}
+.tm-add-wrapper {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.tm-add .tm-chevron {
+    font-size: 12px;
+    margin-left: 4px;
+    transition: transform 0.2s ease;
+}
+
+.tm-add[aria-expanded="true"] .tm-chevron {
+    transform: rotate(180deg);
+}
+
+.tm-add-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 220px;
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 6px;
+    z-index: 100;
+}
+
+.tm-add-dropdown.show {
+    display: block;
+}
+
+.tm-add-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #26354a;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tm-add-option:hover,
+.tm-add-option:focus-visible {
+    background: #eef5f8;
+    color: #104b63;
+}
+
+.tm-add-option i {
+    width: 18px;
+    font-size: 15px;
+    color: #104b63;
+    text-align: center;
+}
+
+/* DELETE CONFIRMATION MODAL */
+
+.tm-delete-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.tm-delete-overlay.show {
+    display: flex;
+}
+
+.tm-delete-modal {
+    background: #fff;
+    width: 100%;
+    max-width: 430px;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.18);
+    text-align: center;
+    animation: tmModalIn 0.2s ease;
+}
+
+@keyframes tmModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.tm-delete-icon {
+    width: 65px;
+    height: 65px;
+    background: #fff0f3;
+    color: #ed3863;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    font-size: 27px;
+}
+
+.tm-delete-modal h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #101828;
+}
+
+.tm-delete-description {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #8290a6;
+    margin-bottom: 22px;
+}
+
+.tm-delete-info {
+    background: #f4f7fb;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    padding: 15px;
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.tm-delete-info-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #8290a6;
+    margin-bottom: 7px;
+}
+
+.tm-delete-info-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #101828;
+    overflow-wrap: anywhere;
+}
+
+.tm-delete-info-code {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #8290a6;
+}
+
+.tm-delete-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.tm-delete-cancel,
+.tm-delete-confirm {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tm-delete-cancel {
+    background: white;
+    border: 1px solid #d7deea;
+    color: #71819c;
+}
+
+.tm-delete-confirm {
+    background: #ed3863;
+    color: white;
+    border: 1px solid #ed3863;
+}
+
+.tm-delete-confirm:hover {
+    background: #d92d56;
+}
+
+body.tm-modal-open {
+    overflow: hidden;
+}
+@media(max-width:768px) {.tm-page{padding:16px 12px}.tm-header{margin-bottom:24px}.tm-header h1{font-size:23px}.tm-toolbar{padding:16px;gap:12px;flex-wrap:wrap}.tm-search-wrap{width:100%}.tm-footer{flex-wrap:wrap; padding:15px;}.tm-add{font-size:15px;padding:13px 17px}.tm-table{min-width:700px;}}
+</style>
+
+<div class="tm-page">
+    <div class="tm-header">
+        <div>
+            <h1>Training Management</h1>
+            <p>Manage training programs, information, quotas, speakers, and locations.</p>
+        </div>
+        <div class="tm-add-wrapper" id="tmAddWrapper">
+
+            <button
+                type="button"
+                class="tm-add"
+                id="tmAddButton"
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-controls="tmAddDropdown"
+            >
+                <span class="tm-plus">+</span>
+                Add Training
+                <i class="fas fa-chevron-down tm-chevron"></i>
+            </button>
+
+            <div class="tm-add-dropdown" id="tmAddDropdown">
+
+                <button
+                    type="button"
+                    class="tm-add-option"
+                    onclick="selectTrainingType('offline')"
+                >
+                    <i class="fas fa-users"></i>
+                    Offline Training
+                </button>
+
+                <button
+                    type="button"
+                    class="tm-add-option"
+                    onclick="selectTrainingType('self-paced')"
+                >
+                    <i class="fas fa-laptop"></i>
+                    Self-Paced Training
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="tm-panel">
+        <div class="tm-toolbar">
+            <label class="tm-search-wrap" for="tmSearch">
+                <span class="tm-search-icon" aria-hidden="true">⌕</span>
+                <input id="tmSearch" class="tm-search" type="search" placeholder="Search in approval management..." aria-label="Search training">
+            </label>
+            <div class="tm-filter-wrap">
+                <span class="tm-filter-icon" aria-hidden="true">☰</span>
+                <select id="tmFilter" class="tm-filter" aria-label="Filter by status">
+                    <option value="">All</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tm-table-wrap">
+            <table class="tm-table">
+                <thead>
+                    <tr>
+                        <th>NAME/INFORMATION</th>
+                        <th>TYPE</th>
+                        <th>Target Level</th>
+                        <th>TRAINING DATE</th>
+                        <th>PARTICIPANTS</th>
+                        <th>STATUS</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="tmTableBody">
+                    {% for training in trainings %}
+                    <tr data-status="{{ training.status|lower }}">
+                        <td><strong>{{ training.name }}</strong><small>{{ training.code }}</small></td>
+                        <td>{{ training.type }}</td>
+                        <td>{{ training.target_level }}</td>
+                        <td class="tm-nowrap">{{ training.date }}</td>
+                        <td>{{ training.participants }}</td>
+                        <td><span class="tm-status"><span class="tm-status-dot {% if training.status|lower != 'active' %}inactive{% endif %}"></span>{{ training.status }}</span></td>
+                        <td><div class="tm-actions">
+                            <a href="{% url 'learning_edit_training' training.code %}" class="tm-edit"> Edit </a>
+                            <button type="button" class="tm-delete" data-training-code="{{ training.code }}" data-training-name="{{ training.name }}" onclick="openDeleteModal(this)">Delete</button>
+                        </div></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7">No training data available.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="tm-footer"><span id="tmCount"></span><div class="tm-pagination" id="tmPagination"></div></div>
+    </div>
+</div>
+
+<!-- DELETE TRAINING MODAL -->
+<div class="tm-delete-overlay"
+     id="tmDeleteOverlay"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="tmDeleteTitle"
+     aria-describedby="tmDeleteDescription">
+
+    <div class="tm-delete-modal">
+
+        <div class="tm-delete-icon">
+            <i class="fas fa-trash-alt"></i>
+        </div>
+
+        <h2 id="tmDeleteTitle">Delete Training?</h2>
+
+        <p class="tm-delete-description"
+           id="tmDeleteDescription">
+            Are you sure you want to delete this training?
+            This action cannot be undone.
+        </p>
+
+        <div class="tm-delete-info">
+            <div class="tm-delete-info-label">
+                TRAINING NAME
+            </div>
+
+            <div class="tm-delete-info-name"
+                 id="tmDeleteName"></div>
+
+            <div class="tm-delete-info-code"
+                 id="tmDeleteCode"></div>
+        </div>
+
+        <div class="tm-delete-buttons">
+
+            <button type="button"
+                    class="tm-delete-cancel"
+                    onclick="closeDeleteModal()">
+                Cancel
+            </button>
+
+            <button type="button"
+                    class="tm-delete-confirm"
+                    id="tmConfirmDelete">
+                <i class="fas fa-trash-alt"></i>
+                Delete Training
+            </button>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const search = document.getElementById('tmSearch');
+    const filter = document.getElementById('tmFilter');
+    // const rows = Array.from(document.querySelectorAll('#tmTableBody tr[data-status]'));
+    const pagination = document.getElementById('tmPagination');
+    const count = document.getElementById('tmCount');
+    const pageSize = 4;
+    let page = 1;
+
+    function render() {
+        const rows = Array.from(document.querySelectorAll('#tmTableBody tr[data-status]'));
+        const keyword = search.value.trim().toLowerCase();
+        const status = filter.value;
+        const filtered = rows.filter(row => row.textContent.toLowerCase().includes(keyword) && (!status || row.dataset.status === status));
+        const totalPages = Math.ceil(filtered.length / pageSize);
+        page = Math.max(1, Math.min(page, totalPages || 1));
+        rows.forEach(row => { row.style.display = 'none'; });
+        filtered.slice((page - 1) * pageSize, page * pageSize).forEach(row => { row.style.display = ''; });
+        count.textContent = filtered.length ? `Showing ${(page - 1) * pageSize + 1}-${Math.min(page * pageSize, filtered.length)} of ${filtered.length} records` : 'No training records found';
+        pagination.innerHTML = '';
+        function addButton(label, target, disabled = false, active = false) {
+            const button = document.createElement('button');
+            button.type = 'button'; button.textContent = label; button.disabled = disabled;
+            if (active) button.classList.add('active');
+            button.addEventListener('click', () => { page = target; render(); });
+            pagination.appendChild(button);
+        }
+        addButton('‹', page - 1, page <= 1);
+        for (let i = 1; i <= totalPages; i++) addButton(i, i, false, i === page);
+        addButton('›', page + 1, page >= totalPages);
+    }
+    search.addEventListener('input', () => { page = 1; render(); });
+    filter.addEventListener('change', () => { page = 1; render(); });
+    document.addEventListener("tmTrainingDeleted", function () {
+        render();
+    });
+        render();
+    });
+document.addEventListener("DOMContentLoaded", function () {
+    const addButton = document.getElementById("tmAddButton");
+    const dropdown = document.getElementById("tmAddDropdown");
+    const wrapper = document.getElementById("tmAddWrapper");
+
+    function closeDropdown() {
+        dropdown.classList.remove("show");
+        addButton.setAttribute("aria-expanded", "false");
+    }
+
+    addButton.addEventListener("click", function () {
+        const isOpen = dropdown.classList.toggle("show");
+        addButton.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("click", function (event) {
+        if (!wrapper.contains(event.target)) {
+            closeDropdown();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeDropdown();
+            addButton.focus();
+        }
+    });
+});
+
+function selectTrainingType(type) {
+    const dropdown = document.getElementById("tmAddDropdown");
+    const button = document.getElementById("tmAddButton");
+
+    if (dropdown) dropdown.classList.remove("show");
+    if (button) button.setAttribute("aria-expanded", "false");
+
+    if (type === "offline") {
+        window.location.href =
+            "{% url 'learning_create_offline_training' %}";
+    } else if (type === "self-paced") {
+        window.location.href =
+            "{% url 'learning_create_self_paced_training' %}";
+    }
+}
+let selectedTrainingRow = null;
+let previousFocusedElement = null;
+
+function openDeleteModal(button) {
+    const overlay = document.getElementById("tmDeleteOverlay");
+
+    selectedTrainingRow = button.closest("tr");
+    previousFocusedElement = button;
+
+    document.getElementById("tmDeleteName").textContent =
+        button.dataset.trainingName;
+
+    document.getElementById("tmDeleteCode").textContent =
+        button.dataset.trainingCode;
+
+    overlay.classList.add("show");
+    document.body.classList.add("tm-modal-open");
+
+    document.getElementById("tmConfirmDelete").focus();
+}
+
+function closeDeleteModal() {
+    document.getElementById("tmDeleteOverlay")
+        .classList.remove("show");
+
+    document.body.classList.remove("tm-modal-open");
+
+    selectedTrainingRow = null;
+
+    if (previousFocusedElement && previousFocusedElement.isConnected) {
+        previousFocusedElement.focus();
+    }
+}
+
+document.getElementById("tmConfirmDelete")
+    .addEventListener("click", function () {
+
+        if (!selectedTrainingRow) return;
+
+        // DUMMY: hanya menghapus baris dari tampilan browser
+        selectedTrainingRow.remove();
+
+        closeDeleteModal();
+
+        // Perbarui search, filter, pagination, dan jumlah data
+        document.dispatchEvent(new Event("tmTrainingDeleted"));
+    });
+
+document.getElementById("tmDeleteOverlay")
+    .addEventListener("click", function(event) {
+        if (event.target === this) {
+            closeDeleteModal();
+        }
+    });
+
+document.addEventListener("keydown", function(event) {
+    if (
+        event.key === "Escape" &&
+        document.getElementById("tmDeleteOverlay")
+            .classList.contains("show")
+    ) {
+        closeDeleteModal();
+    }
+});
+</script>
+{% endblock %}

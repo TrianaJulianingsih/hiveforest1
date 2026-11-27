@@ -1,0 +1,2 @@
+{% load i18n console_i18n_tags %}{# One holder: links to the employee when the assignment has one. Needs: h (holder_rows item) #}
+{% if h.employee_id %}<a href="{% url 'humancapital:orgm-employee-detail' h.employee_id %}" class="orgm-person-chip" title="{{ h.title }}"><span class="orgm-avatar xs">{{ h.name|slice:":1"|upper }}</span>{{ h.name|default:_("Unnamed") }}</a>{% else %}<span class="orgm-person-chip" title="{{ h.title }}"><span class="orgm-avatar xs ghost"><i class="fas fa-user"></i></span>{{ h.name|default:_("Unnamed") }}</span>{% endif %}

@@ -1,0 +1,75 @@
+<div class="be-summary-grid">
+  <!-- Card 1: Average Value (6 Months) -->
+  <div class="card be-summary-card be-card-avg">
+    <div class="card-body">
+      <div class="be-summary-info">
+        <span class="be-summary-title">{{ t.col_avg_value|default:'Avg Value (6M)' }}</span>
+        <span id="be-card-avg-val" class="be-summary-val font-mono-numbers">0.00</span>
+        <span class="be-summary-sub text-muted">{{ t.historical_baseline|default:'Historical Baseline' }}</span>
+      </div>
+      <div class="be-summary-icon">
+        <i class="fas fa-history"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Target Value -->
+  <div class="card be-summary-card be-card-target">
+    <div class="card-body">
+      <div class="be-summary-info">
+        <span class="be-summary-title">{{ t.col_target_value|default:'Target Value' }}</span>
+        <span id="be-card-target-val" class="be-summary-val font-mono-numbers">0.00</span>
+        <span class="be-summary-sub text-muted">{{ t.monthly_target|default:'Monthly Target' }}</span>
+      </div>
+      <div class="be-summary-icon">
+        <i class="fas fa-bullseye"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Best Estimate Month 1 Value -->
+  <div class="card be-summary-card be-card-estimate">
+    <div class="card-body">
+      <div class="be-summary-info">
+        <span class="be-summary-title">{{ t.col_be_value|default:'Est Month 1 Value' }}</span>
+        <span id="be-card-be-val" class="be-summary-val font-mono-numbers">0.00</span>
+        <span class="be-summary-sub text-muted">{{ t.estimated_sales|default:'Estimated Sales' }}</span>
+      </div>
+      <div class="be-summary-icon">
+        <i class="fas fa-calculator"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4: Achievement (%) -->
+  <div class="card be-summary-card be-card-achievement">
+    <div class="card-body">
+      <div class="be-summary-info">
+        <span class="be-summary-title">{{ t.col_achievement|default:'Achievement (%)' }}</span>
+        <div>
+          <span id="be-card-achievement" class="be-summary-val be-badge be-badge-neutral font-mono-numbers">0.00%</span>
+        </div>
+        <span class="be-summary-sub text-muted">{{ t.vs_target_value|default:'vs Target Value' }}</span>
+      </div>
+      <div class="be-summary-icon">
+        <i class="fas fa-award"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 5: Growth (%) -->
+  <div class="card be-summary-card be-card-growth">
+    <div class="card-body">
+      <div class="be-summary-info">
+        <span class="be-summary-title">{{ t.col_growth|default:'Growth (%)' }}</span>
+        <div>
+          <span id="be-card-growth" class="be-summary-val be-badge be-badge-neutral font-mono-numbers">0.00%</span>
+        </div>
+        <span class="be-summary-sub text-muted">{{ t.vs_avg_value|default:'vs 6M Avg Value' }}</span>
+      </div>
+      <div class="be-summary-icon">
+        <i class="fas fa-chart-line"></i>
+      </div>
+    </div>
+  </div>
+</div>

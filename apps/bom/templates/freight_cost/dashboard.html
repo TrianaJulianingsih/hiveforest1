@@ -1,122 +1,569 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: Freight Cost Dashboard Template                     ║ #}
+{# ║  Type: Template (Django HTML)                             ║ #}
+{# ║  Purpose: Interactive logistics analytics, operational     ║ #}
+{# ║           metrics, cost distribution, and routes view      ║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/bom/templates/freight_cost/dashboard.html      ║ #}
+{# ║  Updates: 2026-10-16 - Polished & unified to HiveForest    ║ #}
+{# ║           Console Standard (UI/UX Professional, Select2,  ║ #}
+{# ║           KPI Cards, Charts, & DataTables styling)        ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends "main.html" %}
 {% load i18n static translation_tags %}
 
 {% block title %}{{ t.dashboard_title|default:'Freight Cost Dashboard' }}{% endblock %}
 
-{% block datatable_css %}
+{% block extra_head %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'adminlte/plugins/chart.js/Chart.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/select2/select2.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/select2/select2-bootstrap4.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+
 {% get_translations 'freight_cost' as t %}
 
 <style>
   /* ========================================================
-     FREIGHT COST DASHBOARD - PROFESSIONAL STYLESYSTEM
+     HIVEFOREST CONSOLE - FREIGHT COST DASHBOARD STYLES
      ======================================================== */
   :root {
-    --fc-primary: #0d6efd;
-    --fc-primary-soft: rgba(13, 110, 253, 0.08);
-    --fc-success: #198754;
-    --fc-success-soft: rgba(25, 135, 84, 0.08);
-    --fc-warning: #d97706;
-    --fc-warning-soft: rgba(217, 119, 6, 0.08);
-    --fc-info: #0284c7;
-    --fc-info-soft: rgba(2, 132, 199, 0.08);
-    --fc-purple: #7c3aed;
-    --fc-purple-soft: rgba(124, 58, 237, 0.08);
-    --fc-border: #e2e8f0;
-    --fc-radius: 10px;
-    --fc-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-    --fc-shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.1);
+    --hf-primary: #2563eb;
+    --hf-primary-hover: #1d4ed8;
+    --hf-primary-soft: rgba(37, 99, 235, 0.08);
+    --hf-success: #16a34a;
+    --hf-success-soft: rgba(22, 163, 74, 0.08);
+    --hf-warning: #d97706;
+    --hf-warning-soft: rgba(217, 119, 6, 0.08);
+    --hf-info: #0284c7;
+    --hf-info-soft: rgba(2, 132, 199, 0.08);
+    --hf-purple: #7c3aed;
+    --hf-purple-soft: rgba(124, 58, 237, 0.08);
+    --hf-border: #e2e8f0;
+    --hf-card-border: #dfe1e4;
+    --hf-radius: 10px;
+    --hf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    --hf-shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.08);
   }
 
-  /* Header Card */
-  .fc-header-card {
+  /* Unified Console Outer Container */
+  .hf-page-container {
+    max-width: 1680px;
+    margin: 0.75rem auto 2.5rem;
     background: #ffffff;
-    border-radius: var(--fc-radius);
-    padding: 1.15rem 1.25rem;
-    box-shadow: var(--fc-shadow);
-    border: 1px solid var(--fc-border);
-    border-top: 3px solid var(--fc-primary);
+    border: 1px solid var(--hf-card-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(29, 31, 35, 0.08);
+    overflow: hidden;
   }
 
-  .fc-header-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 8px;
-    background: var(--fc-primary-soft);
-    color: var(--fc-primary);
+  .hf-console.freight-cost-dashboard {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1e293b;
+    padding: 1.5rem 1.75rem 2rem;
+  }
+
+  /* Breadcrumb Navigation */
+  .hf-breadcrumb {
+    font-size: 0.82rem;
+    color: #64748b;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+
+  .hf-breadcrumb a {
+    color: #64748b;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .hf-breadcrumb a:hover {
+    color: var(--hf-primary);
+    text-decoration: underline;
+  }
+
+  .hf-breadcrumb .separator {
+    font-size: 0.6rem;
+    margin: 0 0.45rem;
+    color: #94a3b8;
+  }
+
+  .hf-breadcrumb .current {
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  /* Page Head */
+  .hf-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .hf-page-title-box {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .hf-header-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(37, 99, 235, 0.04) 100%);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    color: var(--hf-primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1.35rem;
     flex-shrink: 0;
   }
 
-  /* Filter Panel */
-  .fc-filter-panel {
-    background: #ffffff;
-    border-radius: var(--fc-radius);
-    border: 1px solid var(--fc-border);
-    box-shadow: var(--fc-shadow);
-    padding: 1.15rem 1.25rem;
+  .hf-page-head h2 {
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.01em;
   }
 
-  .fc-filter-label {
-    font-size: 0.75rem;
+  .hf-page-head p {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin: 0.2rem 0 0;
+  }
+
+  .hf-head-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .hf-active-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 0.42rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  /* Segmented View Switcher */
+  .hf-view-switcher {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .hf-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #64748b;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .hf-switch-btn:hover {
+    color: #0f172a;
+    text-decoration: none;
+  }
+
+  .hf-switch-btn.active {
+    background: #ffffff;
+    color: var(--hf-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .hf-btn-excel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #16a34a;
+    color: #ffffff !important;
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 1px 2px rgba(22, 163, 74, 0.2);
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+
+  .hf-btn-excel:hover {
+    background: #15803d;
+    color: #ffffff;
+    text-decoration: none;
+  }
+
+  /* Filter Panel */
+  .hf-filter-panel {
+    background: #ffffff;
+    border: 1px solid var(--hf-border);
+    border-radius: var(--hf-radius);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--hf-shadow);
+    margin-bottom: 1.5rem;
+  }
+
+  /* Filter Grid */
+  .hf-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: flex-end;
+  }
+
+  @media (max-width: 1200px) {
+    .hf-filter-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hf-filter-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hf-filter-item {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hf-filter-label {
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: #475569;
-    margin-bottom: 0.35rem;
-    display: block;
+    margin-bottom: 0.45rem;
+    display: flex;
+    align-items: center;
+    height: 18px;
+    white-space: nowrap;
   }
 
-  .fc-filter-input {
+  /* Universal Filter Controls */
+  .hf-filter-control {
     height: 38px !important;
+    min-height: 38px !important;
     border-radius: 6px !important;
     border: 1px solid #cbd5e1 !important;
     font-size: 0.85rem !important;
+    font-weight: 500 !important;
     color: #1e293b !important;
     background-color: #ffffff !important;
-    padding: 0.375rem 0.65rem !important;
-    transition: all 0.15s ease;
+    padding: 0.375rem 0.75rem !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    box-sizing: border-box !important;
   }
 
-  .fc-filter-input:focus {
-    border-color: var(--fc-primary) !important;
-    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15) !important;
+  /* Native Select Fallback with Centered SVG Chevron */
+  select.hf-filter-control {
+    padding-right: 2rem !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.65rem center !important;
+    background-size: 1.1rem 1.1rem !important;
+    cursor: pointer !important;
+  }
+
+  .hf-filter-control:hover {
+    border-color: #94a3b8 !important;
+  }
+
+  .hf-filter-control:focus {
+    border-color: var(--hf-primary) !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
     outline: none !important;
   }
 
-  /* KPI Summary Cards */
-  .fc-kpi-card {
+  /* Select2 Bootstrap 4 Theme Polished Customization */
+  .hf-filter-panel .select2-container {
+    width: 100% !important;
+    display: block !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single {
+    height: 38px !important;
+    min-height: 38px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 0 0.75rem !important;
+    font-size: 0.85rem !important;
+    background-color: #ffffff !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single:hover {
+    border-color: #94a3b8 !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4.select2-container--focus .select2-selection--single,
+  .hf-filter-panel .select2-container--bootstrap4.select2-container--open .select2-selection--single {
+    border-color: var(--hf-primary) !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+    outline: none !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    line-height: 36px !important;
+    padding-left: 0 !important;
+    padding-right: 1.8rem !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__placeholder {
+    color: #64748b !important;
+    line-height: 36px !important;
+  }
+
+  /* Perfectly Centered Dropdown Arrow */
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+    position: absolute !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    right: 0.65rem !important;
+    width: 20px !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow b {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    margin: 0 !important;
+    border-color: #64748b transparent transparent transparent !important;
+    border-style: solid !important;
+    border-width: 5px 4px 0 4px !important;
+    width: 0 !important;
+    height: 0 !important;
+    display: inline-block !important;
+    transition: transform 0.15s ease;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: transparent transparent var(--hf-primary) transparent !important;
+    border-width: 0 4px 5px 4px !important;
+  }
+
+  /* Clean Clear Icon */
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__clear {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    right: 1.85rem !important;
+    font-size: 1rem !important;
+    line-height: 1 !important;
+    color: #94a3b8 !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .hf-filter-panel .select2-container--bootstrap4 .select2-selection--single .select2-selection__clear:hover {
+    color: #ef4444 !important;
+  }
+
+  /* Select2 Dropdown Styling */
+  .select2-container--bootstrap4 .select2-dropdown {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    overflow: hidden !important;
+    z-index: 9999 !important;
+  }
+
+  .select2-container--bootstrap4 .select2-results__option {
+    padding: 0.45rem 0.75rem !important;
+    font-size: 0.84rem !important;
+    color: #1e293b !important;
+  }
+
+  .select2-container--bootstrap4 .select2-results__option--highlighted,
+  .select2-container--bootstrap4 .select2-results__option--highlighted.select2-results__option[aria-selected="true"] {
+    background-color: var(--hf-primary) !important;
+    color: #ffffff !important;
+  }
+
+  .select2-container--bootstrap4 .select2-results__option[aria-selected="true"] {
+    background-color: rgba(37, 99, 235, 0.08) !important;
+    color: var(--hf-primary) !important;
+    font-weight: 600 !important;
+  }
+
+  .select2-container--bootstrap4 .select2-search--dropdown {
+    padding: 0.5rem 0.65rem !important;
+  }
+
+  .select2-container--bootstrap4 .select2-search--dropdown .select2-search__field {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 4px !important;
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.82rem !important;
+  }
+
+  .select2-container--bootstrap4 .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--hf-primary) !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+    outline: none !important;
+  }
+
+  /* Action Buttons (Apply & Reset) */
+  .hf-filter-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 38px;
+    width: 100%;
+  }
+
+  .hf-btn-apply {
+    flex: 1;
+    height: 38px;
+    border-radius: 6px;
+    background: var(--hf-primary);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .hf-btn-apply:hover {
+    background: var(--hf-primary-hover);
+    color: #ffffff;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+  }
+
+  .hf-btn-reset {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 6px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .hf-btn-reset:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+    border-color: #94a3b8;
+    text-decoration: none;
+  }
+
+  /* KPI Summary Cards Grid */
+  .hf-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 1200px) {
+    .hf-kpi-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .hf-kpi-grid {
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+  }
+
+  .hf-kpi-card {
     background: #ffffff;
-    border-radius: var(--fc-radius);
+    border-radius: var(--hf-radius);
     padding: 1.15rem 1.25rem;
-    box-shadow: var(--fc-shadow);
-    border: 1px solid var(--fc-border);
-    height: 100%;
-    min-height: 142px;
+    box-shadow: var(--hf-shadow);
+    border: 1px solid var(--hf-border);
+    min-height: 145px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     transition: all 0.18s ease;
-    border-top: 3px solid transparent;
+    border-top: 3.5px solid transparent;
+    position: relative;
+    overflow: hidden;
   }
 
-  .fc-kpi-card:hover {
+  .hf-kpi-card:hover {
     transform: translateY(-2px);
-    box-shadow: var(--fc-shadow-hover);
+    box-shadow: var(--hf-shadow-hover);
   }
 
-  .fc-kpi-card.kpi-primary { border-top-color: var(--fc-primary); }
-  .fc-kpi-card.kpi-success { border-top-color: var(--fc-success); }
-  .fc-kpi-card.kpi-warning { border-top-color: var(--fc-warning); }
-  .fc-kpi-card.kpi-info { border-top-color: var(--fc-info); }
-  .fc-kpi-card.kpi-purple { border-top-color: var(--fc-purple); }
+  .hf-kpi-card.kpi-blue { border-top-color: var(--hf-primary); }
+  .hf-kpi-card.kpi-green { border-top-color: var(--hf-success); }
+  .hf-kpi-card.kpi-amber { border-top-color: var(--hf-warning); }
+  .hf-kpi-card.kpi-sky { border-top-color: var(--hf-info); }
+  .hf-kpi-card.kpi-purple { border-top-color: var(--hf-purple); }
 
-  .fc-kpi-title {
-    font-size: 0.725rem;
+  .hf-kpi-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .hf-kpi-title {
+    font-size: 0.73rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -127,24 +574,17 @@
     text-overflow: ellipsis;
   }
 
-  .fc-kpi-value {
-    font-size: 1.4rem;
+  .hf-kpi-value {
+    font-size: 1.45rem;
     font-weight: 800;
     color: #0f172a;
     line-height: 1.2;
-    white-space: nowrap;
+    letter-spacing: -0.02em;
   }
 
-  .fc-kpi-sub {
-    font-size: 0.775rem;
-    color: #64748b;
-    margin-top: 0.4rem;
-    min-height: 1.3rem;
-  }
-
-  .fc-kpi-icon {
-    width: 40px;
-    height: 40px;
+  .hf-kpi-icon-pill {
+    width: 38px;
+    height: 38px;
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -153,84 +593,173 @@
     flex-shrink: 0;
   }
 
-  .fc-icon-primary { background: var(--fc-primary-soft); color: var(--fc-primary); }
-  .fc-icon-success { background: var(--fc-success-soft); color: var(--fc-success); }
-  .fc-icon-warning { background: var(--fc-warning-soft); color: var(--fc-warning); }
-  .fc-icon-info { background: var(--fc-info-soft); color: var(--fc-info); }
-  .fc-icon-purple { background: var(--fc-purple-soft); color: var(--fc-purple); }
+  .kpi-blue .hf-kpi-icon-pill { background: var(--hf-primary-soft); color: var(--hf-primary); }
+  .kpi-green .hf-kpi-icon-pill { background: var(--hf-success-soft); color: var(--hf-success); }
+  .kpi-amber .hf-kpi-icon-pill { background: var(--hf-warning-soft); color: var(--hf-warning); }
+  .kpi-sky .hf-kpi-icon-pill { background: var(--hf-info-soft); color: var(--hf-info); }
+  .kpi-purple .hf-kpi-icon-pill { background: var(--hf-purple-soft); color: var(--hf-purple); }
+
+  .hf-kpi-bottom {
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    color: #64748b;
+    min-height: 1.3rem;
+  }
+
+  /* Dual Progress Bar for Burden Distribution */
+  .hf-dual-progress {
+    height: 7px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    margin-top: 0.35rem;
+  }
 
   /* Widget & Chart Cards */
-  .fc-widget-card {
+  .hf-widget-card {
     background: #ffffff;
-    border-radius: var(--fc-radius);
-    border: 1px solid var(--fc-border);
-    box-shadow: var(--fc-shadow);
+    border-radius: var(--hf-radius);
+    border: 1px solid var(--hf-border);
+    box-shadow: var(--hf-shadow);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     height: 100%;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0;
   }
 
-  .fc-widget-card .card-header {
-    background: #f8fafc;
-    border-bottom: 1px solid var(--fc-border);
+  /* Charts Grid Row 1: 2fr (Monthly Trend) + 1fr (Burden Doughnut) */
+  .hf-charts-grid-2-1 {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+  }
+
+  @media (max-width: 992px) {
+    .hf-charts-grid-2-1 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Charts Grid Row 2: 1fr (Top Expeditions) + 1fr (Top Branches) */
+  .hf-charts-grid-1-1 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+  }
+
+  @media (max-width: 992px) {
+    .hf-charts-grid-1-1 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hf-table-card-container {
+    width: 100%;
+  }
+
+  .hf-widget-card .hf-table-wrap {
+    border: none;
+    border-radius: 0;
+  }
+
+  .hf-widget-card .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--hf-border);
     padding: 0.85rem 1.15rem;
-    font-weight: 700;
-    font-size: 0.9rem;
-    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
-  .fc-widget-card .card-body {
+  .hf-widget-title {
+    font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .hf-widget-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 4px;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+
+
+  .hf-widget-card .card-body {
     padding: 1.15rem;
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    position: relative;
   }
 
-  .fc-chart-box {
+  .hf-chart-box {
     position: relative;
     width: 100%;
   }
 
-  /* Dual Progress Bar */
-  .fc-dual-progress {
-    height: 8px;
-    border-radius: 4px;
-    background: #e2e8f0;
+  /* Table styling following HiveForest Standards */
+  .hf-table-wrap {
+    border: 1px solid var(--hf-border);
+    border-radius: 8px;
     overflow: hidden;
-    display: flex;
   }
 
-  /* Table styling */
-  .fc-routes-table thead th {
-    background-color: #f8fafc;
-    color: #334155;
+  .hf-routes-table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: collapse;
+  }
+
+  .hf-routes-table thead th {
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.03) 100%);
+    color: #1d4ed8;
+    font-size: 0.74rem;
     font-weight: 700;
-    font-size: 0.775rem;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 2px solid #e2e8f0;
-    padding: 0.65rem 0.85rem;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid rgba(37, 99, 235, 0.25);
+    padding: 0.75rem 0.95rem;
     white-space: nowrap;
+    vertical-align: middle;
   }
 
-  .fc-routes-table tbody td {
-    padding: 0.65rem 0.85rem;
-    font-size: 0.825rem;
+  .hf-routes-table tbody td {
+    padding: 0.75rem 0.95rem;
+    font-size: 0.83rem;
     vertical-align: middle;
     color: #1e293b;
     border-top: 1px solid #f1f5f9;
   }
 
-  .fc-routes-table tbody tr:hover {
+  .hf-routes-table tbody tr:hover {
     background-color: #f8fafc;
   }
 
-  .fc-rank-badge {
-    width: 22px;
-    height: 22px;
+  .hf-rank-badge {
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background: #f1f5f9;
     color: #475569;
@@ -241,19 +770,444 @@
     font-weight: 700;
   }
 
-  .fc-rank-1 { background: #fef3c7; color: #b45309; }
-  .fc-rank-2 { background: #e2e8f0; color: #334155; }
-  .fc-rank-3 { background: #ffedd5; color: #c2410c; }
+  .hf-rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+  .hf-rank-2 { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+  .hf-rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+
+  .hf-route-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+
+  .hf-loc-tag {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+  }
+
+  .hf-branch-pill {
+    display: inline-block;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.775rem;
+    font-weight: 600;
+  }
+
+  .font-mono-numbers {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 {% endblock %}
 
 {% block breadcrumbs %}
-<div class="breadcrumbs">
-  <ol class="breadcrumb mb-0">
-    <li class="breadcrumb-item"><a href="/">Home</a></li>
-    <li class="breadcrumb-item"><a href="{% url 'bom:freight_cost_list' %}">Freight Cost</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-  </ol>
+{# Native breadcrumbs suppressed in favor of unified in-console navigation #}
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'freight_cost' as t %}
+
+<div class="hf-page-container">
+  <div class="hf-console freight-cost-dashboard">
+
+    <!-- 1. Breadcrumbs Navigation -->
+    <nav class="hf-breadcrumb">
+      <a href="/">Home</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:freight_cost_list' %}">BOM & Logistics</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:freight_cost_list' %}">{{ t.page_title|default:'Freight Cost' }}</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <span class="current">{{ t.dashboard|default:'Dashboard' }}</span>
+    </nav>
+
+    <!-- 2. Page Header & Switcher Actions -->
+    <div class="hf-page-head">
+      <div class="hf-page-title-box">
+        <div class="hf-header-icon-box">
+          <i class="fas fa-truck-moving"></i>
+        </div>
+        <div>
+          <h2>{{ t.dashboard_title|default:'Freight Cost Dashboard' }}</h2>
+          <p>{{ t.dashboard_subtitle|default:'Interactive logistics analytics, cost distribution, and operational metrics' }}</p>
+        </div>
+      </div>
+      <div class="hf-head-actions">
+        <!-- Active Period Pill -->
+        <div class="hf-active-badge">
+          <i class="fas fa-calendar-alt text-primary mr-1"></i>
+          <span>
+            {% if selected_year %}{{ t.year|default:'Year' }}: {{ selected_year }}{% else %}{{ t.option_all_year|default:'All Period' }}{% endif %}
+            {% if selected_month %} (M{{ selected_month }}){% endif %}
+          </span>
+        </div>
+        <!-- Segmented View Switcher -->
+        <div class="hf-view-switcher">
+          <a href="{% url 'bom:freight_cost_dashboard' %}" class="hf-switch-btn active">
+            <i class="fas fa-chart-pie mr-1"></i> {{ t.dashboard|default:'Dashboard' }}
+          </a>
+          <a href="{% url 'bom:freight_cost_list' %}" class="hf-switch-btn">
+            <i class="fas fa-table mr-1"></i> {{ t.view_table_report|default:'Table Report' }}
+          </a>
+        </div>
+        <!-- Excel Export -->
+        <a href="{% url 'bom:freight_cost_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="hf-btn-excel" title="{{ t.btn_export_excel|default:'Export Excel' }}">
+          <i class="fas fa-file-excel mr-1"></i> {{ t.btn_export_excel|default:'Export Excel' }}
+        </a>
+      </div>
+    </div>
+
+    <!-- 3. Filter Bar Panel -->
+    <div class="hf-filter-panel">
+      <form id="fc-filter-form" method="GET" action="{% url 'bom:freight_cost_dashboard' %}">
+        <div class="hf-filter-grid">
+          
+          <!-- Year Filter -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="filter-year">
+              <i class="fas fa-calendar-alt text-primary mr-1"></i> {{ t.year|default:'Year' }}
+            </label>
+            <select id="filter-year" name="year" class="form-control select2 hf-filter-control" data-placeholder="{{ t.option_all_year|default:'All Year' }}">
+              <option value="">{{ t.option_all_year|default:'All Year' }}</option>
+              {% for y in year_choices %}
+              <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Month Filter -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="filter-month">
+              <i class="fas fa-calendar-day text-info mr-1"></i> {{ t.month|default:'Month' }}
+            </label>
+            <select id="filter-month" name="month" class="form-control select2 hf-filter-control" data-placeholder="{{ t.option_all_months|default:'All Months' }}">
+              <option value="">{{ t.option_all_months|default:'All Months' }}</option>
+              {% for m_num, m_name in month_choices %}
+              <option value="{{ m_num }}" {% if selected_month == m_num %}selected{% endif %}>{{ m_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Burden Type Filter -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="filter-burden">
+              <i class="fas fa-tags text-warning mr-1"></i> {{ t.burden_type|default:'Burden Type' }}
+            </label>
+            <select id="filter-burden" name="burden_type" class="form-control select2 hf-filter-control" data-placeholder="{{ t.option_all_burden|default:'All Burden Types' }}">
+              <option value="">{{ t.option_all_burden|default:'All Burden Types' }}</option>
+              {% for b in burden_choices %}
+              <option value="{{ b }}" {% if selected_burden == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Expedition Filter (Searchable Select2) -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="filter-expedition">
+              <i class="fas fa-truck text-secondary mr-1"></i> {{ t.expedition|default:'Expedition' }}
+            </label>
+            <select id="filter-expedition" name="expedition" class="form-control select2 hf-filter-control" data-placeholder="{{ t.option_all_expeditions|default:'All Expeditions' }}">
+              <option value="">{{ t.option_all_expeditions|default:'All Expeditions' }}</option>
+              {% for exp in expedition_choices %}
+              <option value="{{ exp }}" {% if selected_expedition == exp %}selected{% endif %}>{{ exp }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Branch Filter (Searchable Select2) -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="filter-branch">
+              <i class="fas fa-building text-success mr-1"></i> {{ t.branch|default:'Branch' }}
+            </label>
+            <select id="filter-branch" name="branch" class="form-control select2 hf-filter-control" data-placeholder="{{ t.option_all_branches|default:'All Branches' }}">
+              <option value="">{{ t.option_all_branches|default:'All Branches' }}</option>
+              {% for br in branch_choices %}
+              <option value="{{ br }}" {% if selected_branch == br %}selected{% endif %}>{{ br }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Action Buttons (Apply & Reset) -->
+          <div class="hf-filter-item">
+            <label class="hf-filter-label" for="fc-btn-apply">
+              <i class="fas fa-sliders-h mr-1 text-primary"></i> {{ t.action|default:'Action' }}
+            </label>
+            <div class="hf-filter-actions">
+              <button id="fc-btn-apply" type="submit" class="hf-btn-apply">
+                <i class="fas fa-filter"></i> {{ t.apply|default:'Apply' }}
+              </button>
+              <a href="{% url 'bom:freight_cost_dashboard' %}" class="hf-btn-reset" title="{{ t.reset|default:'Reset Filter' }}">
+                <i class="fas fa-undo"></i>
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </form>
+    </div>
+
+    <!-- 4. KPI Summary Cards Grid -->
+    <div class="hf-kpi-grid">
+      
+      <!-- KPI 1: Total Freight Cost -->
+      <div class="hf-kpi-card kpi-blue">
+        <div class="hf-kpi-top">
+          <div class="overflow-hidden mr-2 flex-grow-1">
+            <div class="hf-kpi-title">{{ t.total_freight_cost|default:'Total Freight Cost' }}</div>
+            <div class="hf-kpi-value text-truncate" title="{{ metrics.total_cost_display }}">{{ metrics.total_cost_compact }}</div>
+          </div>
+          <div class="hf-kpi-icon-pill">
+            <i class="fas fa-wallet"></i>
+          </div>
+        </div>
+        <div class="hf-kpi-bottom text-truncate font-mono-numbers" title="{{ metrics.total_cost_display }}">
+          {{ metrics.total_cost_display }}
+        </div>
+      </div>
+
+      <!-- KPI 2: Total Weight -->
+      <div class="hf-kpi-card kpi-green">
+        <div class="hf-kpi-top">
+          <div class="overflow-hidden mr-2 flex-grow-1">
+            <div class="hf-kpi-title">{{ t.total_weight_shipped|default:'Total Weight' }}</div>
+            <div class="hf-kpi-value text-truncate" title="{{ metrics.total_weight_display }}">{{ metrics.total_weight_compact }}</div>
+          </div>
+          <div class="hf-kpi-icon-pill">
+            <i class="fas fa-weight-hanging"></i>
+          </div>
+        </div>
+        <div class="hf-kpi-bottom text-truncate font-mono-numbers">
+          {{ metrics.total_weight_display }}
+        </div>
+      </div>
+
+      <!-- KPI 3: Avg Cost / Kg -->
+      <div class="hf-kpi-card kpi-amber">
+        <div class="hf-kpi-top">
+          <div class="overflow-hidden mr-2 flex-grow-1">
+            <div class="hf-kpi-title">{{ t.avg_cost_per_kg|default:'Avg Cost / Kg' }}</div>
+            <div class="hf-kpi-value text-truncate font-mono-numbers">{{ metrics.avg_cost_per_kg_display }}</div>
+          </div>
+          <div class="hf-kpi-icon-pill">
+            <i class="fas fa-calculator"></i>
+          </div>
+        </div>
+        <div class="hf-kpi-bottom text-truncate">
+          <i class="fas fa-tachometer-alt text-warning mr-1"></i> {{ t.cost_efficiency|default:'Logistics Cost Efficiency' }}
+        </div>
+      </div>
+
+      <!-- KPI 4: Total Shipments -->
+      <div class="hf-kpi-card kpi-sky">
+        <div class="hf-kpi-top">
+          <div class="overflow-hidden mr-2 flex-grow-1">
+            <div class="hf-kpi-title">{{ t.total_shipments|default:'Total Shipments' }}</div>
+            <div class="hf-kpi-value text-truncate font-mono-numbers">{{ metrics.total_items_display }}</div>
+          </div>
+          <div class="hf-kpi-icon-pill">
+            <i class="fas fa-boxes"></i>
+          </div>
+        </div>
+        <div class="hf-kpi-bottom text-truncate">
+          <i class="fas fa-file-alt text-info mr-1"></i> Detail freight rows
+        </div>
+      </div>
+
+      <!-- KPI 5: Burden Distribution -->
+      <div class="hf-kpi-card kpi-purple">
+        <div class="hf-kpi-top">
+          <div class="overflow-hidden mr-2 flex-grow-1">
+            <div class="hf-kpi-title">{{ t.burden_distribution|default:'Burden Distribution' }}</div>
+            <div class="hf-kpi-value d-flex align-items-baseline">
+              <span class="text-primary font-weight-bold">{{ metrics.oi_percent }}%</span>
+              <span class="text-muted mx-1" style="font-size: 0.9rem; font-weight: 400;">/</span>
+              <span class="text-success font-weight-bold">{{ metrics.mup_percent }}%</span>
+            </div>
+          </div>
+          <div class="hf-kpi-icon-pill">
+            <i class="fas fa-balance-scale"></i>
+          </div>
+        </div>
+        <div class="hf-kpi-bottom">
+          <div class="d-flex justify-content-between align-items-center mb-1 text-muted" style="font-size: 0.7rem; font-weight: 700;">
+            <span class="text-primary">OI: {{ metrics.oi_percent }}%</span>
+            <span class="text-success">MUP: {{ metrics.mup_percent }}%</span>
+          </div>
+          <div class="hf-dual-progress">
+            <div style="width: {{ metrics.oi_percent }}%; background: var(--hf-primary);" title="OI Burden: {{ metrics.oi_percent }}%"></div>
+            <div style="width: {{ metrics.mup_percent }}%; background: var(--hf-success);" title="MUP Burden: {{ metrics.mup_percent }}%"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 5. Charts Row 1: Monthly Trend & Burden Share -->
+    <div class="hf-charts-grid-2-1">
+      <!-- Monthly Cost & Weight Trend (Bar/Line Combo) -->
+      <div class="hf-widget-card">
+        <div class="card-header">
+          <div class="d-flex align-items-center flex-wrap">
+            <h3 class="hf-widget-title">
+              <i class="fas fa-chart-line text-primary"></i>
+              <span>{{ t.monthly_cost_weight_trend|default:'Monthly Cost & Weight Trend' }}</span>
+            </h3>
+            <span class="hf-widget-badge">
+              {% if selected_year %}{{ selected_year }}{% else %}{{ t.option_all_year|default:'All Period' }}{% endif %}
+            </span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="hf-chart-box" style="height: 310px;">
+            <canvas id="monthlyTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Burden Distribution Doughnut -->
+      <div class="hf-widget-card">
+        <div class="card-header">
+          <h3 class="hf-widget-title">
+            <i class="fas fa-chart-pie text-purple"></i>
+            <span>{{ t.burden_type_share|default:'Burden Type Share' }}</span>
+          </h3>
+        </div>
+        <div class="card-body d-flex flex-column justify-content-between">
+          <div class="hf-chart-box my-auto" style="height: 240px;">
+            <canvas id="burdenDoughnutChart"></canvas>
+          </div>
+          <div class="pt-3 border-top d-flex justify-content-around text-center small mt-2">
+            <div class="px-2">
+              <div class="d-flex align-items-center justify-content-center mb-1">
+                <span class="d-inline-block rounded-circle mr-1" style="width: 10px; height: 10px; background: var(--hf-primary);"></span>
+                <span class="font-weight-bold" style="color: #0f172a;">OI BURDEN</span>
+              </div>
+              <div class="text-muted font-mono-numbers">{{ metrics.oi_cost_compact }} ({{ metrics.oi_percent }}%)</div>
+            </div>
+            <div class="px-2">
+              <div class="d-flex align-items-center justify-content-center mb-1">
+                <span class="d-inline-block rounded-circle mr-1" style="width: 10px; height: 10px; background: var(--hf-success);"></span>
+                <span class="font-weight-bold" style="color: #0f172a;">MUP BURDEN</span>
+              </div>
+              <div class="text-muted font-mono-numbers">{{ metrics.mup_cost_compact }} ({{ metrics.mup_percent }}%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Charts Row 2: Top Expeditions & Top Branches -->
+    <div class="hf-charts-grid-1-1">
+      <!-- Top 10 Expeditions -->
+      <div class="hf-widget-card">
+        <div class="card-header">
+          <div class="d-flex align-items-center flex-wrap">
+            <h3 class="hf-widget-title">
+              <i class="fas fa-shipping-fast text-info"></i>
+              <span>{{ t.top_expeditions_chart|default:'Top 10 Expeditions by Total Cost' }}</span>
+            </h3>
+            <span class="hf-widget-badge">Top 10</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="hf-chart-box" style="height: 300px;">
+            <canvas id="topExpeditionsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 10 Destination Branches -->
+      <div class="hf-widget-card">
+        <div class="card-header">
+          <div class="d-flex align-items-center flex-wrap">
+            <h3 class="hf-widget-title">
+              <i class="fas fa-warehouse text-warning"></i>
+              <span>{{ t.top_branches_chart|default:'Top 10 Destination Branches' }}</span>
+            </h3>
+            <span class="hf-widget-badge">Top 10</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="hf-chart-box" style="height: 300px;">
+            <canvas id="topBranchesChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Table: Top Logistics Routes -->
+    <div class="hf-widget-card mb-0">
+      <div class="card-header">
+        <h3 class="hf-widget-title">
+          <i class="fas fa-route text-primary"></i>
+          <span>{{ t.top_logistics_routes|default:'Top Logistics Routes' }}</span>
+        </h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="hf-routes-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;" class="text-center">#</th>
+                <th>{{ t.col_route|default:'Route (Origin → Destination)' }}</th>
+                <th>{{ t.col_branch|default:'Branch' }}</th>
+                <th>{{ t.col_expedition|default:'Expedition' }}</th>
+                <th class="text-right">{{ t.col_shipments|default:'Shipments' }}</th>
+                <th class="text-right">{{ t.col_weight|default:'Weight' }}</th>
+                <th class="text-right">{{ t.col_total_cost|default:'Total Cost' }}</th>
+                <th class="text-right">{{ t.col_avg_cost_kg|default:'Avg Cost/Kg' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if top_routes %}
+                {% for r in top_routes %}
+                <tr>
+                  <td class="text-center">
+                    <span class="hf-rank-badge {% if r.rank == 1 %}hf-rank-1{% elif r.rank == 2 %}hf-rank-2{% elif r.rank == 3 %}hf-rank-3{% endif %}">
+                      {{ r.rank }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="hf-route-pill">
+                      <span class="hf-loc-tag" title="Origin: {{ r.origin }}">{{ r.origin }}</span>
+                      <span class="text-muted mx-1">&rarr;</span>
+                      <span class="hf-loc-tag" title="Destination: {{ r.destination }}">{{ r.destination }}</span>
+                    </div>
+                  </td>
+                  <td><span class="hf-branch-pill">{{ r.branch|default:'-' }}</span></td>
+                  <td class="text-muted">{{ r.expedition|default:'-' }}</td>
+                  <td class="text-right font-weight-bold font-mono-numbers">{{ r.shipments|stringformat:"d" }}</td>
+                  <td class="text-right font-mono-numbers">{{ r.weight_display }}</td>
+                  <td class="text-right font-weight-bold text-primary font-mono-numbers">{{ r.cost_compact }}</td>
+                  <td class="text-right text-muted font-mono-numbers">{{ r.avg_cost_kg }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-5">
+                    <i class="fas fa-inbox fa-3x mb-2 text-secondary d-block"></i>
+                    <span style="font-size: 0.95rem;">{{ t.no_data|default:'No freight cost data found.' }}</span>
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
 </div>
 {% endblock %}
 
@@ -261,6 +1215,42 @@
 <script src="{% static 'adminlte/plugins/chart.js/Chart.bundle.min.js' %}"></script>
 <script>
 $(document).ready(function() {
+  // Initialize Select2 with Bootstrap 4 theme
+  if ($.fn.select2) {
+    // Dropdown filters without search input (Year, Month, Burden Type)
+    $('#filter-year, #filter-month, #filter-burden').select2({
+      theme: 'bootstrap4',
+      width: '100%',
+      minimumResultsForSearch: Infinity,
+      allowClear: true,
+      placeholder: function() {
+        return $(this).data('placeholder') || '';
+      }
+    });
+
+    // Dropdown filters with searchable input (Expedition & Branch)
+    $('#filter-expedition, #filter-branch').select2({
+      theme: 'bootstrap4',
+      width: '100%',
+      allowClear: true,
+      placeholder: function() {
+        return $(this).data('placeholder') || '';
+      }
+    });
+
+    // Auto focus search field on open
+    $(document).on('select2:open', function() {
+      setTimeout(function() {
+        const searchField = document.querySelector('.select2-container--open .select2-search__field');
+        if (searchField) {
+          searchField.focus();
+        }
+      }, 50);
+    });
+  }
+
+
+  // Parse Chart Data
   const chartData = {{ chart_data_json|safe }};
 
   function formatRp(val) {
@@ -276,6 +1266,10 @@ $(document).ready(function() {
     return 'Rp ' + num.toFixed(2);
   }
 
+  // Common Tooltip & Chart Defaults
+  Chart.defaults.global.defaultFontFamily = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  Chart.defaults.global.defaultFontColor = '#475569';
+
   // 1. Monthly Cost & Weight Trend (Bar/Line Combo)
   const monthlyCanvas = document.getElementById('monthlyTrendChart');
   if (monthlyCanvas && chartData.monthly_labels && chartData.monthly_labels.length > 0) {
@@ -287,8 +1281,8 @@ $(document).ready(function() {
           {
             label: 'OI Burden Cost',
             data: chartData.monthly_oi_costs,
-            backgroundColor: 'rgba(13, 110, 253, 0.8)',
-            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+            borderColor: '#2563eb',
             borderWidth: 1,
             type: 'bar',
             yAxisID: 'y-cost',
@@ -297,8 +1291,8 @@ $(document).ready(function() {
           {
             label: 'MUP Burden Cost',
             data: chartData.monthly_mup_costs,
-            backgroundColor: 'rgba(25, 135, 84, 0.8)',
-            borderColor: '#198754',
+            backgroundColor: 'rgba(22, 163, 74, 0.85)',
+            borderColor: '#16a34a',
             borderWidth: 1,
             type: 'bar',
             yAxisID: 'y-cost',
@@ -326,11 +1320,15 @@ $(document).ready(function() {
         maintainAspectRatio: false,
         legend: {
           position: 'top',
-          labels: { boxWidth: 12, fontSize: 11, padding: 10 }
+          labels: { boxWidth: 12, fontSize: 11, padding: 12 }
         },
         tooltips: {
           mode: 'index',
           intersect: false,
+          backgroundColor: '#0f172a',
+          titleFontSize: 12,
+          bodyFontSize: 12,
+          cornerRadius: 6,
           callbacks: {
             label: function(tooltipItem, data) {
               const datasetLabel = data.datasets[tooltipItem.datasetIndex].label || '';
@@ -344,7 +1342,8 @@ $(document).ready(function() {
         },
         scales: {
           xAxes: [{
-            gridLines: { display: false }
+            gridLines: { display: false },
+            ticks: { fontColor: '#64748b', fontSize: 11 }
           }],
           yAxes: [
             {
@@ -354,6 +1353,8 @@ $(document).ready(function() {
               gridLines: { color: '#f1f5f9' },
               ticks: {
                 beginAtZero: true,
+                fontColor: '#64748b',
+                fontSize: 11,
                 callback: function(value) {
                   return formatCompactRp(value);
                 }
@@ -366,6 +1367,8 @@ $(document).ready(function() {
               gridLines: { display: false },
               ticks: {
                 beginAtZero: true,
+                fontColor: '#d97706',
+                fontSize: 11,
                 callback: function(value) {
                   return Number(value).toLocaleString() + ' Ton';
                 }
@@ -379,14 +1382,14 @@ $(document).ready(function() {
 
   // 2. Burden Type Doughnut Chart
   const burdenCanvas = document.getElementById('burdenDoughnutChart');
-  if (burdenCanvas) {
+  if (burdenCanvas && chartData.burden_labels && chartData.burden_labels.length > 0) {
     new Chart(burdenCanvas.getContext('2d'), {
       type: 'doughnut',
       data: {
         labels: chartData.burden_labels,
         datasets: [{
           data: chartData.burden_costs,
-          backgroundColor: ['#0d6efd', '#198754'],
+          backgroundColor: ['#2563eb', '#16a34a'],
           borderWidth: 2,
           borderColor: '#ffffff'
         }]
@@ -395,8 +1398,12 @@ $(document).ready(function() {
         responsive: true,
         maintainAspectRatio: false,
         legend: { display: false },
-        cutoutPercentage: 65,
+        cutoutPercentage: 68,
         tooltips: {
+          backgroundColor: '#0f172a',
+          titleFontSize: 12,
+          bodyFontSize: 12,
+          cornerRadius: 6,
           callbacks: {
             label: function(tooltipItem, data) {
               const label = data.labels[tooltipItem.index] || '';
@@ -432,9 +1439,13 @@ $(document).ready(function() {
         maintainAspectRatio: false,
         legend: { display: false },
         tooltips: {
+          backgroundColor: '#0f172a',
+          titleFontSize: 12,
+          bodyFontSize: 12,
+          cornerRadius: 6,
           callbacks: {
             label: function(tooltipItem, data) {
-              return 'Cost: ' + formatRp(tooltipItem.xLabel);
+              return 'Total Cost: ' + formatRp(tooltipItem.xLabel);
             }
           }
         },
@@ -442,6 +1453,8 @@ $(document).ready(function() {
           xAxes: [{
             ticks: {
               beginAtZero: true,
+              fontColor: '#64748b',
+              fontSize: 11,
               callback: function(value) {
                 return formatCompactRp(value);
               }
@@ -449,7 +1462,8 @@ $(document).ready(function() {
             gridLines: { color: '#f1f5f9' }
           }],
           yAxes: [{
-            gridLines: { display: false }
+            gridLines: { display: false },
+            ticks: { fontColor: '#334155', fontSize: 11 }
           }]
         }
       }
@@ -477,9 +1491,13 @@ $(document).ready(function() {
         maintainAspectRatio: false,
         legend: { display: false },
         tooltips: {
+          backgroundColor: '#0f172a',
+          titleFontSize: 12,
+          bodyFontSize: 12,
+          cornerRadius: 6,
           callbacks: {
             label: function(tooltipItem, data) {
-              return 'Cost: ' + formatRp(tooltipItem.xLabel);
+              return 'Total Cost: ' + formatRp(tooltipItem.xLabel);
             }
           }
         },
@@ -487,6 +1505,8 @@ $(document).ready(function() {
           xAxes: [{
             ticks: {
               beginAtZero: true,
+              fontColor: '#64748b',
+              fontSize: 11,
               callback: function(value) {
                 return formatCompactRp(value);
               }
@@ -494,7 +1514,8 @@ $(document).ready(function() {
             gridLines: { color: '#f1f5f9' }
           }],
           yAxes: [{
-            gridLines: { display: false }
+            gridLines: { display: false },
+            ticks: { fontColor: '#334155', fontSize: 11 }
           }]
         }
       }
@@ -502,403 +1523,4 @@ $(document).ready(function() {
   }
 });
 </script>
-{% endblock %}
-
-{% block content %}
-{{ block.super }}
-{% get_translations 'freight_cost' as t %}
-
-<div class="container-fluid px-2 px-md-3">
-
-  <!-- Header Card with Switcher Buttons -->
-  <div class="row mb-3">
-    <div class="col-12">
-      <div class="fc-header-card">
-        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-          <div class="d-flex align-items-center">
-            <div class="fc-header-icon mr-3">
-              <i class="fas fa-truck-moving"></i>
-            </div>
-            <div>
-              <h4 class="mb-1 font-weight-bold" style="font-size: 1.25rem; color: #0f172a;">
-                {{ t.dashboard_title|default:'Freight Cost Dashboard' }}
-              </h4>
-              <div class="text-muted small">
-                {{ t.dashboard_subtitle|default:'Interactive analytics, cost distribution, and logistics operational metrics' }}
-              </div>
-            </div>
-          </div>
-          <div class="d-flex align-items-center mt-2 mt-md-0">
-            <a href="{% url 'bom:freight_cost_dashboard' %}" class="btn btn-sm btn-primary active shadow-sm mr-2 font-weight-bold">
-              <i class="fas fa-chart-pie mr-1"></i> {{ t.dashboard|default:'Dashboard' }}
-            </a>
-            <a href="{% url 'bom:freight_cost_list' %}" class="btn btn-sm btn-light border text-dark shadow-sm mr-2 font-weight-bold">
-              <i class="fas fa-table mr-1 text-primary"></i> {{ t.view_table_report|default:'Table Report' }}
-            </a>
-            <a href="{% url 'bom:freight_cost_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="btn btn-sm btn-success shadow-sm font-weight-bold">
-              <i class="fas fa-file-excel mr-1"></i> {{ t.btn_export_excel|default:'Export Excel' }}
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Filter Panel -->
-  <div class="row mb-3">
-    <div class="col-12">
-      <div class="fc-filter-panel">
-        <form id="fc-filter-form" method="GET" action="{% url 'bom:freight_cost_dashboard' %}">
-          <div class="row align-items-end">
-            
-            <!-- Year Filter -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 mb-2 mb-lg-0">
-              <label class="fc-filter-label" for="filter-year">
-                <i class="fas fa-calendar-alt text-primary mr-1"></i> {{ t.year|default:'Year' }}
-              </label>
-              <select id="filter-year" name="year" class="form-control form-control-sm fc-filter-input">
-                <option value="">{{ t.option_all_year|default:'All Year' }}</option>
-                {% for y in year_choices %}
-                <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- Month Filter -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 mb-2 mb-lg-0">
-              <label class="fc-filter-label" for="filter-month">
-                <i class="fas fa-calendar-day text-info mr-1"></i> {{ t.month|default:'Month' }}
-              </label>
-              <select id="filter-month" name="month" class="form-control form-control-sm fc-filter-input">
-                <option value="">{{ t.option_all_months|default:'All Months' }}</option>
-                {% for m_num, m_name in month_choices %}
-                <option value="{{ m_num }}" {% if selected_month == m_num %}selected{% endif %}>{{ m_name }}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- Burden Type Filter -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 mb-2 mb-lg-0">
-              <label class="fc-filter-label" for="filter-burden">
-                <i class="fas fa-tags text-warning mr-1"></i> {{ t.burden_type|default:'Burden Type' }}
-              </label>
-              <select id="filter-burden" name="burden_type" class="form-control form-control-sm fc-filter-input">
-                <option value="">{{ t.option_all_burden|default:'All Burden Types' }}</option>
-                {% for b in burden_choices %}
-                <option value="{{ b }}" {% if selected_burden == b %}selected{% endif %}>{{ b }}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- Expedition Filter -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 mb-2 mb-lg-0">
-              <label class="fc-filter-label" for="filter-expedition">
-                <i class="fas fa-truck text-secondary mr-1"></i> {{ t.expedition|default:'Expedition' }}
-              </label>
-              <select id="filter-expedition" name="expedition" class="form-control form-control-sm fc-filter-input">
-                <option value="">{{ t.option_all_expeditions|default:'All Expeditions' }}</option>
-                {% for exp in expedition_choices %}
-                <option value="{{ exp }}" {% if selected_expedition == exp %}selected{% endif %}>{{ exp }}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- Branch (Cabang) Filter -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2 mb-2 mb-lg-0">
-              <label class="fc-filter-label" for="filter-branch">
-                <i class="fas fa-building text-success mr-1"></i> {{ t.branch|default:'Branch' }}
-              </label>
-              <select id="filter-branch" name="branch" class="form-control form-control-sm fc-filter-input">
-                <option value="">{{ t.option_all_branches|default:'All Branches' }}</option>
-                {% for br in branch_choices %}
-                <option value="{{ br }}" {% if selected_branch == br %}selected{% endif %}>{{ br }}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <!-- Action Buttons (Apply & Reset) -->
-            <div class="col-12 col-sm-6 col-md-4 col-lg-2">
-              <label class="fc-filter-label text-muted" for="fc-btn-apply">
-                <i class="fas fa-sliders-h mr-1 text-primary"></i> Action
-              </label>
-              <div class="btn-group w-100" style="height: 38px;">
-                <button id="fc-btn-apply" type="submit" class="btn btn-sm btn-primary font-weight-bold" style="flex: 1;">
-                  <i class="fas fa-filter mr-1"></i> {{ t.apply|default:'Apply' }}
-                </button>
-                <a href="{% url 'bom:freight_cost_dashboard' %}" class="btn btn-sm btn-secondary text-white d-flex align-items-center justify-content-center px-3" title="{{ t.reset|default:'Reset Filter' }}">
-                  <i class="fas fa-undo"></i>
-                </a>
-              </div>
-            </div>
-
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- KPI Metric Cards Row -->
-  <div class="row mb-3">
-    
-    <!-- KPI 1: Total Freight Cost -->
-    <div class="col-12 col-sm-6 col-lg mb-3 mb-lg-0">
-      <div class="fc-kpi-card kpi-primary">
-        <div class="d-flex align-items-start justify-content-between">
-          <div class="overflow-hidden mr-2 flex-grow-1">
-            <div class="fc-kpi-title">{{ t.total_freight_cost|default:'Total Freight Cost' }}</div>
-            <div class="fc-kpi-value text-truncate" title="{{ metrics.total_cost_display }}">{{ metrics.total_cost_compact }}</div>
-          </div>
-          <div class="fc-kpi-icon fc-icon-primary">
-            <i class="fas fa-coins"></i>
-          </div>
-        </div>
-        <div class="fc-kpi-sub text-truncate" title="{{ metrics.total_cost_display }}">
-          {{ metrics.total_cost_display }}
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI 2: Total Weight -->
-    <div class="col-12 col-sm-6 col-lg mb-3 mb-lg-0">
-      <div class="fc-kpi-card kpi-success">
-        <div class="d-flex align-items-start justify-content-between">
-          <div class="overflow-hidden mr-2 flex-grow-1">
-            <div class="fc-kpi-title">{{ t.total_weight_shipped|default:'Total Weight' }}</div>
-            <div class="fc-kpi-value text-truncate" title="{{ metrics.total_weight_display }}">{{ metrics.total_weight_compact }}</div>
-          </div>
-          <div class="fc-kpi-icon fc-icon-success">
-            <i class="fas fa-weight-hanging"></i>
-          </div>
-        </div>
-        <div class="fc-kpi-sub text-truncate">
-          {{ metrics.total_weight_display }}
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI 3: Avg Cost / Kg -->
-    <div class="col-12 col-sm-6 col-lg mb-3 mb-lg-0">
-      <div class="fc-kpi-card kpi-warning">
-        <div class="d-flex align-items-start justify-content-between">
-          <div class="overflow-hidden mr-2 flex-grow-1">
-            <div class="fc-kpi-title">{{ t.avg_cost_per_kg|default:'Avg Cost / Kg' }}</div>
-            <div class="fc-kpi-value text-truncate">{{ metrics.avg_cost_per_kg_display }}</div>
-          </div>
-          <div class="fc-kpi-icon fc-icon-warning">
-            <i class="fas fa-calculator"></i>
-          </div>
-        </div>
-        <div class="fc-kpi-sub text-muted text-truncate">
-          {{ t.cost_efficiency|default:'Logistics Cost Efficiency' }}
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI 4: Total Shipments -->
-    <div class="col-12 col-sm-6 col-lg mb-3 mb-lg-0">
-      <div class="fc-kpi-card kpi-info">
-        <div class="d-flex align-items-start justify-content-between">
-          <div class="overflow-hidden mr-2 flex-grow-1">
-            <div class="fc-kpi-title">{{ t.total_shipments|default:'Total Shipments' }}</div>
-            <div class="fc-kpi-value text-truncate">{{ metrics.total_items_display }}</div>
-          </div>
-          <div class="fc-kpi-icon fc-icon-info">
-            <i class="fas fa-boxes"></i>
-          </div>
-        </div>
-        <div class="fc-kpi-sub text-muted text-truncate">
-          Detail freight rows
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI 5: Burden Distribution -->
-    <div class="col-12 col-sm-6 col-lg">
-      <div class="fc-kpi-card kpi-purple">
-        <div class="d-flex align-items-start justify-content-between">
-          <div class="overflow-hidden mr-2 flex-grow-1">
-            <div class="fc-kpi-title">{{ t.burden_distribution|default:'Burden Distribution' }}</div>
-            <div class="fc-kpi-value d-flex align-items-baseline" style="font-size: 1.4rem;">
-              <span class="text-primary font-weight-bold">{{ metrics.oi_percent }}%</span>
-              <span class="text-muted mx-1" style="font-size: 0.85rem; font-weight: 400;">/</span>
-              <span class="text-success font-weight-bold">{{ metrics.mup_percent }}%</span>
-            </div>
-          </div>
-          <div class="fc-kpi-icon fc-icon-purple">
-            <i class="fas fa-chart-pie"></i>
-          </div>
-        </div>
-        <div class="fc-kpi-sub">
-          <div class="d-flex justify-content-between align-items-center mb-1 text-muted" style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase;">
-            <span>OI: {{ metrics.oi_percent }}%</span>
-            <span>MUP: {{ metrics.mup_percent }}%</span>
-          </div>
-          <div class="fc-dual-progress">
-            <div style="width: {{ metrics.oi_percent }}%; background: #0d6efd;" title="OI Burden: {{ metrics.oi_percent }}%"></div>
-            <div style="width: {{ metrics.mup_percent }}%; background: #198754;" title="MUP Burden: {{ metrics.mup_percent }}%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Charts Row 1: Monthly Cost Trend & Burden Share -->
-  <div class="row mb-3">
-    <!-- Monthly Cost & Weight Trend (Line/Bar Combo) -->
-    <div class="col-12 col-lg-8 mb-3 mb-lg-0">
-      <div class="fc-widget-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div>
-            <i class="fas fa-chart-line text-primary mr-1"></i>
-            <span>{{ t.monthly_cost_weight_trend|default:'Monthly Cost & Weight Trend' }}</span>
-          </div>
-          <span class="badge badge-light border text-muted px-2 py-1">
-            {% if selected_year %}{{ selected_year }}{% else %}{{ t.option_all_year|default:'All Period' }}{% endif %}
-          </span>
-        </div>
-        <div class="card-body">
-          <div class="fc-chart-box" style="height: 310px;">
-            <canvas id="monthlyTrendChart"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Burden Distribution Doughnut -->
-    <div class="col-12 col-lg-4">
-      <div class="fc-widget-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div>
-            <i class="fas fa-chart-pie text-purple mr-1"></i>
-            <span>{{ t.burden_type_share|default:'Burden Type Share' }}</span>
-          </div>
-        </div>
-        <div class="card-body d-flex flex-column justify-content-between">
-          <div class="fc-chart-box my-auto" style="height: 250px;">
-            <canvas id="burdenDoughnutChart"></canvas>
-          </div>
-          <div class="pt-2 border-top d-flex justify-content-around text-center small mt-2">
-            <div>
-              <span class="d-inline-block rounded-circle mr-1" style="width: 10px; height: 10px; background: #0d6efd;"></span>
-              <span class="font-weight-bold">OI BURDEN</span>
-              <div class="text-muted mt-1">{{ metrics.oi_cost_compact }} ({{ metrics.oi_percent }}%)</div>
-            </div>
-            <div>
-              <span class="d-inline-block rounded-circle mr-1" style="width: 10px; height: 10px; background: #198754;"></span>
-              <span class="font-weight-bold">MUP BURDEN</span>
-              <div class="text-muted mt-1">{{ metrics.mup_cost_compact }} ({{ metrics.mup_percent }}%)</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Charts Row 2: Top Expeditions & Top Destination Branches -->
-  <div class="row mb-3">
-    <!-- Top 10 Expeditions -->
-    <div class="col-12 col-lg-6 mb-3 mb-lg-0">
-      <div class="fc-widget-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div>
-            <i class="fas fa-shipping-fast text-info mr-1"></i>
-            <span>{{ t.top_expeditions_chart|default:'Top 10 Expeditions by Total Cost' }}</span>
-          </div>
-          <span class="badge badge-light border text-muted px-2 py-1">Top 10</span>
-        </div>
-        <div class="card-body">
-          <div class="fc-chart-box" style="height: 300px;">
-            <canvas id="topExpeditionsChart"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Top 10 Destination Branches -->
-    <div class="col-12 col-lg-6">
-      <div class="fc-widget-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div>
-            <i class="fas fa-warehouse text-warning mr-1"></i>
-            <span>{{ t.top_branches_chart|default:'Top 10 Destination Branches' }}</span>
-          </div>
-          <span class="badge badge-light border text-muted px-2 py-1">Top 10</span>
-        </div>
-        <div class="card-body">
-          <div class="fc-chart-box" style="height: 300px;">
-            <canvas id="topBranchesChart"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Table: Top Logistics Routes -->
-  <div class="row mb-4">
-    <div class="col-12">
-      <div class="fc-widget-card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-          <div>
-            <i class="fas fa-route text-primary mr-1"></i>
-            <span>{{ t.top_logistics_routes|default:'Top Logistics Routes' }}</span>
-          </div>
-          <a href="{% url 'bom:freight_cost_list' %}" class="btn btn-xs btn-outline-primary bg-white text-primary font-weight-bold px-2 py-1" style="border-radius: 6px;">
-            {{ t.open_full_report|default:'Open Detailed Report' }} <i class="fas fa-arrow-right ml-1"></i>
-          </a>
-        </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table fc-routes-table table-hover mb-0">
-              <thead>
-                <tr>
-                  <th style="width: 50px;" class="text-center">#</th>
-                  <th>{{ t.col_route|default:'Route (Origin → Destination)' }}</th>
-                  <th>{{ t.col_branch|default:'Branch' }}</th>
-                  <th>{{ t.col_expedition|default:'Expedition' }}</th>
-                  <th class="text-right">{{ t.col_shipments|default:'Shipments' }}</th>
-                  <th class="text-right">{{ t.col_weight|default:'Weight' }}</th>
-                  <th class="text-right">{{ t.col_total_cost|default:'Total Cost' }}</th>
-                  <th class="text-right">{{ t.col_avg_cost_kg|default:'Avg Cost/Kg' }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% if top_routes %}
-                  {% for r in top_routes %}
-                  <tr>
-                    <td class="text-center">
-                      <span class="fc-rank-badge {% if r.rank == 1 %}fc-rank-1{% elif r.rank == 2 %}fc-rank-2{% elif r.rank == 3 %}fc-rank-3{% endif %}">
-                        {{ r.rank }}
-                      </span>
-                    </td>
-                    <td class="font-weight-bold">
-                      <i class="fas fa-map-marker-alt text-danger mr-1 small"></i> {{ r.origin }}
-                      <i class="fas fa-arrow-right text-muted mx-1 small"></i>
-                      <i class="fas fa-map-pin text-success mr-1 small"></i> {{ r.destination }}
-                    </td>
-                    <td><span class="badge badge-light border text-dark">{{ r.branch|default:'-' }}</span></td>
-                    <td class="text-muted">{{ r.expedition|default:'-' }}</td>
-                    <td class="text-right font-weight-bold">{{ r.shipments|stringformat:"d" }}</td>
-                    <td class="text-right">{{ r.weight_display }}</td>
-                    <td class="text-right font-weight-bold text-primary">{{ r.cost_compact }}</td>
-                    <td class="text-right text-muted">{{ r.avg_cost_kg }}</td>
-                  </tr>
-                  {% endfor %}
-                {% else %}
-                  <tr>
-                    <td colspan="8" class="text-center text-muted py-4">
-                      <i class="fas fa-inbox fa-2x mb-2 text-secondary"></i><br>
-                      {{ t.no_data|default:'No freight cost data found.' }}
-                    </td>
-                  </tr>
-                {% endif %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div>
 {% endblock %}

@@ -1,0 +1,146 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block title %}{{ page_title }} | HiveForest{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="{% static 'custom/css/console_access.css' %}" rel="stylesheet">
+<style>
+  .hf-detail-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    padding: 24px 28px;
+    max-width: 850px;
+    margin: 0 auto;
+  }
+  .detail-row {
+    display: flex;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .detail-label {
+    width: 220px;
+    font-size: 0.825rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+  }
+  .detail-val {
+    flex: 1;
+    font-size: 0.925rem;
+    color: #0f172a;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% get_translations 'branch_stock' as t %}
+
+<div class="hf-page-container">
+  <div class="hf-console" style="padding: 1.5rem 2rem;">
+    
+    <!-- Breadcrumb Navigation -->
+    <nav class="hf-breadcrumb" style="margin-bottom: 1.5rem;">
+      <a href="/bom/" class="hover:underline">{{ t.breadcrumb_bom|default:"Business Operation Management" }}</a>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <span>{{ t.breadcrumb_stock|default:"Stocks" }}</span>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <a href="{% url 'bom:branch_stock:branch_stock_list' %}" class="hover:underline">{{ t.breadcrumb_branch_stock|default:"Branch Stock" }}</a>
+      <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.35rem;color:#94a3b8;"></i>
+      <span class="current">{{ stock.name|default:stock.id }}</span>
+    </nav>
+
+    <!-- Detail Card -->
+    <div class="hf-detail-card">
+      <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0;">{{ stock.product_name }}</h2>
+          <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">
+            Branch: <strong class="text-slate-800">{{ stock.branch.code }} - {{ stock.branch.name }}</strong> | Trx Date: <strong class="text-slate-800">{{ stock.trx_date }}</strong>
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <a href="{% url 'bom:branch_stock:branch_stock_list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;">
+            <i class="fas fa-arrow-left"></i> {{ t.btn_back|default:"Back" }}
+          </a>
+          <a href="{% url 'bom:branch_stock:branch_stock_edit' stock.pk %}" class="btn btn-primary btn-sm" style="border-radius: 8px; background: #1b449c; border-color: #1b449c;">
+            <i class="fas fa-edit"></i> {{ t.btn_edit|default:"Edit" }}
+          </a>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_branch|default:"Branch" }}</div>
+        <div class="detail-val"><strong>{{ stock.branch.code }}</strong> - {{ stock.branch.name }}</div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_trx_date|default:"Trx Date" }}</div>
+        <div class="detail-val">{{ stock.trx_date }}</div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_product|default:"Product" }}</div>
+        <div class="detail-val">
+          {% if stock.product %}
+            <strong>{{ stock.product.code }}</strong> - {{ stock.product.name }}
+          {% else %}
+            {{ stock.product_name }}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_team|default:"Product Subgroup (Team)" }}</div>
+        <div class="detail-val">{{ stock.team.name|default:"-" }}</div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_group|default:"Product Group" }}</div>
+        <div class="detail-val">{{ stock.group.name|default:"-" }}</div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_total_reg|default:"Total Reg (Stock Qty)" }}</div>
+        <div class="detail-val font-mono font-bold" style="font-size: 1.1rem; color: #1b449c;">
+          {{ stock.total_reg|default:"0" }}
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.col_status|default:"Status" }}</div>
+        <div class="detail-val">
+          {% if stock.status == 1 %}
+            <span class="badge badge-success" style="padding: 5px 10px; border-radius: 999px;">Active</span>
+          {% else %}
+            <span class="badge badge-secondary" style="padding: 5px 10px; border-radius: 999px;">Inactive</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.field_remark|default:"Remark" }}</div>
+        <div class="detail-val">{{ stock.remark|default:"-" }}</div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label">{{ t.field_description|default:"Description" }}</div>
+        <div class="detail-val">{{ stock.description|default:"-" }}</div>
+      </div>
+
+      <div class="detail-row" style="border-bottom: none;">
+        <div class="detail-label">{{ t.field_system_info|default:"System Info" }}</div>
+        <div class="detail-val text-muted" style="font-size: 0.825rem;">
+          Created: {{ stock.cat|default:"-" }} | Updated: {{ stock.uat|default:"-" }}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

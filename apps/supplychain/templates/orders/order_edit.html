@@ -1,190 +1,793 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: orders/order_edit.html                               ║ #}
+{# ║  Type: Django Template                                    ║ #}
+{# ║  Purpose: Edit Distributor Order Form (PO Golden Standard) ║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/supplychain/templates/orders/order_edit.html   ║ #}
+{# ║  Reference: /en/supplychain/purchase-orders/form.html       ║ #}
+{# ║  Created: 2026-10-21 by HiveForest                        ║ #}
+{# ║  Updates: 2026-10-21 - Standardized to Master Form Spec    ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends "main.html" %}
-{% load i18n static %}
-{% block datatable_css %}
-    {{  block.super  }}
-{% endblock %}
-{% block datatable_js %}
-    {{  block.super  }}
-    <script src="{% static 'custom/js/change_list_datatable.js' %}"></script>
-{% endblock %}
+{% load i18n static translation_tags custom_filters_tags %}
+
 {% block content %}
-<form method="post" class="track-form" data-feature="Order Edit Form Submit" data-description="User submitted Edit Order form">
-    {% csrf_token %}
-    <div class="card card-primary card-outline hiveforest">
-        <div class="card-header">
-            <h3><b>Change Order</b></h3>
-            <!-- Display form errors -->
-            {% if order_form.errors %}
-            <div class="alert alert-danger">
-                <ul>
-                    {% for field, errors in order_form.errors.items %}
-                        {% for error in errors %}
-                            <li>{{  field|title  }}: {{  error  }}</li>
-                        {% endfor %}
-                    {% endfor %}
-                </ul>
-            </div>
-        {% endif %}
-        </div> <!-- Card Header end -->        
-        <div class="card-body hiveforest">
-            <!-- Tabs Navigation -->
-            <ul class="nav nav-tabs" id="formTabs" role="tablist">
-                <li class="nav-item">
-                    <a class="nav-link active" data-toggle="tab" href="#tab1" role="tab">Order Info</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#tab2" role="tab">Products</a>
-                </li>
-            </ul>
+{{ block.super }}
+{% get_translations 'order' as t %}
 
-            <!-- Tabs Content -->
-            <div class="tab-content hiveforest">
-                <!-- Tab 1 -->
-                <div class="tab-pane fade show active" id="tab1" role="tabpanel">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="hv-form-group">
-                                {{  order_form.distributor.label_tag  }}
-                                {{  order_form.distributor  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.branch.label_tag  }}
-                                {{  order_form.branch  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.ordertype.label_tag  }}
-                                {{  order_form.ordertype  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.orderno.label_tag  }}
-                                {{  order_form.orderno  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.orderdate.label_tag  }}
-                                {{  order_form.orderdate  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.orderdue.label_tag  }}
-                                {{  order_form.orderdue  }}
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="hv-form-group">
-                                {{  order_form.description.label_tag  }}
-                                {{  order_form.description  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.remark.label_tag  }}
-                                {{  order_form.remark  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.progress.label_tag  }}
-                                {{  order_form.progress.as_widget  }}
-                            </div>
-                            <div class="hv-form-group">
-                                {{  order_form.status.label_tag  }}
-                                {{  order_form.status  }}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Tab 2 -->
-                <div class="tab-pane fade" id="tab2" role="tabpanel">
-                    {{  detail_formset.management_form  }}
-                    {% for form in detail_formset %}
-                        {% if form.errors %}
-                            <div class="alert alert-danger">
-                                <ul>
-                                    {% for field, errors in form.errors.items %}
-                                        {% for error in errors %}
-                                            <li>{{  field|title  }}: {{  error  }}</li>
-                                        {% endfor %}
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                    <table>
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th>Line</th>
-                                <th>Group</th>
-                                <th>Item</th>
-                                <th>Qty</th>
-                                <th>UoM</th>
-                                <th>Price</th>
-                                <th>Amount</th>
-                                <th>Progress</th>
-                                <th>Status</th>
-                                <th>Delete</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        {% for form in detail_formset %}
-                            <tr>
-                                <td>{{  form.id  }}</td>
-                                <td>{{  form.orderline  }}</td>
-                                <td>{{  form.itemgroup  }}</td>
-                                <td>{{  form.item  }}</td>
-                                <td>{{  form.qty  }}</td>
-                                <td>{{  form.uom  }}</td>
-                                <td>{{  form.price  }}</td>
-                                <td>{{  form.amount  }}</td>
-                                <td>{{  form.progress  }}</td>
-                                <td>{{  form.status  }}</td>
-                                <td>{{  form.DELETE  }}</td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>            
-        </div> <!-- Card Body end -->
-        <div class="card-footer">
-            <button type="submit" class="btn btn-primary track-click" data-feature="Order Save Button" data-description="User clicked Save on Order Edit form">Save</button>
-            <a href="{% url 'supplychain:order_list' %}" class="btn btn-secondary track-click" data-feature="Order Cancel Button" data-description="User clicked Cancel on Order Edit form">Cancel</a>
-        </div> <!-- Card Footer end -->          
+<link rel="stylesheet" href="{% static 'custom/css/hiveforest-crud-master.css' %}">
+
+<style>
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .po-header-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+    flex-shrink: 0;
+  }
+  .btn-po-outline {
+    height: 38px;
+    background-color: #ffffff;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+  .btn-po-outline:hover {
+    background-color: #f8fafc;
+    color: #0f172a !important;
+    border-color: #94a3b8;
+  }
+  .btn-po-view-action {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #bfdbfe !important;
+  }
+  .btn-po-view-action:hover {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+    border-color: #93c5fd !important;
+    transform: translateY(-1px);
+  }
+  .btn-po-create {
+    height: 38px;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px;
+    padding: 0 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-po-create:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+    color: #ffffff !important;
+  }
+  .po-section-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    margin-bottom: 1.5rem;
+  }
+  .po-section-header {
+    background-color: #f8fafc;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .po-section-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+  .bg-primary-subtle { background-color: #eff6ff; }
+  .bg-success-subtle { background-color: #ecfdf5; }
+  .po-section-body {
+    padding: 1.25rem;
+  }
+  .po-form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+  .table-po-form {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .table-po-form thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.75rem 0.65rem !important;
+    border-top: none;
+    border-bottom: 1px solid #cbd5e1 !important;
+    vertical-align: middle;
+  }
+  .table-po-form tbody td {
+    padding: 0.5rem 0.5rem !important;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .table-po-form .form-control {
+    font-size: 0.8125rem;
+    height: 34px;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border-color: #cbd5e1;
+  }
+  .table-po-form .form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .po-tfoot-total td {
+    background-color: #f8fafc;
+    padding: 0.75rem 0.85rem !important;
+    border-top: 2px solid #cbd5e1 !important;
+    vertical-align: middle;
+  }
+  .btn-delete-item-row {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #fecaca;
+    background-color: #fef2f2;
+    color: #dc2626;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-delete-item-row:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+  .btn-undo-item-row {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #bbf7d0;
+    background-color: #f0fdf4;
+    color: #16a34a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-undo-item-row:hover {
+    background-color: #dcfce7;
+    color: #15803d;
+  }
+  .row-deleted {
+    opacity: 0.45;
+    text-decoration: line-through;
+    background-color: #fef2f2 !important;
+  }
+  .po-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+  }
+  /* Select2 Responsive & Searchable Styling */
+  .po-unified-card .select2-container {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .po-unified-card .select2-container--bootstrap4 .select2-selection--single,
+  .po-unified-card .select2-container--default .select2-selection--single {
+    height: 38px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background-color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 0.75rem !important;
+    width: 100% !important;
+  }
+  .po-unified-card .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered,
+  .po-unified-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    font-size: 0.85rem !important;
+    padding-left: 0 !important;
+    line-height: normal !important;
+  }
+  .po-unified-card .select2-container--bootstrap4.select2-container--focus .select2-selection--single,
+  .po-unified-card .select2-container--default.select2-container--focus .select2-selection--single,
+  .po-unified-card .select2-container--bootstrap4.select2-container--open .select2-selection--single,
+  .po-unified-card .select2-container--default.select2-container--open .select2-selection--single {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+  }
+  /* Table Formset Select2 */
+  .table-po-form .select2-container {
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+  .table-po-form .select2-container--bootstrap4 .select2-selection--single,
+  .table-po-form .select2-container--default .select2-selection--single {
+    height: 34px !important;
+    border-radius: 6px !important;
+    padding: 0 0.5rem !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .table-po-form .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered,
+  .table-po-form .select2-container--default .select2-selection--single .select2-selection__rendered {
+    font-size: 0.8125rem !important;
+    line-height: normal !important;
+    padding-left: 0 !important;
+  }
+  .select2-dropdown {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+    z-index: 1060 !important;
+  }
+  .select2-search--dropdown {
+    padding: 8px !important;
+  }
+  .select2-search--dropdown .select2-search__field {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    padding: 6px 10px !important;
+    font-size: 0.825rem !important;
+    outline: none !important;
+    width: 100% !important;
+  }
+  .select2-search--dropdown .select2-search__field:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+  }
+  .select2-results__option {
+    padding: 6px 12px !important;
+    font-size: 0.825rem !important;
+  }
+  .select2-container--bootstrap4 .select2-results__option--highlighted,
+  .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+</style>
+
+<div class="container-fluid py-3 px-3">
+  <!-- UNIFIED MASTER CONTAINER -->
+  <div class="po-unified-card">
+
+    <!-- 1. Header with Title & Action Links -->
+    <div class="po-header-section d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center">
+        <div class="po-header-avatar mr-3">
+          <i class="fas fa-edit"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="m-0 font-weight-bold text-dark" style="font-size: 1.15rem;">
+              {{ t.page_edit|default:'Edit Distributor Order' }}
+            </h5>
+            <span class="badge badge-primary px-2 py-0.5 ml-2 font-weight-bold" style="font-size: 0.72rem; background-color: #2563eb;">
+              {{ order.orderno|default:order.name }}
+            </span>
+            {% if order.status == 1 %}
+              <span class="badge badge-success px-2 py-0.5 ml-1 font-weight-bold" style="font-size: 0.72rem;">ACTIVE</span>
+            {% else %}
+              <span class="badge badge-secondary px-2 py-0.5 ml-1 font-weight-bold" style="font-size: 0.72rem;">INACTIVE</span>
+            {% endif %}
+          </div>
+          <small class="text-muted d-block mt-0.5">
+            {{ t.form_edit_subtitle|default:'Modify order details, schedule dates, and configure item lines' }} &bull;
+            <strong>{{ order.distributor.name|default:'-' }}</strong>
+          </small>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="po-actions-group">
+        <a href="{% url 'supplychain:order_list' %}" class="btn-po-outline track-click"
+          title="{{ t.btn_back|default:'Back to List' }}" data-feature="Back to Order List"
+          data-description="User clicked Back to List button in Order edit header">
+          <i class="fas fa-arrow-left mr-1"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
+        </a>
+      </div>
     </div>
-</form>
 
+    <!-- Main Form Element -->
+    <form method="post" id="order-main-form" class="track-form" data-feature="Order Edit Form Submit" data-description="User submitted Order edit form">
+      {% csrf_token %}
+
+      <!-- Error Validation Notification Alert -->
+      {% if order_form.errors or detail_formset.errors %}
+      <div class="alert alert-danger mx-4 mt-3 mb-0 shadow-sm border-0" style="border-radius: 8px; background-color: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444 !important;">
+        <div class="d-flex align-items-start">
+          <i class="fas fa-exclamation-circle fa-lg mr-2.5 mt-0.5 text-danger"></i>
+          <div>
+            <h6 class="font-weight-bold mb-1" style="font-size: 0.9rem;">{{ t.form_check_errors|default:'Please check the following form errors:' }}</h6>
+            <ul class="mb-0 pl-3 small">
+              {% for field, errors in order_form.errors.items %}
+                <li><strong>{{ field|title }}:</strong> {{ errors|striptags }}</li>
+              {% endfor %}
+              {% for f_err in detail_formset.errors %}
+                {% for field, errors in f_err.items %}
+                  <li><strong>Detail Item - {{ field|title }}:</strong> {{ errors|striptags }}</li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="p-4">
+
+        <!-- SECTION 1: Order Header Information Grid -->
+        <div class="po-section-card">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-primary-subtle text-primary mr-2.5">
+                <i class="fas fa-info-circle"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.sec_order_info|default:'Order Header & Distribution Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_order_sub|default:'Distributor selection, delivery branch, order type, and dates' }}</small>
+              </div>
+            </div>
+          </div>
+          <div class="po-section-body">
+            <div class="row">
+
+              <!-- Distributor (Triggers Branch & Order Type update) -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="distributorDropdown" class="po-form-label">
+                  <span>{{ t.col_distributor|default:'Distributor' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.distributor }}
+                <small class="form-text text-muted mt-1"><i class="fas fa-truck mr-1 text-primary"></i> {{ t.help_distributor_select|default:'Select distributor to populate branches' }}</small>
+              </div>
+
+              <!-- Branch -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="branchDropdown" class="po-form-label">
+                  <span>{{ t.col_branch|default:'Branch' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.branch }}
+              </div>
+
+              <!-- Order Type -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="ordertypeDropdown" class="po-form-label">
+                  <span>{{ t.col_type|default:'Order Type' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.ordertype }}
+              </div>
+
+              <!-- Order Number -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ order_form.orderno.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_order_no|default:'Order Number' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.orderno }}
+              </div>
+
+              <!-- Order Date -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ order_form.orderdate.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_date|default:'Order Date' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.orderdate }}
+              </div>
+
+              <!-- Order Due -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ order_form.orderdue.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_due|default:'Due Date' }} <span class="text-danger">*</span></span>
+                </label>
+                {{ order_form.orderdue }}
+              </div>
+
+              <!-- Progress -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="progressDropdown" class="po-form-label">
+                  <span>{{ t.col_progress|default:'Progress' }}</span>
+                </label>
+                {{ order_form.progress }}
+              </div>
+
+              <!-- Status -->
+              <div class="col-lg-4 col-md-6 mb-3">
+                <label for="{{ order_form.status.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_status|default:'Record Status' }}</span>
+                </label>
+                {{ order_form.status }}
+              </div>
+
+              <!-- Empty space for 3-col balance -->
+              <div class="col-lg-4 col-md-6 mb-3 d-none d-lg-block"></div>
+
+              <!-- Description -->
+              <div class="col-md-6 mb-3">
+                <label for="{{ order_form.description.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_desc|default:'Description' }}</span>
+                </label>
+                {{ order_form.description }}
+              </div>
+
+              <!-- Remark -->
+              <div class="col-md-6 mb-3">
+                <label for="{{ order_form.remark.id_for_label }}" class="po-form-label">
+                  <span>{{ t.col_remarks|default:'Remarks' }}</span>
+                </label>
+                {{ order_form.remark }}
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Item Details Formset -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-success-subtle text-success mr-2.5">
+                <i class="fas fa-boxes"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.sec_order_items|default:'Order Line Items Detail' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_order_items_sub|default:'Configure products, quantities, unit prices, and line amounts' }}</small>
+              </div>
+            </div>
+            <button type="button" class="btn-po-create btn-sm track-click shadow-sm" id="add-item-btn"
+              data-feature="Add Order Item" data-description="User added new row to Order items formset"
+              style="height: 34px; padding: 0 0.9rem; font-size: 0.8125rem;">
+              <i class="fas fa-plus mr-1"></i>
+              <span>{{ t.btn_add_item|default:'Add Line' }}</span>
+            </button>
+          </div>
+
+          <div class="po-section-body p-0">
+            {{ detail_formset.management_form }}
+            <div class="table-responsive">
+              <table class="table table-po-form mb-0" id="items-table">
+                <thead>
+                  <tr>
+                    <th style="width: 75px;" class="text-center">{{ t.col_line|default:'Line' }}</th>
+                    <th style="min-width: 170px;">{{ t.col_group|default:'Item Group' }}</th>
+                    <th style="min-width: 240px;">{{ t.col_item|default:'Product Item' }} <span class="text-danger">*</span></th>
+                    <th style="width: 110px;" class="text-right">{{ t.col_qty|default:'Qty' }} <span class="text-danger">*</span></th>
+                    <th style="width: 100px;" class="text-center">{{ t.col_uom|default:'UoM' }}</th>
+                    <th style="width: 125px;" class="text-right">{{ t.col_unit_price|default:'Price' }} <span class="text-danger">*</span></th>
+                    <th style="width: 140px;" class="text-right">{{ t.col_amount|default:'Amount' }}</th>
+                    <th style="width: 120px;" class="text-center">{{ t.col_progress|default:'Progress' }}</th>
+                    <th style="width: 100px;" class="text-center">{{ t.col_status|default:'Status' }}</th>
+                    <th style="width: 60px;" class="text-center">{{ t.col_actions|default:'Action' }}</th>
+                  </tr>
+                </thead>
+                <tbody id="items-tbody">
+                  {% for form in detail_formset %}
+                  <tr class="item-row" data-row-idx="{{ forloop.counter0 }}">
+                    <td class="text-center">
+                      {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+                      {{ form.orderline }}
+                    </td>
+                    <td>{{ form.itemgroup }}</td>
+                    <td>{{ form.item }}</td>
+                    <td><input type="number" name="{{ form.qty.name }}" id="{{ form.qty.id_for_label }}" class="form-control detail-qty text-right font-weight-bold" min="1" value="{{ form.qty.value|default_if_none:'' }}" placeholder="Qty"></td>
+                    <td>{{ form.uom }}</td>
+                    <td><input type="number" name="{{ form.price.name }}" id="{{ form.price.id_for_label }}" class="form-control detail-price text-right" step="0.01" value="{{ form.price.value|default_if_none:'' }}" placeholder="Price"></td>
+                    <td><input type="text" name="{{ form.amount.name }}" id="{{ form.amount.id_for_label }}" class="form-control detail-amount text-right font-weight-bold text-success" value="{{ form.amount.value|default_if_none:'' }}" readonly></td>
+                    <td>{{ form.progress }}</td>
+                    <td>{{ form.status }}</td>
+                    <td class="text-center" style="vertical-align: middle;">
+                      {% if form.instance.pk %}
+                        <div style="display:none;">{{ form.DELETE }}</div>
+                        <button type="button" class="btn-delete-item-row toggle-delete-btn shadow-sm" title="{{ t.col_delete|default:'Delete' }}">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      {% else %}
+                        <button type="button" class="btn-delete-item-row remove-row-btn shadow-sm" title="{{ t.col_delete|default:'Delete' }}">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+                <tfoot>
+                  <tr class="po-tfoot-total">
+                    <td colspan="3" class="text-right text-uppercase font-weight-bold">{{ t.total_overall|default:'Grand Total:' }}</td>
+                    <td class="text-right font-weight-bold text-dark" id="grand-total-qty">0</td>
+                    <td colspan="2"></td>
+                    <td class="text-right font-weight-bold text-success" id="grand-total-amount" style="font-size: 1.05rem;">0.00</td>
+                    <td colspan="3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Form Footer Actions Toolbar -->
+      <div class="po-form-footer">
+        <a href="{% url 'supplychain:order_list' %}"
+           class="btn-po-outline track-click"
+           data-feature="Back to Order List"
+           data-description="User clicked Back to List button in edit footer">
+          <i class="fas fa-arrow-left mr-1.5"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
+        </a>
+        <button type="submit"
+                class="btn-po-create px-4 track-click shadow-sm"
+                id="btn-submit-order"
+                data-feature="Save Order"
+                data-description="User clicked Save Order button in edit form">
+          <i class="fas fa-save mr-1.5"></i>
+          <span>{{ t.btn_save_changes|default:'Save Changes' }}</span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script src="{% static 'custom/js/hiveforest-crud-master.js' %}"></script>
 <script>
-function logClick(feature, description, metadata) {
-    const url = '/api/log-click/';
-    const body = JSON.stringify({
-        module: 'SupplyChain',
-        feature: feature,
-        description: description,
-        metadata: metadata || {}
+  $(document).ready(function () {
+    // 1. Safe Select2 Searchable Initializer
+    function initSearchableSelects(context) {
+      if (!$.fn.select2) return;
+      const scope = context ? $(context).find('.select2-searchable') : $('.select2-searchable');
+      scope.each(function () {
+        const el = $(this);
+        if (!el.hasClass('select2-hidden-accessible')) {
+          el.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            dropdownAutoWidth: true,
+            minimumResultsForSearch: 0
+          });
+        }
+      });
+    }
+
+    // Run initial Select2 on page load
+    initSearchableSelects();
+
+    // 2. Dynamic Distributor Change -> Update Branches & Order Types
+    $('#distributorDropdown').on('change', function () {
+      const distributorId = $(this).val();
+      const branchDropdown = $('#branchDropdown');
+      const ordertypeDropdown = $('#ordertypeDropdown');
+
+      if (distributorId) {
+        $.ajax({
+          url: "{% url 'supplychain:get_branches' %}",
+          data: { distributor_id: distributorId },
+          success: function (data) {
+            branchDropdown.empty().append('<option value="">Select a branch</option>');
+            if (data.branches) {
+              data.branches.forEach(function (b) {
+                branchDropdown.append($('<option>', { value: b.id, text: b.name }));
+              });
+            }
+            if (branchDropdown.hasClass('select2-hidden-accessible')) {
+              branchDropdown.trigger('change.select2');
+            }
+          }
+        });
+
+        $.ajax({
+          url: "{% url 'supplychain:get_ordertypes' %}",
+          data: { distributor_id: distributorId },
+          success: function (data) {
+            ordertypeDropdown.empty().append('<option value="">Select an order type</option>');
+            if (data.ordertypes) {
+              data.ordertypes.forEach(function (ot) {
+                ordertypeDropdown.append($('<option>', { value: ot.id, text: ot.name }));
+              });
+            }
+            if (ordertypeDropdown.hasClass('select2-hidden-accessible')) {
+              ordertypeDropdown.trigger('change.select2');
+            }
+          }
+        });
+      } else {
+        branchDropdown.empty().append('<option value="">Select a branch</option>');
+        ordertypeDropdown.empty().append('<option value="">Select an order type</option>');
+        if (branchDropdown.hasClass('select2-hidden-accessible')) branchDropdown.trigger('change.select2');
+        if (ordertypeDropdown.hasClass('select2-hidden-accessible')) ordertypeDropdown.trigger('change.select2');
+      }
     });
-    
-    fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{  csrf_token  }}'
-        },
-        body: body,
-        keepalive: true
-    }).catch(err => console.error('Click logging failed', err));
-}
 
-$(document).on('click', '.track-click', function() {
-    const feature = $(this).attr('data-feature');
-    const description = $(this).attr('data-description');
-    const metadata = JSON.parse($(this).attr('data-metadata') || '{}');
-    if (feature) {
-        logClick(feature, description, metadata);
-    }
-});
+    // 3. Real-time Calculations for Row Totals & Grand Total
+    function updateCalculations() {
+      let grandQty = 0;
+      let grandTotal = 0;
 
-$(document).on('submit', '.track-form', function() {
-    const feature = $(this).attr('data-feature');
-    const description = $(this).attr('data-description');
-    const metadata = JSON.parse($(this).attr('data-metadata') || '{}');
-    if (feature) {
-        logClick(feature, description, metadata);
+      $('#items-tbody tr.item-row').each(function () {
+        const row = $(this);
+        const isDeleted = row.hasClass('row-deleted') || row.find('input[name$="-DELETE"]').is(':checked');
+
+        if (isDeleted) return;
+
+        const qty = parseFloat(row.find('.detail-qty').val()) || 0;
+        const price = parseFloat(row.find('.detail-price').val()) || 0;
+        const amount = qty * price;
+
+        row.find('.detail-amount').val(amount.toFixed(2));
+        grandQty += qty;
+        grandTotal += amount;
+      });
+
+      $('#grand-total-qty').text(grandQty.toLocaleString());
+      $('#grand-total-amount').text(grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     }
-});
+
+    $(document).on('input change keyup', '.detail-qty, .detail-price', function () {
+      updateCalculations();
+    });
+
+    // 4. Formset Re-indexing
+    function reindexFormset() {
+      const rows = $('#items-tbody tr.item-row');
+      rows.each(function (index) {
+        const row = $(this);
+        row.attr('data-row-idx', index);
+        row.find('input, select, textarea').each(function () {
+          const el = $(this);
+          const name = el.attr('name');
+          if (name) {
+            el.attr('name', name.replace(/-\d+-/, '-' + index + '-'));
+            const id = el.attr('id');
+            if (id) {
+              el.attr('id', id.replace(/-\d+-/, '-' + index + '-'));
+            }
+          }
+        });
+      });
+
+      const totalFormsInput = $('input[name$="-TOTAL_FORMS"]');
+      if (totalFormsInput.length) {
+        totalFormsInput.val(rows.length);
+      }
+    }
+
+    // 5. Add Item Function
+    $('#add-item-btn').off('click').on('click', function (e) {
+      e.preventDefault();
+      const firstRow = $('#items-tbody tr.item-row:first');
+      let newRow;
+
+      if (firstRow.length) {
+        newRow = firstRow.clone();
+        newRow.removeClass('row-deleted');
+        // Clean Select2 artifacts from cloned row
+        newRow.find('.select2-container').remove();
+        newRow.find('select').each(function () {
+          $(this).removeClass('select2-hidden-accessible')
+                 .removeAttr('data-select2-id')
+                 .removeAttr('aria-hidden')
+                 .removeAttr('tabindex');
+          $(this).find('option').removeAttr('data-select2-id');
+        });
+        newRow.find('input[type="text"], input[type="number"]').val('');
+        newRow.find('input[type="hidden"][name$="-id"]').val('');
+        newRow.find('input[name$="-DELETE"]').remove();
+        newRow.find('td:last').html(
+          '<button type="button" class="btn-delete-item-row remove-row-btn shadow-sm" title="Delete"><i class="fas fa-trash-alt"></i></button>'
+        );
+      }
+
+      if (newRow) {
+        const rowCount = $('#items-tbody tr.item-row').length;
+        newRow.find('input[name$="-orderline"]').val(rowCount + 1);
+        $('#items-tbody').append(newRow);
+        reindexFormset();
+        initSearchableSelects(newRow);
+        updateCalculations();
+      }
+    });
+
+    // 6. Remove Row Function (Brand new unsaved rows)
+    $(document).on('click', '.remove-row-btn', function (e) {
+      e.preventDefault();
+      if ($('#items-tbody tr.item-row').length > 1) {
+        const row = $(this).closest('tr');
+        row.find('.select2-searchable').each(function () {
+          if ($(this).hasClass('select2-hidden-accessible')) {
+            $(this).select2('destroy');
+          }
+        });
+        row.remove();
+        reindexFormset();
+        updateCalculations();
+      } else {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'info',
+            title: 'At least 1 item is required.',
+            timer: 1500,
+            showConfirmButton: false
+          });
+        }
+      }
+    });
+
+    // 7. Toggle Delete Button (Existing saved rows)
+    $(document).on('click', '.toggle-delete-btn', function (e) {
+      e.preventDefault();
+      const btn = $(this);
+      const row = btn.closest('tr');
+      const chk = row.find('input[name$="-DELETE"]');
+
+      if (chk.is(':checked')) {
+        chk.prop('checked', false);
+        row.removeClass('row-deleted');
+        btn.removeClass('btn-undo-item-row').addClass('btn-delete-item-row').html('<i class="fas fa-trash-alt"></i>');
+      } else {
+        chk.prop('checked', true);
+        row.addClass('row-deleted');
+        btn.removeClass('btn-delete-item-row').addClass('btn-undo-item-row').html('<i class="fas fa-undo"></i>');
+      }
+      updateCalculations();
+    });
+
+    // Run initial calculations
+    updateCalculations();
+  });
 </script>
-{% endblock %}
+{% endblock content %}

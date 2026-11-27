@@ -1,0 +1,74 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+{% block title %}HiveForest | {% if mode == 'add' %}{% trans "Add" %}{% else %}{% trans "Edit" %}{% endif %}{% endblock %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">
+    <a href="{{ list_url }}" class="uf-crumb-link">{% if entity == 'organization' %}{% trans "Organizations" %}{% elif entity == 'position' %}{% trans "Positions" %}{% elif entity == 'employee' %}{% trans "Employees" %}{% else %}{% trans "Assignments" %}{% endif %}</a>
+    <i class="fas fa-chevron-right uf-crumb-sep"></i>
+    <span class="current">{% if mode == 'add' %}{% trans "New" %}{% else %}{{ object }}{% endif %}</span>
+</nav>
+
+<form method="post" class="orgm-form" novalidate{% if entity == 'assignment' %} data-suggest-url="{% url 'humancapital:orgm-assignment-suggest' %}" data-exclude="{{ object.pk|default:'' }}"{% endif %}>
+    {% csrf_token %}
+    {{ form.media }}
+    <input type="hidden" name="next" value="{{ back_url }}">
+
+    <div class="hf-page-head">
+        <div>
+            <h2>{% if mode == 'add' %}
+                {% if entity == 'organization' %}{% trans "Add Organization" %}{% elif entity == 'position' %}{% trans "Add Position" %}{% elif entity == 'employee' %}{% trans "Add Employee" %}{% else %}{% trans "Assign Employee" %}{% endif %}
+                {% else %}{{ object }}{% endif %}</h2>
+            <p>{% if entity == 'assignment' %}{% trans "Saving updates the organogram automatically." %}{% else %}{% trans "Fields marked * are required." %}{% endif %}</p>
+        </div>
+    </div>
+
+    {% if form.non_field_errors %}<div class="gd-callout orgm-callout-error"><i class="fas fa-exclamation-circle"></i><p>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p></div>{% endif %}
+
+    <div class="orgm-form-grid">
+        {% for section in sections %}
+        <section class="uf-card">
+            <div class="uf-card-head"><h3><i class="{{ section.icon }}"></i> {{ section.title }}</h3></div>
+            <div class="uf-card-body">
+                <div class="uf-grid-2">
+                    {% for field in section.fields %}
+                    <div class="uf-field orgm-field {% if field.errors %}has-error{% endif %} {% if field.field.widget.input_type == 'textarea' or field.name == 'description' or field.name == 'remark' %}orgm-span-2{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label|ct }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+                        {{ field }}
+                        {% if field.help_text %}<p class="uf-hint">{{ field.help_text }}</p>{% endif %}
+                        {% for error in field.errors %}<p class="uf-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+
+    <div class="orgm-savebar">
+        <a href="{{ back_url }}" class="uf-link-btn" id="orgm-cancel">{% trans "Cancel" %}</a>
+        <button type="submit" name="action" value="apply" class="hf-btn-secondary"><i class="fas fa-check"></i> {% trans "Apply" %}</button>
+        <button type="submit" name="action" value="save" class="hf-btn-primary"><i class="far fa-save"></i> {% if mode == 'add' %}{% trans "Create" %}{% else %}{% trans "Save changes" %}{% endif %}</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+{% if entity == 'assignment' %}<script src="{% static_v 'custom/js/orgm_assignment_form.js' %}"></script>{% endif %}
+<script>
+$(function () {
+    // Cancel to the page we just came from = browser Back, so the form doesn't stay in the history
+    $('#orgm-cancel').on('click', function (e) {
+        try {
+            const prev = new URL(document.referrer);
+            const back = new URL(this.href);
+            if (history.length > 1 && prev.origin === back.origin && prev.pathname + prev.search === back.pathname + back.search) {
+                e.preventDefault();
+                history.back();
+            }
+        } catch (err) { /* no referrer: follow the link */ }
+    });
+});
+</script>
+{% endblock %}

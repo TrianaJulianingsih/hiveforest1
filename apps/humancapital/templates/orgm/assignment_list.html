@@ -1,0 +1,72 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">{% trans "Organization Management" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Assignments" %}</span></nav>
+
+<div class="hf-page-head">
+    <div>
+        <h2>{% trans "Assignments" %}</h2>
+        <p>{% trans "Who holds which position, and since when. Changes here update the organogram." %}</p>
+    </div>
+    {% url 'humancapital:orgm-assignment-add' as add_url %}{% url 'humancapital:orgm-assignment-export' as export_url %}
+    {% trans "Assign Employee" as add_label %}
+    {% include "orgm/_list_actions.html" with table="#orgm_table" %}
+</div>
+
+<div class="hf-stats-grid">
+    <button type="button" class="hf-stat-card orgm-stat-btn" data-orgm-state="current"><div><p class="label">{% trans "Current" %}</p><h3 class="value">{{ current }}</h3></div><div class="icon orgm-ic-green"><i class="fas fa-user-check"></i></div></button>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Ending in 30 days" %}</p><h3 class="value">{{ ending }}</h3></div><div class="icon orgm-ic-amber"><i class="far fa-calendar-times"></i></div></div>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Started this month" %}</p><h3 class="value">{{ started }}</h3></div><div class="icon orgm-ic-violet"><i class="far fa-calendar-plus"></i></div></div>
+    <button type="button" class="hf-stat-card orgm-stat-btn" data-orgm-state="ended"><div><p class="label">{% trans "Ended" %}</p><h3 class="value">{{ ended }}</h3></div><div class="icon"><i class="fas fa-history"></i></div></button>
+</div>
+
+<div class="hf-list-panel">
+    <div class="hf-filter-bar">
+        <div class="hf-search-input"><i class="fas fa-search"></i><input type="text" id="orgm-search" placeholder="{% trans 'Search employee, position, organization or title...' %}"></div>
+        <select class="orgm-select" data-orgm-param="organization" aria-label="{% trans 'Organization' %}">
+            <option value="">{% trans "All organizations" %}</option>
+            {% for o in organizations %}<option value="{{ o.pk }}">{{ o.name }}</option>{% endfor %}
+        </select>
+        <select class="orgm-select" data-orgm-param="movement" aria-label="{% trans 'Movement type' %}">
+            <option value="">{% trans "All movements" %}</option>
+            {% for value, label in movement_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            <option value="termination">{% trans "Terminated" %}</option>
+        </select>
+        <select class="orgm-select" data-orgm-param="employment" aria-label="{% trans 'Employment status' %}">
+            <option value="">{% trans "All employment statuses" %}</option>
+            {% for value, label in employment_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <div class="hf-status-toggle" id="orgm-state-toggle">
+            <button type="button" class="active" data-value="">{% trans "All" %}</button>
+            <button type="button" data-value="current">{% trans "Current" %}</button>
+            <button type="button" data-value="upcoming">{% trans "Upcoming" %}</button>
+            <button type="button" data-value="ended">{% trans "Ended" %}</button>
+        </div>
+    </div>
+    <div class="hf-table-wrap">
+        <table id="orgm_table" class="display" style="width:100%"
+               data-orgm-list="assignment"
+               data-ajax="{% url 'humancapital:orgm-assignment-ajax' %}"
+               data-detail="{% url 'humancapital:orgm-assignment-detail' 0 %}"
+               data-edit="{% url 'humancapital:orgm-assignment-edit' 0 %}"
+               data-delete="{% url 'humancapital:orgm-assignment-delete' 0 %}"
+               data-toggle="{% url 'humancapital:orgm-assignment-toggle' 0 %}"
+               data-link-employee="{% url 'humancapital:orgm-employee-detail' 0 %}"
+               data-link-position="{% url 'humancapital:orgm-position-detail' 0 %}">
+            <thead><tr>
+                <th>{% trans "Employee" %}</th><th>{% trans "Position" %}</th><th>{% trans "Movement" %}</th><th>{% trans "Employment" %}</th>
+                <th>{% trans "Period" %}</th><th>{% trans "State" %}</th><th>{% trans "Status" %}</th><th>{% trans "Actions" %}</th>
+            </tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% csrf_token %}
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/orgm_list.js' %}"></script>
+<script src="{% static_v 'custom/js/console_transfer.js' %}"></script>
+{% endblock %}

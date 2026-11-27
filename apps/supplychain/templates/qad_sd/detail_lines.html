@@ -1,0 +1,45 @@
+<div class="qad-sd-detail">
+  <div class="qad-sd-detail-head">
+    <i class="fas fa-list-alt"></i>
+    <span class="qad-sd-detail-title">{{ title }}</span>
+    <span class="qad-sd-detail-sep">&bull;</span>
+    <span>{{ t.qad_reference|default:'QAD Reference' }}: <span class="qad-sd-detail-ref">{{ reference|default:"-" }}</span></span>
+    <span class="qad-sd-detail-badge">
+      {{ rows|length }}
+      {% if rows|length == 1 %}{{ t.line_singular|default:'line' }}{% else %}{{ t.line_plural|default:'lines' }}{% endif %}
+    </span>
+  </div>
+  {% if rows %}
+  <div class="qad-sd-detail-scroll">
+    <table class="qad-sd-detail-table">
+      <thead>
+        <tr>
+          {% for column in columns %}
+          <th{% if column.numeric %} class="num"{% endif %}>{{ column.label }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for cell in row %}
+          <td{% if cell.numeric %} class="num"{% endif %}>{{ cell.value }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="qad-sd-detail-empty">{{ t.no_detail|default:'No detail lines for this record.' }}</div>
+  {% endif %}
+  <div class="qad-sd-detail-foot">
+    <span>{{ t.qad_table|default:'QAD Table' }}: <code>{{ qad_tables }}</code></span>
+    {% if destination %}<span>{{ t.col_destination|default:'Destination' }}: <strong>{{ destination }}</strong></span>{% endif %}
+    {% if source_file %}<span>{{ t.source|default:'Source' }}: <code>{{ source_file }}</code></span>{% endif %}
+    <span>{{ t.col_qad_uat|default:'Last Sync' }}: {{ last_sync }}</span>
+    {% if change_url %}
+    <a href="{{ change_url }}" class="qad-sd-detail-open">{{ t.btn_open_full_record|default:'Open full record' }} <i class="fas fa-external-link-alt"></i></a>
+    {% endif %}
+  </div>
+</div>

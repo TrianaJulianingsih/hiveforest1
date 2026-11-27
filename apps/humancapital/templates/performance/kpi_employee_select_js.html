@@ -1,0 +1,21 @@
+{% load i18n %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!(window.jQuery && jQuery.fn.select2)) return;
+    jQuery('.kpi-employee-select').select2({
+        theme: 'bootstrap4',
+        width: '280px',
+        placeholder: '{% trans "Search employee..."|escapejs %}',
+        allowClear: true,
+        minimumInputLength: 1,
+        ajax: {
+            url: "{% url 'humancapital:emp-autocomplete' %}",
+            dataType: 'json',
+            delay: 250,
+            data: function (params) { return { q: params.term || '' }; },
+            processResults: function (data) { return data; },
+            cache: true
+        }
+    });
+});
+</script>

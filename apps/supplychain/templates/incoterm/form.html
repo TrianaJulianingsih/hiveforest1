@@ -1,0 +1,181 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'incoterm' as t %}
+
+<style>
+  .inco-form-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+  .inco-form-header {
+    background: #ffffff;
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .inco-form-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+  }
+  .inco-section-header {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #1e40af;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .form-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
+  }
+  .form-control {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.88rem;
+  }
+  .form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+</style>
+
+<!-- Breadcrumb -->
+<div class="mb-3">
+  <div class="container-fluid p-0">
+    <div class="d-flex align-items-center mb-2" style="font-size: 0.82rem; color: #64748b;">
+      <a href="/" class="text-secondary"><i class="fas fa-home mr-1"></i> HiveForest</a>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.app_name|default:'Supply Chain' }}</span>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.module_name|default:'Export' }}</span>
+      <span class="mx-2">/</span>
+      <a href="{% url 'supplychain:incoterm_list' %}" class="text-secondary">{{ t.page_title|default:'Incoterm' }}</a>
+      <span class="mx-2">/</span>
+      <span class="font-weight-bold text-dark">
+        {% if form.instance.pk %}{{ t.page_edit|default:'Edit Incoterm' }}{% else %}{{ t.page_add|default:'Add Incoterm' }}{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid p-0">
+  <div class="inco-form-card">
+    <!-- Header -->
+    <div class="inco-form-header d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <div class="inco-form-avatar mr-3">
+          <i class="fas fa-handshake"></i>
+        </div>
+        <div>
+          <h4 class="mb-0 font-weight-bold text-dark" style="font-size: 1.25rem;">
+            {% if form.instance.pk %}
+              {{ t.page_edit|default:'Edit Incoterm' }} - {{ form.instance.code }}
+            {% else %}
+              {{ t.page_add|default:'Add Incoterm' }}
+            {% endif %}
+          </h4>
+          <p class="text-muted mb-0" style="font-size: 0.82rem;">
+            {{ t.form_subtitle|default:'Configure International Commercial Term codes, rules and obligations' }}
+          </p>
+        </div>
+      </div>
+      <div>
+        <a href="{% url 'supplychain:incoterm_list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px; font-weight: 600;">
+          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Back to List' }}
+        </a>
+      </div>
+    </div>
+
+    <!-- Form Body -->
+    <div class="p-4">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% if form.errors %}
+          <div class="alert alert-danger alert-dismissible fade show" role="alert" style="border-radius: 8px;">
+            <i class="fas fa-exclamation-triangle mr-1"></i>
+            <strong>{{ t.form_error_title|default:'Please correct the errors below:' }}</strong>
+            <ul class="mb-0 mt-1 pl-3">
+              {% for field in form %}
+                {% for error in field.errors %}
+                  <li>{{ field.label }}: {{ error }}</li>
+                {% endfor %}
+              {% endfor %}
+              {% for error in form.non_field_errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="inco-section-header">
+          <i class="fas fa-info-circle text-primary"></i> {{ t.sec_incoterm_info|default:'Incoterm Specifications' }}
+        </div>
+
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.code.id_for_label }}" class="form-label">
+              {{ t.field_code|default:'Incoterm Code' }} <span class="text-danger">*</span>
+            </label>
+            {{ form.code }}
+            {% if form.code.help_text %}
+              <small class="form-text text-muted">{{ form.code.help_text }}</small>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label for="{{ form.name.id_for_label }}" class="form-label">
+              {{ t.field_name|default:'Incoterm Name / Full Title' }} <span class="text-danger">*</span>
+            </label>
+            {{ form.name }}
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.status.id_for_label }}" class="form-label">
+              {{ t.field_status|default:'Status' }}
+            </label>
+            {{ form.status }}
+          </div>
+
+          <div class="col-md-12 mb-3">
+            <label for="{{ form.description.id_for_label }}" class="form-label">
+              {{ t.field_description|default:'Description & Responsibility Terms' }}
+            </label>
+            {{ form.description }}
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-3">
+          <a href="{% url 'supplychain:incoterm_list' %}" class="btn btn-secondary px-3 mr-2" style="border-radius: 8px; font-weight: 600;">
+            {{ t.btn_cancel|default:'Cancel' }}
+          </a>
+          <button type="submit" class="btn btn-primary px-4 track-click" style="border-radius: 8px; font-weight: 600;" data-feature="Save Incoterm" data-description="User saved incoterm">
+            <i class="fas fa-save mr-1"></i> {{ t.btn_save|default:'Save Incoterm' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

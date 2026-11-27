@@ -1,0 +1,45 @@
+{% load i18n static console_i18n_tags custom_filters_tags %}
+{% console_js_i18n %}
+<script src="{% static_v 'custom/js/console_select.js' %}"></script>
+<div class="console-header">
+    <div class="console-header-inner">
+        <div class="console-brand">
+            <div class="console-logo"><i class="fas fa-shield-alt"></i></div>
+            <div>
+                <h1>{% trans "Access Console" %}</h1>
+                <p>{% trans "Role and Identity Management" %}</p>
+            </div>
+        </div>
+        <nav class="console-tabs">
+            <a href="{% url 'user_list' %}" class="console-tab {% if active_console_tab == 'user' %}active{% endif %}">{% trans "User" %}</a>
+            <a href="{% url 'group_list' %}" class="console-tab {% if active_console_tab == 'group' %}active{% endif %}">{% trans "Group" %}</a>
+            <a href="{% url 'role_list' %}" class="console-tab {% if active_console_tab == 'role' %}active{% endif %}">{% trans "Role" %}</a>
+            <a href="{% url 'access_matrix' %}" class="console-tab {% if active_console_tab == 'access' %}active{% endif %}">{% trans "Access" %}</a>
+        </nav>
+    </div>
+</div>
+{# Chrome/Edge prerender console pages on hover (~200ms) so clicks between them open instantly; other browsers ignore this. #}
+<script type="speculationrules">
+{
+  "prerender": [{
+    "where": {
+      "and": [
+        {"or": [
+          {"href_matches": "/*/base/users/*"},
+          {"href_matches": "/*/base/roles/*"},
+          {"href_matches": "/*/base/groups/*"},
+          {"href_matches": "/*/base/access/*"}
+        ]},
+        {"not": {"href_matches": "*/ajax/*"}},
+        {"not": {"href_matches": "*/quick-create/*"}},
+        {"not": {"href_matches": "*/delete/*"}},
+        {"not": {"href_matches": "*/toggle-active/*"}},
+        {"not": {"href_matches": "*/soft-delete/*"}},
+        {"not": {"href_matches": "*/export/*"}},
+        {"not": {"href_matches": "*/import/*"}}
+      ]
+    },
+    "eagerness": "moderate"
+  }]
+}
+</script>

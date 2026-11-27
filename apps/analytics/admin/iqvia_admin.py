@@ -249,7 +249,7 @@ class IQV_ProductAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "company",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "company",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "company__name", "company__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -370,7 +370,7 @@ class IQV_MoleculeAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "subfamily",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "subfamily",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "subfamily__name", "subfamily__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -435,7 +435,7 @@ class IQV_MoleSubFamAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "family",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "family",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "family__name", "family__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -556,7 +556,7 @@ class IQV_CompanyAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "comtype", "corporation",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "comtype", "corporation",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "comtype__name", "comtype__code", "corporation__name", "corporation__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -638,7 +638,7 @@ class IQV_EthStatAdmin(MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code", "initial","group",) + BaseModelAdmin.list_display_name + \
         BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial","group",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial","group__name", "group__code",)
     fields = BaseModelAdmin.fields +  ("initial","group",)
 
 @admin.register(IQV_EthStatGrp)
@@ -734,7 +734,7 @@ class IQV_OTC4Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "otc3",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc3",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc3__name", "otc3__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -794,7 +794,7 @@ class IQV_OTC3Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "otc2",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc2",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc2__name", "otc2__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -854,7 +854,7 @@ class IQV_OTC2Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "otc1",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc1",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "otc1__name", "otc1__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -970,7 +970,7 @@ class IQV_NFC3Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "nfc2",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "nfc2",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "nfc2__name", "nfc2__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -1036,7 +1036,7 @@ class IQV_NFC2Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "nfc1",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "nfc1",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "nfc1__name", "nfc1__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -1158,7 +1158,7 @@ class IQV_ATC4Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "atc3",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc3",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc3__name", "atc3__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -1224,7 +1224,7 @@ class IQV_ATC3Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "atc2",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc2",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc2__name", "atc2__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {
@@ -1290,7 +1290,7 @@ class IQV_ATC2Admin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "atc1",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc1",)
+    search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname", "atc1__name", "atc1__code",)
     list_per_page = 1000
     has_pandas_import = True
     dtype_mapping = {

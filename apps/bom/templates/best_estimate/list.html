@@ -1,0 +1,113 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: Best Estimate Worksheet Page                       ║ #}
+{# ║  Type: Template (Django HTML)                             ║ #}
+{# ║  Purpose: Interactive sales forecasting worksheet, AM     ║ #}
+{# ║           monthly targets, achievement & growth tracking   ║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/bom/templates/best_estimate/list.html          ║ #}
+{# ║  Updates: 2026-10-16 - Polished & unified to HiveForest    ║ #}
+{# ║           Console Standard (UI/UX Professional, Breadcrumb, ║ #}
+{# ║           Header, View Switcher, KPI Cards, & Table)       ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block title %}{{ t.page_title|default:'Best Estimate Sales' }} - {{ t.worksheet|default:'Worksheet' }}{% endblock %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'custom/css/console_access.css' %}">
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20261016-8">
+{% endblock %}
+
+{% block breadcrumbs %}
+{# Native breadcrumbs suppressed in favor of unified in-console navigation #}
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'best_estimate' as t %}
+
+<div class="hf-page-container">
+  <div class="hf-console best-estimate-page"
+       data-id=""
+       data-status=""
+       data-user-role="{{ user_role|default:'' }}"
+       data-url-worksheet="{% url 'bom:best_estimate:best_estimate_worksheet_data_ajax' %}"
+       data-url-preview="{% url 'bom:best_estimate:best_estimate_worksheet_preview_ajax' %}"
+       data-url-save-template="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+       data-url-submit-template="{% url 'bom:best_estimate:best_estimate_submit_ajax' 0 %}"
+       data-url-approve-template="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+       data-url-reject-template="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}"
+       data-confirm-title="{{ t.confirm_title|default:'Confirmation' }}"
+       data-confirm-submit="{{ t.confirm_submit|default:'Are you sure you want to submit this Best Estimate?' }}"
+       data-confirm-approve="{{ t.confirm_approve|default:'Are you sure you want to approve this Best Estimate?' }}"
+       data-confirm-reject="{{ t.confirm_reject|default:'Are you sure you want to reject this Best Estimate?' }}"
+       data-btn-yes="{{ t.btn_yes|default:'Yes' }}"
+       data-btn-cancel="{{ t.btn_cancel|default:'Cancel' }}"
+       data-success-save="{{ t.success_save|default:'Draft saved successfully.' }}"
+       data-success-submit="{{ t.success_submit|default:'Best Estimate submitted successfully.' }}"
+       data-success-approve="{{ t.success_approve|default:'Best Estimate approved successfully.' }}"
+       data-success-reject="{{ t.success_reject|default:'Best Estimate rejected.' }}">
+
+    <!-- 1. Breadcrumbs Navigation -->
+    <nav class="hf-breadcrumb">
+      <a href="/">Home</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">BOM & Operations</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">{{ t.page_title|default:'Best Estimate' }}</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <span class="current">{{ t.worksheet|default:'Worksheet' }}</span>
+    </nav>
+
+    <!-- 2. Page Head with View Switcher -->
+    <div class="hf-page-head">
+      <div class="hf-page-title-box">
+        <div class="hf-header-icon-box">
+          <i class="fas fa-calculator"></i>
+        </div>
+        <div>
+          <h2>{{ t.page_title|default:'Best Estimate' }} - {{ t.worksheet|default:'Worksheet' }}</h2>
+          <p>{{ t.subtitle_best_estimate|default:'Area Manager monthly sales forecasting, targets, and performance estimation' }}</p>
+        </div>
+      </div>
+      <div class="hf-head-actions">
+        <!-- Segmented View Switcher -->
+        <div class="hf-view-switcher">
+          <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="hf-switch-btn active" title="{{ t.worksheet|default:'Worksheet' }}">
+            <i class="fas fa-calculator mr-1"></i> {{ t.worksheet|default:'Worksheet' }}
+          </a>
+          <a href="{% url 'bom:best_estimate:best_estimate_rm_list' %}" class="hf-switch-btn" title="{{ t.rm_review|default:'RM Review' }}">
+            <i class="fas fa-clipboard-check mr-1"></i> {{ t.rm_review|default:'RM Review' }}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Metadata Header Info Card -->
+    {% include 'best_estimate/partials/_header.html' with header_context=None %}
+
+    <!-- 4. Toolbar Panel -->
+    {% include 'best_estimate/partials/_toolbar.html' %}
+
+    <!-- 5. Summary KPI Cards -->
+    {% include 'best_estimate/partials/_summary.html' %}
+
+    <!-- 6. Worksheet Table -->
+    {% include 'best_estimate/partials/_table.html' %}
+
+    <!-- 7. Loading Overlay -->
+    {% include 'best_estimate/partials/_loading.html' %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="{% static 'bom/js/best_estimate.js' %}?v=20261016-8"></script>
+{% endblock %}

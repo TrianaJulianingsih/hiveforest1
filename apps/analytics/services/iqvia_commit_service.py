@@ -8,7 +8,7 @@ from apps.analytics.models.iqvia_import import (
     STATE_SUCCESS,
     DataCommitHistory,
 )
-from apps.analytics.services.iqvia_i18n import (
+from apps.analytics.services.iqvia_i18n_services import (
     dim_label,
     dim_labels,
     part,

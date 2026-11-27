@@ -1,0 +1,56 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% if mode == 'add' %}Level Mapping Add{% else %}Level Mapping Edit{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card card-primary card-outline hiveforest">
+    <form method="post" action="{% if mode == 'add' %}{% url 'performance:level_mapping_create' %}{% else %}{% url 'performance:level_mapping_edit' levelmapping.pk %}{% endif %}">
+        {% csrf_token %}
+        <div class="card-header ui-sortable-handle" style="cursor: move;">
+            <h1 class="card-title"><b>{% if mode == 'add' %}Add Level Mapping{% else %}Edit Level Mapping{% endif %}</b></h1>
+        </div>
+        <div class="card-body hiveforest">
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.employee_level.label_tag }}
+                        {{ form.employee_level }}<span class="text-danger">*</span>
+                        {{ form.employee_level.errors }}
+                        <small class="form-text text-muted">{% trans "Each employee level can map to one KPI level." %}</small>
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.kpi_level.label_tag }}
+                        {{ form.kpi_level }}<span class="text-danger">*</span>
+                        {{ form.kpi_level.errors }}
+                        <small class="form-text text-muted">{% trans "Multiple employee levels can share the same KPI level." %}</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="hv-form-group">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                    <div class="hv-form-group">
+                        {{ form.status.label_tag }}
+                        {{ form.status }}
+                        {{ form.status.errors }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" style="display:flex;flex-direction: row;justify-content: flex-start;">
+            <button type="submit" name="action" value="save" class="btn btn-success">
+                <i class="fas fa-save"></i> Save
+            </button>
+            <a href="{% url 'performance:level_mapping_list' %}" class="btn btn-secondary ml-2">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

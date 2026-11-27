@@ -170,7 +170,10 @@ li.nav-item {
     padding: 1px 0 !important;
 }
 
-.sidebar-mini .main-sidebar .nav-link, .sidebar-mini-md .main-sidebar .nav-link, .sidebar-mini-xs .main-sidebar .nav-link {
+body:not(.sidebar-collapse) .sidebar-mini .main-sidebar .nav-link,
+body:not(.sidebar-collapse) .sidebar-mini-md .main-sidebar .nav-link,
+body:not(.sidebar-collapse) .sidebar-mini-xs .main-sidebar .nav-link,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .nav-sidebar .nav-link {
     width: calc(250px - .1rem * 2);
     transition: width ease-in-out .3s;
 }
@@ -178,19 +181,22 @@ li.nav-item {
     width: calc(250px - 0.1rem * 2);
 }
 
-.sidebar .nav-item > a.nav-link {
+body:not(.sidebar-collapse) .sidebar .nav-item > a.nav-link,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .sidebar .nav-item > a.nav-link {
     display: flex;
     align-items: center;        /* <-- vertical alignment */
     justify-content: space-between;  /* <-- push arrow to the right */
 }
 
-.sidebar .nav-item > a.nav-link i {
+body:not(.sidebar-collapse) .sidebar .nav-item > a.nav-link i,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .sidebar .nav-item > a.nav-link i {
     margin-right: 8px;
     display: flex;
     align-items: center;
 }
 
-.sidebar .nav-item > a.nav-link p {
+body:not(.sidebar-collapse) .sidebar .nav-item > a.nav-link p,
+.sidebar-mini.sidebar-collapse .main-sidebar:hover .sidebar .nav-item > a.nav-link p {
     margin: 0;
     display: flex;
     align-items: center;
@@ -209,7 +215,7 @@ i.hiveforest {
 /* Admin Index Page */
 /* Override django-admin base.css */
 .dashboard #content {
-    max-width: 1600px;
+    width: 1200px;
 }
 div#content-main.row {
     display: flex;
@@ -1609,4 +1615,149 @@ th, td {
     width: 90%;
     margin-top: 0.5rem;
   }
+}
+
+/* Django Admin Paginator Clean High-Contrast Styling */
+.paginator,
+p.paginator,
+#changelist .paginator,
+.change-list .paginator {
+  margin: 12px 0 6px 0 !important;
+  padding: 10px 0 !important;
+  font-size: 0.875rem !important;
+  color: #495057 !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  list-style: none !important;
+  border-top: 1px solid #e9ecef !important;
+  background: transparent !important;
+}
+
+.paginator ul,
+p.paginator ul {
+  display: inline-flex !important;
+  align-items: center !important;
+  list-style: none !important;
+  padding: 0 !important;
+  margin: 0 4px !important;
+  gap: 4px !important;
+}
+
+.paginator li,
+p.paginator li {
+  list-style: none !important;
+  display: inline-flex !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Normal Page Links: Pure White Background, Solid Dark/Black Text, Light Gray Border */
+.paginator a,
+.paginator a:link,
+.paginator a:visited,
+#changelist .paginator a,
+#changelist .paginator a:link,
+#changelist .paginator a:visited {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border: 1px solid #ced4da !important;
+  padding: 4px 10px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  border-radius: 4px !important;
+  font-weight: 500 !important;
+  font-size: 0.8125rem !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.15s ease-in-out !important;
+  cursor: pointer !important;
+  line-height: 1 !important;
+}
+
+/* Hover & Focus State */
+.paginator a:hover,
+.paginator a:focus,
+#changelist .paginator a:hover,
+#changelist .paginator a:focus {
+  background: #f1f3f5 !important;
+  background-color: #f1f3f5 !important;
+  color: #000000 !important;
+  border-color: #adb5bd !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  text-decoration: none !important;
+}
+
+/* Active / Current Page: HiveForest Brand Green with White Text or Crisp Inverted Box */
+.paginator .this-page,
+.paginator span.this-page,
+.paginator a.this-page,
+#changelist .paginator .this-page,
+#changelist .paginator span.this-page {
+  background: #1a472a !important;
+  background-color: #1a472a !important;
+  color: #ffffff !important;
+  border: 1px solid #1a472a !important;
+  padding: 4px 10px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+  font-size: 0.8125rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 4px rgba(26, 71, 42, 0.25) !important;
+  line-height: 1 !important;
+}
+
+/* Show all link */
+.paginator a.showall,
+#changelist .paginator a.showall {
+  background: #ffffff !important;
+  color: #1a472a !important;
+  border: 1px dashed #ced4da !important;
+  padding: 4px 12px !important;
+  font-weight: 600 !important;
+  margin-left: 6px !important;
+}
+
+.paginator a.showall:hover,
+#changelist .paginator a.showall:hover {
+  background: #e8f5e9 !important;
+  border-color: #1a472a !important;
+  color: #1a472a !important;
+}
+
+/* Bootstrap & DataTables Pagination in Admin */
+.pagination .page-item .page-link,
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border: 1px solid #ced4da !important;
+  border-radius: 4px !important;
+  padding: 5px 12px !important;
+  margin: 0 2px !important;
+  font-weight: 500 !important;
+}
+
+.pagination .page-item:not(.active) .page-link:hover,
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+  background-color: #f1f3f5 !important;
+  color: #000000 !important;
+  border-color: #adb5bd !important;
+}
+
+.pagination .page-item.active .page-link,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+  background-color: #1a472a !important;
+  border-color: #1a472a !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
 }

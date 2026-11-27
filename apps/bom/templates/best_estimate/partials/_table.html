@@ -1,0 +1,77 @@
+<div class="card be-table-card">
+  <div class="be-table-header-bar">
+    <div class="d-flex align-items-center">
+      <i class="fas fa-table text-primary mr-2"></i>
+      <span class="font-weight-bold" style="font-size: 0.92rem; color: #0f172a;">{{ t.worksheet_title|default:'Product Sales Forecasting Worksheet' }}</span>
+    </div>
+    <div class="small text-muted">
+      <i class="fas fa-info-circle mr-1 text-info"></i> {{ t.worksheet_instruction|default:'Enter estimates for Month 1, 2, and 3' }}
+    </div>
+  </div>
+  <div class="table-responsive be-table-scroll-container">
+    <table class="table be-table table-hover table-bordered text-nowrap">
+      <thead>
+        <tr class="be-thead-groups">
+          <th rowspan="2" class="be-th-product">{{ t.col_product|default:'Product' }}</th>
+          <th colspan="3" class="be-band-avg">{{ t.col_avg_value|default:'Historical Average (6M)' }}</th>
+          <th colspan="3" class="be-band-target">{{ t.col_target_value|default:'Monthly Target' }}</th>
+          <th colspan="4" class="be-band-estimate">{{ t.est_month|default:'Estimated Month' }}</th>
+          <th colspan="2" class="be-band-achievement">{{ t.col_achievement|default:'Achievement (%)' }}</th>
+          <th colspan="2" class="be-band-growth">{{ t.col_growth|default:'Growth (%)' }}</th>
+        </tr>
+        <tr class="be-thead-sub">
+          <th>{{ t.col_avg_hjp|default:'Avg HJP' }}</th>
+          <th>{{ t.col_avg_unit|default:'Avg Unit' }}</th>
+          <th>{{ t.col_avg_value|default:'Avg Value' }}</th>
+          <th>{{ t.col_target_hjp|default:'Target HJP' }}</th>
+          <th>{{ t.col_target_unit|default:'Target Unit' }}</th>
+          <th>{{ t.col_target_value|default:'Target Value' }}</th>
+          <th id="be-col-month1" class="be-col-editable">{{ t.col_be_month1|default:'Est Month 1' }}</th>
+          <th id="be-col-month2" class="be-col-editable">{{ t.col_be_month2|default:'Est Month 2' }}</th>
+          <th id="be-col-month3" class="be-col-editable">{{ t.col_be_month3|default:'Est Month 3' }}</th>
+          <th>Est Value</th>
+          <th>Unit</th>
+          <th>Value</th>
+          <th>Unit</th>
+          <th>Value</th>
+        </tr>
+      </thead>
+      <tbody id="be-details-tbody">
+        <tr class="be-skeleton-row">
+          <td colspan="15" class="py-4 text-center">
+            <div class="be-skeleton be-skeleton-line mb-2"></div>
+            <div class="be-skeleton be-skeleton-line short mx-auto mb-2"></div>
+            <div class="be-skeleton be-skeleton-line"></div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="be-total-row">
+          <td class="font-weight-bold">{{ t.sum_total|default:'GRAND TOTAL' }}</td>
+          <td>-</td>
+          <td id="be-total-avg-unit" class="text-right font-mono-numbers">0.00</td>
+          <td id="be-total-avg-val" class="text-right font-mono-numbers">0.00</td>
+          <td>-</td>
+          <td id="be-total-target-unit" class="text-right font-mono-numbers">0.00</td>
+          <td id="be-total-target-val" class="text-right font-mono-numbers">0.00</td>
+          <td id="be-total-be1-unit" class="text-right font-mono-numbers font-weight-bold text-primary">0.00</td>
+          <td id="be-total-be2-unit" class="text-right font-mono-numbers">0.00</td>
+          <td id="be-total-be3-unit" class="text-right font-mono-numbers">0.00</td>
+          <td id="be-total-be-val" class="text-right font-mono-numbers font-weight-bold text-primary">0.00</td>
+          <td id="be-total-achievement-unit" class="text-center font-mono-numbers">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-achievement-value" class="text-center font-mono-numbers">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-growth-unit" class="text-center font-mono-numbers">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+          <td id="be-total-growth-value" class="text-center font-mono-numbers">
+            <span class="be-badge be-badge-neutral">0.00%</span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,94 @@
+{% load i18n %}
+{% comment %}Employee / period toolbar, employee data and the workflow steps of a KPI sheet.{% endcomment %}
+<div class="my-kpi-meta">
+    <div class="my-kpi-meta-top">
+        <div>
+            <h2>{% trans "Performance Appraisal" %} {{ year }}</h2>
+            <div class="meta-subtitle">
+                {% firstof header.company _("Individual KPI") %}
+                {% if sheet %}
+                <span class="my-kpi-badge ml-2 kpi-status-{{ sheet.sheet_status }}">
+                    {% if sheet.sheet_status == "submitted" %}<i class="fas fa-lock mr-1"></i>{% endif %}{{ sheet.get_sheet_status_display }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="my-kpi-meta-toolbar">
+            <form method="get" class="my-kpi-period-form">
+                <div class="my-kpi-period-box" style="flex-wrap:wrap;gap:.5rem;">
+                    {% if hr %}
+                    <span class="period-label">{% trans "Employee" %}</span>
+                    <select name="employee" class="form-control form-control-sm kpi-employee-select" style="min-width:260px;">
+                        {% if employee and picked %}<option value="{{ employee.pk }}" selected>{{ employee.name }}</option>{% endif %}
+                    </select>
+                    {% elif picked %}
+                    <input type="hidden" name="employee" value="{{ employee.pk }}">
+                    <a href="{% url 'performance:my_kpi' %}?year={{ year }}" class="period-label" title="{% trans 'Back to my KPI' %}"><i class="fas fa-arrow-left"></i> {% trans "My KPI" %}</a>
+                    {% endif %}
+                    <span class="period-label" id="kpi-year-label">{% trans "Year" %}</span>
+                    <select name="year" aria-labelledby="kpi-year-label">
+                        {% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="my-kpi-btn-load"><i class="fas fa-sync-alt"></i> {% trans "Load" %}</button>
+                </div>
+            </form>
+            {% if sheet %}
+            <div class="my-kpi-meta-actions">
+                <a class="my-kpi-btn-ghost" href="{% url 'performance:export_sheet' sheet.pk %}">
+                    <i class="fas fa-file-excel"></i> {% trans "Export Excel" %}
+                </a>
+                {% if sheet.source_file %}
+                <a class="my-kpi-btn-ghost" href="{% url 'performance:source_file' sheet.pk %}" title="{% trans 'The Excel file HR imported' %}">
+                    <i class="fas fa-download"></i> {% trans "Imported file" %}
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if employee %}
+    <div class="my-kpi-meta-grid">
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Name" %}</span>
+            <span class="meta-value">{{ employee.name }}</span>
+        </div>
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Position" %}</span>
+            <span class="meta-value">{{ header.position|default:"-" }}</span>
+        </div>
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Level" %}</span>
+            <span class="meta-value">{{ header.level|default:"-" }}</span>
+        </div>
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Department" %}</span>
+            <span class="meta-value">{{ header.department|default:"-" }}</span>
+        </div>
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Location" %}</span>
+            <span class="meta-value">{{ header.location|default:"-" }}</span>
+        </div>
+        <div class="my-kpi-meta-item span-2">
+            <span class="meta-label">{% trans "Weight" %}</span>
+            <span class="meta-value">
+                {% if sheet %}KPI {{ sheet.kpi_pct|floatformat:"-2" }}% · SPICA {{ sheet.value_pct|floatformat:"-2" }}%{% else %}-{% endif %}
+            </span>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if steps %}
+    <div class="my-kpi-meta-footer">
+        {% for step in steps %}
+        <span class="footer-step{% if step.done %} is-done{% elif step.current %} is-current{% endif %}">
+            <span class="step-no">{% if step.done %}<i class="fas fa-check"></i>{% else %}{{ forloop.counter }}{% endif %}</span>
+            {{ step.label }}{% if step.current and sheet.sheet_status == "active" %} ({{ summary.filled_count }}/{{ summary.scorable_count }}){% endif %}
+        </span>
+        {% endfor %}
+        {% if approvers %}
+        <span class="float-md-right"><i class="fas fa-user-check mr-1"></i>{% trans "Approver" %}: <b>{% for a in approvers %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</b> {% trans "or HR" %}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

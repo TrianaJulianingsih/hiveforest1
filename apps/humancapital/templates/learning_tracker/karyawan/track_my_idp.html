@@ -1,0 +1,629 @@
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .mt-page{
+        --mt-navy:#08465e;
+        --mt-blue:#168fc0;
+         --mt-bg:#f3f7fa;
+         --mt-pale:#e8f1f9;
+         --mt-muted:#74839d;
+         padding:34px 34px 65px;
+         background:var(--mt-bg);
+         min-height:100vh;
+         color:#17242d;
+         font-family:inherit;
+    }
+    .mt-page *{
+        box-sizing:border-box;
+    }
+    .mt-profile{
+        display:flex;
+        align-items:center;
+        gap:28px;
+        padding:18px 45px;
+        background:white;
+        border-radius:18px;
+        margin-bottom:15px;
+    }
+    .mt-avatar{
+        flex:0 0 66px;
+        width:66px;
+        height:66px;
+        border-radius:50%;
+        background:var(--mt-navy);
+        color:#fff;
+        display:grid;
+        place-items:center;
+        font-size:34px;
+        font-weight:700;
+    }
+    .mt-profile h1{
+        margin:0 0 10px;
+        color:var(--mt-navy);
+        font-size:27px;
+        font-weight:800;
+    }
+    .mt-details{
+        display:flex;
+        gap:28px;
+        flex-wrap:wrap;
+        font-size:13px;
+    }
+    .mt-details span{
+        color:var(--mt-muted);
+        margin-right:5px;
+    }
+    .mt-provisions{
+        background:var(--mt-pale);
+        border-left:5px solid var(--mt-navy);
+        padding:17px 30px;
+        font-size:13px;
+        line-height:1.8;
+        margin-bottom:15px;
+    }
+    .mt-provisions strong{
+        color:var(--mt-navy);
+    }
+    .mt-otsukapedia{
+        display:flex;
+        align-items:center;
+        gap:18px;
+        padding:16px 30px;
+        border:1px dashed #277ca3;
+        border-radius:17px;
+        background:var(--mt-pale);
+        margin-bottom:21px;
+    }
+    .mt-otsukapedia-icon{
+        width:50px;
+        height:50px;
+        border-radius:13px;
+        background:white;
+        display:grid;
+        place-items:center;
+        font-size:25px;
+        flex-shrink:0;
+    }
+    .mt-otsukapedia strong{
+        display:block;
+        color:var(--mt-navy);
+        font-size:13px;
+        margin-bottom:5px;
+    }
+    .mt-otsukapedia a{
+        color:var(--mt-muted);
+        font-size:13px;
+        text-decoration:none;
+    }
+    .mt-otsukapedia a:hover{
+        text-decoration:underline;
+    }
+    .mt-stats{
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        gap:22px;
+        margin-bottom:26px;
+    }
+    .mt-stat{
+        position:relative;
+        overflow:hidden;
+        min-height:116px;
+        background:linear-gradient(110deg,#08465e,#1895c6);
+        color:#fff;
+        border-radius:16px;
+        padding:19px 30px;
+    }
+    .mt-stat h2{
+        margin:0 0 8px;
+        font-size:16px;
+        font-weight:800;
+        color:#fff;
+    }
+    .mt-stat .mt-number{
+        font-size:57px;
+        font-weight:800;
+        line-height:1;
+    }
+    .mt-stat-icon{
+        position:absolute;
+        right:18px;
+        top:35px;
+        font-size:39px;
+        opacity:.2;
+    }
+    .mt-section{
+        background:white;
+        border-radius:18px;
+        overflow:hidden;
+        margin-bottom:27px;
+    }
+    .mt-section-heading{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:16px 30px;
+        min-height:58px;
+    }
+    .mt-section-heading h2{
+        margin:0;
+        color:var(--mt-navy);
+        font-size:16px;
+        font-weight:800;
+    }
+    .mt-section-heading h2 span{
+        margin-right:13px;
+    }
+    .mt-count{
+        padding:7px 13px;
+        border-radius:14px;
+        background:#f2f0f0;
+        color:#7b88a5;
+        font-size:13px;
+        font-weight:700;
+    }
+    .mt-table-scroll{
+        width:100%;
+        overflow-x:auto;
+    }
+    .mt-page .mt-table{
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100%;
+        min-width: 940px;
+        font-size: 12px;
+        border: none !important;
+    }
+    .mt-page .mt-section-heading{
+        border: none !important;
+        box-shadow: none !important;
+    }
+    .mt-page .mt-table thead,
+    .mt-page .mt-table thead tr,
+    .mt-page .mt-table thead th,
+    .mt-page .mt-table tbody,
+    .mt-page .mt-table tbody tr,
+    .mt-page .mt-table tbody td{
+        border: none !important;
+        box-shadow: none !important;
+    }
+    .mt-page .mt-table thead{
+        background-color: var(--mt-pale);
+    }
+    .mt-table thead{
+        background:var(--mt-pale);
+        color:var(--mt-navy);
+    }
+    .mt-table th{
+        text-align:left;
+        padding:15px 18px;
+        white-space:nowrap;
+        font-weight:800;
+    }
+    .mt-table td{
+        padding: 16px 18px;
+        border: none;
+        vertical-align: middle;
+    }
+    .mt-table td:first-child{
+        font-weight:700;
+    }
+    .mt-schedule{
+        line-height:1.8;
+    }
+    .mt-pill{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:81px;
+        border-radius:20px;
+        padding:6px 12px;
+        font-size:10px;
+        font-weight:800;
+        white-space:nowrap;
+    }
+    .mt-pill--green{
+        background:#c7efd8;
+        color:#087c4b;
+    }
+    .mt-pill--gray{
+        background:#e1e1e1;
+        color:#242424;
+    }
+    .mt-pill--blue{
+        background:#eaf1ff;
+        color:#234d99;
+    }
+    .mt-link-pill{
+        text-decoration:none;
+    }
+    .mt-link-pill:hover{
+        filter:brightness(.95);
+        text-decoration:none;
+    }
+    .mt-muted-link{
+        color:var(--mt-muted);
+    }
+
+    .mt-profile .back-button {
+        margin-left: auto;
+        flex-shrink: 0;
+        align-self: center;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        padding: 10px 15px;
+        border-radius: 9px;
+        background: #075c7c;
+        color: #fff;
+        font-size: 13px;
+        font-weight: bold;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .mt-profile .back-button:hover {
+        background: #03435d;
+        color: #fff;
+        text-decoration: none;
+    }
+
+    @media(max-width:1050px){
+        .mt-stats{
+            grid-template-columns:repeat(2,minmax(0,1fr));
+        }
+        .mt-profile{
+            padding:18px 24px;
+        }
+    }
+    @media(max-width:650px){
+        .mt-page{
+            padding:18px 13px 40px;
+        }
+        .mt-profile{
+            align-items:flex-start;
+            gap:15px; padding:20px;
+        }
+        .mt-profile h1{
+            font-size:20px;
+        }
+        .mt-details{
+            gap:8px 18px;
+        }
+        .mt-stats{
+            gap:10px;
+        }
+        .mt-stat{
+            padding:16px;
+            min-height:110px;
+        }
+        .mt-stat h2{
+            font-size:12px;
+        }
+        .mt-stat .mt-number{
+            font-size:42px;
+        }
+        .mt-section-heading{
+            padding:15px 18px;
+        }
+        .mt-provisions{
+            padding:15px;
+        }
+        .mt-otsukapedia{
+            padding:15px;
+        }
+    }
+    .mt-breadcrumb {
+        margin-bottom: 18px;
+        font-size: 13px;
+        color: #74839d;
+    }
+
+    .mt-breadcrumb a {
+        color: #74839d;
+        text-decoration: none;
+    }
+
+    .mt-breadcrumb a:hover {
+        color: #08465e;
+        text-decoration: underline;
+    }
+
+    .mt-breadcrumb strong {
+        color: #08465e;
+    }
+
+
+    .mt-page .mt-external-trigger {width:100%;text-align:left;cursor:pointer;font-family:inherit;transition:background .2s;}
+    .mt-page .mt-external-trigger:hover {background:#d9eaf5;}
+    .mt-external-arrow {margin-left:auto;font-size:30px;color:#08465e;}
+    .mt-external-dialog {border:0;padding:0;width:min(656px,calc(100% - 24px));max-height:calc(100dvh - 32px);border-radius:22px;color:#12354a;background:white;box-shadow:0 20px 70px #0005;overflow:auto;}
+    .mt-external-dialog::backdrop {background:rgba(8,46,64,.65);}
+    .mt-external-dialog * {box-sizing:border-box;}
+    .mt-external-header {display:flex;align-items:center;gap:18px;background:linear-gradient(110deg,#08465e,#125b76);color:white;padding:26px 32px;}
+    .mt-external-header h2 {font-size:22px;font-weight:800;margin:0;color:white;flex:1;}
+    .mt-external-close {background:none;border:0;color:#d8edf5;font-size:28px;cursor:pointer;line-height:1;}
+    .mt-external-form {padding:36px 32px 44px;display:grid;gap:22px;font-size:14px;}
+    .mt-external-note {display:flex;gap:12px;background:#fff0cd;color:#925d00;padding:15px 18px;border-radius:12px;line-height:1.55;}
+    .mt-external-field {display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0;}
+    .mt-external-field>label,.mt-external-field legend {font-size:15px;font-weight:600;color:#12354a;margin:0 0 3px;}
+    .mt-external-field input:not([type=radio]),.mt-external-field select {width:100%;min-width:0;min-height:54px;padding:13px 16px;border:1px solid #d4e2ed;border-radius:12px;background:white;color:#12354a;font:inherit;font-size:16px;}
+    .mt-external-field input:focus,.mt-external-field select:focus {outline:2px solid #168fc0;outline-offset:1px;}
+    .mt-external-options {display:grid;gap:12px;}
+    .mt-external-options.two,.mt-external-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    .mt-external-option {display:flex;align-items:center;gap:8px;border:1px solid #d4e2ed;border-radius:12px;padding:17px 16px;cursor:pointer;margin:0;font-weight:500;}
+    .mt-external-option:has(input:checked) {background:#e6f2f7;border-color:#075c7c;}
+    .mt-external-option input {accent-color:#125b76;width:20px;height:20px;margin:0;flex-shrink:0;}
+    .mt-external-help {color:#74839d;font-size:12px;}
+    .mt-external-submit {border:0;border-radius:12px;background:#125b76;color:white;font-size:17px;font-weight:700;padding:16px;cursor:pointer;margin-top:12px;}
+    .mt-external-submit:hover {background:#08465e;}
+    .mt-external-dialog [hidden] {display:none!important;}
+    @media(max-width:500px){.mt-external-header{padding:20px;}.mt-external-header h2{font-size:18px;}.mt-external-form{padding:22px 18px;}.mt-external-dates{grid-template-columns:1fr;}}
+
+    /* Compact external training dialog */
+    .mt-external-dialog {width:min(500px,calc(100% - 24px));max-height:85dvh;border-radius:14px;margin:auto;}
+    .mt-external-header {padding:15px 20px;gap:10px;position:sticky;top:0;z-index:2;}
+    .mt-external-header h2 {font-size:18px;}
+    .mt-external-close {font-size:23px;}
+    .mt-external-form {padding:20px;gap:12px;font-size:13px;}
+    .mt-external-note {padding:10px 12px;gap:8px;border-radius:8px;line-height:1.45;}
+    .mt-external-field {gap:5px;}
+    .mt-external-field>label,.mt-external-field legend {font-size:13px;margin-bottom:2px;}
+    .mt-external-field input:not([type=radio]),.mt-external-field select {min-height:38px;padding:8px 10px;border-radius:8px;font-size:13px;}
+    .mt-external-options {gap:7px;}
+    .mt-external-options.two {gap:8px;}
+    .mt-external-option {padding:9px 11px;border-radius:8px;font-size:13px;}
+    .mt-external-option input {width:16px;height:16px;}
+    .mt-external-help {font-size:11px;}
+    .mt-external-submit {padding:10px;font-size:14px;border-radius:8px;margin-top:4px;}
+    @media(max-width:500px){.mt-external-header{padding:13px 15px;}.mt-external-header h2{font-size:16px;}.mt-external-form{padding:15px;}}
+
+
+    /* Compact Track My IDP layout */
+    .mt-page {padding:20px 20px 36px;}
+    .mt-breadcrumb {margin-bottom:12px;font-size:12px;}
+    .mt-profile {gap:16px;padding:12px 20px;border-radius:12px;margin-bottom:12px;}
+    .mt-avatar {flex:0 0 48px;width:48px;height:48px;font-size:24px;}
+    .mt-profile h1 {font-size:20px;margin-bottom:5px;}
+    .mt-details {gap:8px 18px;font-size:12px;}
+    .mt-profile .back-button {padding:7px 12px;font-size:12px;border-radius:7px;}
+    .mt-provisions {padding:10px 16px;font-size:12px;line-height:1.5;margin-bottom:12px;}
+    .mt-otsukapedia {gap:12px;padding:10px 16px;border-radius:12px;margin-bottom:15px;}
+    .mt-otsukapedia-icon {width:36px;height:36px;font-size:19px;border-radius:8px;}
+    .mt-otsukapedia strong {font-size:12px;margin-bottom:2px;}
+    .mt-otsukapedia a,.mt-external-trigger .mt-muted-link {font-size:12px;}
+    .mt-external-arrow {font-size:23px;}
+    .mt-stats {gap:14px;margin-bottom:18px;}
+    .mt-stat {min-height:88px;padding:12px 16px;border-radius:12px;}
+    .mt-stat h2 {font-size:13px;margin-bottom:6px;}
+    .mt-stat .mt-number {font-size:36px;}
+    .mt-stat-icon {font-size:30px;right:12px;top:29px;}
+    .mt-section {border-radius:12px;margin-bottom:18px;}
+    .mt-section-heading {padding:10px 16px;min-height:44px;}
+    .mt-section-heading h2 {font-size:14px;}
+    .mt-section-heading h2 span {margin-right:8px;}
+    .mt-count {padding:4px 9px;font-size:11px;}
+    .mt-page .mt-table {min-width:760px;font-size:12px;}
+    .mt-page .mt-table th {padding:10px 12px;}
+    .mt-page .mt-table td {padding:10px 12px;}
+    .mt-schedule {line-height:1.5;}
+    .mt-pill {min-width:65px;padding:4px 8px;}
+    .mt-external-dialog {width:min(440px,calc(100% - 24px));max-height:85dvh;}
+    .mt-external-header {padding:12px 16px;}
+    .mt-external-header h2 {font-size:16px;}
+    .mt-external-form {padding:16px;gap:10px;}
+    .mt-external-note {padding:8px 10px;font-size:12px;}
+    .mt-external-field input:not([type=radio]),.mt-external-field select {min-height:34px;padding:6px 9px;}
+    .mt-external-option {padding:7px 9px;}
+    .mt-external-submit {padding:9px;font-size:13px;}
+    @media(max-width:650px) {
+        .mt-page {padding:12px 10px 24px;}
+        .mt-profile {flex-wrap:wrap;gap:10px;padding:12px;}
+        .mt-profile h1 {font-size:17px;}
+        .mt-profile .back-button {margin-left:auto;}
+        .mt-stats {gap:8px;}
+        .mt-stat {padding:10px;min-height:80px;}
+        .mt-stat h2 {font-size:11px;}
+        .mt-stat .mt-number {font-size:30px;}
+        .mt-section-heading {padding:10px 12px;}
+        .mt-external-form {padding:12px;}
+    }
+
+</style>
+
+<div class="mt-page">
+    <div class="mt-breadcrumb">
+        <a href="{% url 'learning_user_dashboard' %}">Dashboard</a>
+         ›
+        <a href="{% url 'learning_idp_training' %}">IDP</a>
+         ›
+        <strong>Track My IDP</strong>
+    </div>
+    <section class="mt-profile">
+        <div class="mt-avatar" aria-hidden="true">{{ employee_initial }}</div>
+        <div>
+            <h1>{{ employee_name|upper }}</h1>
+            <div class="mt-details">
+                <div><span>NIP:</span> <strong>{{ employee_nip }}</strong></div>
+                <div><span>Position:</span> <strong>{{ employee_position }}</strong></div>
+                <div><span>Location:</span> <strong>{{ employee_location }}</strong></div>
+            </div>
+        </div>
+        <a href="{% url 'learning_idp_training' %}" class="back-button">
+            ‹ Kembali
+        </a>
+    </section>
+    <div class="mt-provisions">
+        ℹ️ <strong>IDP Information:</strong>
+        Monitor your registered training, invitation status,
+        training progress, and assessment results.
+    </div>
+    <button type="button" class="mt-otsukapedia mt-external-trigger" id="mtExternalOpen" aria-haspopup="dialog">
+        <span class="mt-otsukapedia-icon" aria-hidden="true">🌐</span>
+        <span><strong>Do you attend external training?</strong><span class="mt-muted-link">Click here to report your external training.</span></span>
+        <span class="mt-external-arrow" aria-hidden="true">›</span>
+    </button>
+    <section class="mt-stats" aria-label="My training statistics">
+    <div class="mt-stat">
+        <h2>TOTAL TRAINING</h2>
+        <div class="mt-number">{{ total_training }}</div>
+        <span class="mt-stat-icon">🎓</span>
+    </div>
+
+    <div class="mt-stat">
+        <h2>TOTAL E-COURSE</h2>
+        <div class="mt-number">{{ total_ecourse }}</div>
+        <span class="mt-stat-icon">☑</span>
+    </div>
+
+    <div class="mt-stat">
+        <h2>REMEDIAL</h2>
+        <div class="mt-number">{{ remedial_count }}</div>
+        <span class="mt-stat-icon">☑</span>
+    </div>
+
+    <div class="mt-stat">
+        <h2>COMPLETED</h2>
+        <div class="mt-number">{{ completed_count }}</div>
+        <span class="mt-stat-icon">☑</span>
+    </div>
+</section>
+
+    <section class="mt-section">
+        <header class="mt-section-heading">
+            <h2><span>🎓</span>List Topic &amp; Training Schedule</h2>
+            <span class="mt-count">{{ scheduled_trainings|length }}</span>
+        </header>
+        <div class="mt-table-scroll">
+            <table class="mt-table">
+                <thead>
+                    <tr>
+                        <th>Topic Training</th>
+                        <th>Schedule</th>
+                        <th>Status</th>
+                        <th>Link Training</th>
+                        <th>Training Completion</th>
+                        <th>Pre-test</th>
+                        <th>Post-test</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for training in scheduled_trainings %}
+                    <tr>
+                        <td>{{ training.topic }}</td>
+                        <td class="mt-schedule">{{ training.schedule }}<br>by {{ training.trainer }}</td>
+                        <td><span class="mt-pill mt-pill--green">{{ training.invitation_status }}</span></td>
+                        <td>
+                            {% if training.program_url %}
+                                <a class="mt-pill mt-pill--green mt-link-pill" href="{{ training.program_url }}" target="_blank" rel="noopener noreferrer">🔗 Click</a>
+                            {% else %}
+                                <span class="mt-pill mt-pill--gray">Coming soon</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="mt-pill mt-pill--{{ training.status_color }}">{{ training.training_status }}</span>
+                        </td>
+                        <td>{{ training.pre_test }}</td>
+                        <td>{{ training.post_test }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">No training schedules available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mt-section">
+        <header class="mt-section-heading">
+            <h2><span>🎓</span>E-course/Otsukapedia</h2>
+            <span class="mt-count">{{ ecourses|length }}</span>
+        </header>
+        <div class="mt-table-scroll">
+            <table class="mt-table">
+                <thead>
+                    <tr>
+                        <th>Topic E-Course</th>
+                        <th>Link E-Course</th>
+                        <th>Training Completion</th>
+                        <th>Pre-test</th>
+                        <th>Post-test</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for course in ecourses %}
+                    <tr>
+                        <td>{{ course.topic }}</td>
+                        <td>
+                            {% if course.url %}
+                                <a class="mt-pill mt-pill--green mt-link-pill" href="{{ course.url }}" target="_blank" rel="noopener noreferrer">🔗 Click</a>
+                            {% else %}
+                                <span class="mt-pill mt-pill--gray">Coming soon</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="mt-pill mt-pill--{{ course.status_color }}">{{ course.training_status }}</span>
+                        </td>
+                        <td>{{ course.pre_test }}</td>
+                        <td>{{ course.post_test }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">No e-courses available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<dialog class="mt-external-dialog" id="mtExternalDialog" aria-labelledby="mtExternalTitle">
+    <header class="mt-external-header">
+        <span aria-hidden="true">🌐</span><h2 id="mtExternalTitle">Laporkan Training Eksternal</h2>
+        <button type="button" class="mt-external-close" id="mtExternalClose" aria-label="Tutup">×</button>
+    </header>
+    <form class="mt-external-form" id="mtExternalForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="mt-external-note"><span>⚠️</span><div><strong>Syarat &amp; Ketentuan:</strong> Training eksternal yang dapat dihitung sebagai IDP hanyalah training yang <strong>relevan dengan job area Anda</strong> (S&amp;K berlaku).</div></div>
+        <div class="mt-external-field"><label for="mtTopic">Topik Training *</label><input id="mtTopic" name="external_topic_title" placeholder="Judul / topik training" required></div>
+        <div class="mt-external-field"><label for="mtCategory">Kategori Training *</label><select id="mtCategory" name="category_id" required><option value="">— Pilih kategori —</option>{% for category in learning_categories %}<option value="{{ category.pk }}">{{ category.name }}</option>{% empty %}<option value="technical">Technical (Demo)</option><option value="soft_skills">Soft Skills (Demo)</option><option value="leadership">Leadership (Demo)</option>{% endfor %}</select></div>
+        <div class="mt-external-field"><label for="mtProvider">Nama Penyedia Training *</label><input id="mtProvider" name="provider_name" placeholder="Lembaga / penyelenggara" required></div>
+        <div class="mt-external-field"><label for="mtDuration">Durasi *</label><input id="mtDuration" name="duration_text" placeholder="contoh: 8 jam / 2 hari" required></div>
+        <fieldset class="mt-external-field"><legend>Tanggal Training *</legend>
+            <div class="mt-external-options two"><label class="mt-external-option"><input type="radio" name="date_mode" value="single" checked>🗓️ 1 Hari</label><label class="mt-external-option"><input type="radio" name="date_mode" value="range">🗓️ &gt; 1 Hari</label></div>
+            <div class="mt-external-field"><label for="mtStart" id="mtStartLabel" hidden>Tanggal Mulai</label><input type="date" id="mtStart" name="start_date" aria-label="Tanggal mulai training" required></div>
+            <div class="mt-external-field" id="mtEndWrap" hidden><label for="mtEnd">Tanggal Selesai</label><input type="date" id="mtEnd" name="end_date" disabled></div>
+        </fieldset>
+        <div class="mt-external-field"><label for="mtProof">Bukti Pendukung (PDF / JPG / PNG / dll)</label><input type="file" id="mtProof" name="supporting_file"><span class="mt-external-help">Maks 8 MB. Akan tersimpan ke Google Drive HCD setelah integrasi tersedia.</span></div>
+        <fieldset class="mt-external-field"><legend>Bukti Training *</legend><div class="mt-external-options">
+            <label class="mt-external-option"><input type="radio" name="proof_type" value="post_test" required>📝 Post Test</label>
+            <label class="mt-external-option"><input type="radio" name="proof_type" value="certification">🏆 Sertifikasi Kelulusan</label>
+            <label class="mt-external-option"><input type="radio" name="proof_type" value="project">📁 Bukti Tugas/Proyek</label>
+        </div></fieldset>
+        <div class="mt-external-note"><span>⚠️</span><div><strong>Catatan:</strong> Sertifikat <strong>Kepesertaan</strong> hanya dihitung sebagai <strong>bukti pendukung.</strong></div></div>
+        <button class="mt-external-submit" type="submit">Kirim Laporan</button>
+        <p id="mtExternalStatus" role="status" hidden></p>
+    </form>
+</dialog>
+<script>
+(function(){
+ const dialog=document.getElementById('mtExternalDialog'), form=document.getElementById('mtExternalForm');
+ const open=document.getElementById('mtExternalOpen'), start=document.getElementById('mtStart'), end=document.getElementById('mtEnd'), proof=document.getElementById('mtProof');
+ open.addEventListener('click',()=>dialog.showModal());
+ document.getElementById('mtExternalClose').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>open.focus());
+ function dates(){const range=form.elements.date_mode.value==='range';document.getElementById('mtEndWrap').hidden=!range;document.getElementById('mtStartLabel').hidden=!range;end.disabled=!range;end.required=range;end.min=start.value;end.setCustomValidity(range&&end.value&&end.value<=start.value?'Tanggal selesai harus setelah tanggal mulai.':'');}
+ form.querySelectorAll('[name=date_mode]').forEach(el=>el.addEventListener('change',dates));start.addEventListener('change',dates);end.addEventListener('change',dates);
+ proof.addEventListener('change',()=>{proof.setCustomValidity(proof.files[0]&&proof.files[0].size>8*1024*1024?'Ukuran file maksimal 8 MB.':'');proof.reportValidity();});
+ form.addEventListener('submit',event=>{event.preventDefault();const status=document.getElementById('mtExternalStatus');status.hidden=false;status.textContent='Form valid. Mode demo: laporan belum dikirim atau disimpan. Integrasi backend diperlukan.';});
+ dates();
+})();
+</script>
+
+{% endblock %}

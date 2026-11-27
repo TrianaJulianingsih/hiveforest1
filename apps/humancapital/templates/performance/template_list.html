@@ -1,0 +1,53 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "KPI Templates" %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/settings_styles.html" %}
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% trans "KPI Templates" %}</b></h1>
+        <div class="card-tools">
+            <a href="{% url 'performance:template_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> {% trans "New template" %}</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">
+            {% trans "Reusable KPI rows. When an employee creates a KPI sheet, templates for their position or level are suggested first. Tip: open any approved sheet and use “Save as template” in the HR actions." %}
+        </p>
+        <div class="set-panel">
+            <div class="table-responsive">
+                <table class="table table-sm set-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>{% trans "Template" %}</th>
+                            <th>{% trans "Positions" %}</th>
+                            <th>{% trans "Levels" %}</th>
+                            <th class="text-center">{% trans "KPI" %}</th>
+                            <th class="text-center">{% trans "Active" %}</th>
+                            <th class="text-right">{% trans "Actions" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in templates %}
+                        <tr{% if not t.status %} class="is-inactive"{% endif %}>
+                            <td><strong>{{ t.name }}</strong><div class="small text-muted">{{ t.description }}</div></td>
+                            <td class="small">{% for p in t.positions.all %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "any" %}</span>{% endfor %}</td>
+                            <td class="small">{% for lv in t.employee_levels.all %}{{ lv.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">{% trans "any" %}</span>{% endfor %}</td>
+                            <td class="text-center">{{ t.kpi_count }}</td>
+                            <td class="text-center">{% if t.status %}<i class="fas fa-check text-success"></i>{% else %}-{% endif %}</td>
+                            <td class="text-right"><a href="{% url 'performance:template_edit' t.pk %}" class="my-kpi-btn-action is-primary"><i class="fas fa-edit"></i> {% trans "Edit" %}</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">{% trans "No templates yet." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

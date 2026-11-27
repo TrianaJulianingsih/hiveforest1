@@ -1,0 +1,155 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block extra_head %}
+{{ block.super }}
+<script src="{% static 'vendor/tailwindcss/tailwindcss.js' %}"></script>
+<style type="text/tailwindcss">
+  @import "tailwindcss" important;
+</style>
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<style>
+  .content-header small.d-block { display: none !important; }
+  .ra-list-page {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    color: #1e293b;
+  }
+  .ra-list-page button,
+  .ra-list-page input:not([type="checkbox"]):not([type="radio"]),
+  .ra-list-page select {
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    font: inherit;
+  }
+  .ra-list-page .table-row-hover:hover { background-color: #f8fafc; }
+  .ra-list-page .status-active { background-color: #f2f2fd; color: #636AE8; }
+  .ra-list-page .status-inactive { background-color: #fdf1f5; color: #E8618C; }
+  .ra-list-page .pagination-active { background-color: #f2f2fd; color: #636AE8; font-weight: 600; }
+  .ra-list-page .dropdown-shadow {
+    box-shadow: 0px 17px 35px 0px rgba(15, 23, 42, 0.1), 0px 0px 2px 0px rgba(15, 23, 42, 0.1);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'regulatory_affairs' as t %}
+
+<div class="ra-list-page pt-4 pb-6">
+  <div class="bg-white rounded-xl border border-[#eceef1] shadow-sm p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#F2F2FD] text-[#636AE8] flex items-center justify-center text-lg">
+          <i class="fas fa-certificate"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-bold text-[#171a1f] m-0">{{ t.menu_registrations|default:title }}</h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+              {{ paginator.count }} {{ t.label_entries|default:'records' }}
+            </span>
+          </div>
+          <p class="text-xs text-[#6F7787] mt-0.5 m-0">Marketing authorization, licenses, and indications</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search & Action Toolbar -->
+    <form method="get" class="flex flex-col md:flex-row gap-4 mb-6">
+      <div class="flex-1 relative">
+        <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+          <img src="{% static 'custom/crm/hcp_list/assets/IMG_4.svg' %}" alt="search" class="w-4 h-4 opacity-40">
+        </div>
+        <input type="text"
+               name="q"
+               value="{{ query }}"
+               placeholder="{{ t.search_placeholder|default:'Search license no (NIE), MA holder, indication...' }}"
+               class="w-full h-11 pl-10 pr-4 bg-white border border-[#dee1e6] rounded-md text-sm focus:ring-2 focus:ring-[#636AE8]/20 text-[#1e293b]">
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Export Dropdown -->
+        <div class="relative" id="export-root">
+          <button type="button" id="export-toggle-btn" class="h-11 px-4 bg-[#DDE1FC] hover:bg-[#C9CFFA] rounded-md flex items-center gap-2 text-sm font-medium text-[#4B51D6] shadow-sm">
+            <img src="{% static 'custom/crm/hcp_list/assets/IMG_6.svg' %}" alt="export" class="w-4 h-4">
+            <span>{{ t.btn_export|default:'Export' }}</span>
+          </button>
+          {% url 'regulatory:registration_export_csv' as reg_export_csv_url %}
+          {% url 'regulatory:registration_export_excel' as reg_export_excel_url %}
+          {% include "html_dashboard/export_menu.html" with csv_url=reg_export_csv_url excel_url=reg_export_excel_url %}
+        </div>
+
+        <!-- Page Size -->
+        <div class="flex items-center gap-2 text-sm text-[#6F7787]">
+          <span>{{ t.label_show|default:'Show' }}</span>
+          <div class="relative">
+            <select data-page-size-select class="h-9 pl-3 pr-8 rounded-md border border-[#dee1e6] text-sm text-[#323743] bg-white focus:outline-none focus:ring-2 focus:ring-[#636AE8]/20 appearance-none font-medium">
+              {% for size in page_size_options %}
+              <option value="{{ size }}" {% if size == page_size %}selected{% endif %}>{{ size }}</option>
+              {% endfor %}
+            </select>
+            <svg class="w-3.5 h-3.5 text-[#9095a1] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>{{ t.label_entries|default:'entries' }}</span>
+        </div>
+      </div>
+    </form>
+
+    <!-- AJAX Table Region -->
+    <div id="table-region">
+      {% include "regulatory/registration_table.html" %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var region = document.getElementById('table-region');
+
+  function loadPage(url, pushState) {
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (res) {
+        if (res.redirected || !res.ok) {
+          window.location.href = res.url || url;
+          return null;
+        }
+        return res.text();
+      })
+      .then(function (html) {
+        if (!html) return;
+        region.innerHTML = html;
+        if (pushState) { window.history.pushState({ rPage: true }, '', url); }
+        region.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      })
+      .catch(function () { window.location.href = url; });
+  }
+
+  region.addEventListener('click', function (e) {
+    var link = e.target.closest('a[href]');
+    if (!link || !region.contains(link) || !link.closest('[data-pagination]')) return;
+    e.preventDefault();
+    loadPage(link.getAttribute('href'), true);
+  });
+
+  document.addEventListener('change', function (e) {
+    var select = e.target.closest('[data-page-size-select]');
+    if (!select) return;
+    var params = new URLSearchParams(window.location.search);
+    params.set('page_size', select.value);
+    params.set('page', '1');
+    loadPage(window.location.pathname + '?' + params.toString(), true);
+  });
+
+  window.addEventListener('popstate', function () {
+    loadPage(window.location.href, false);
+  });
+})();
+</script>
+{% endblock %}

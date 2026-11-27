@@ -1,0 +1,22 @@
+{% extends "main.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+{# Organization Management pages: Access Console layout (console_access.css) + org_console.css. #}
+{% block title %}{{ page_title|default:"HiveForest | Organization Management" }}{% endblock %}
+
+{% block extra_head %}
+{{  block.super  }}
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+<link href="{% static_v 'custom/css/org_console.css' %}" rel="stylesheet">
+{% block orgm_head %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<div class="hf-page-container">
+{% include "orgm/_header.html" %}
+<div class="hf-console orgm-page">
+{{ orgm_palette|json_script:"orgm-palette" }}
+{% block orgm_content %}{% endblock %}
+</div>
+</div>
+{% endblock %}

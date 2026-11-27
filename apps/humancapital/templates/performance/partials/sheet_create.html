@@ -1,0 +1,80 @@
+{% load i18n %}
+{% comment %}No sheet yet: create it from last year, a template, a colleague, or blank.{% endcomment %}
+<div class="kpi-empty">
+    <i class="fas fa-clipboard-list"></i>
+    <h3>{% blocktrans %}No KPI for {{ year }} yet{% endblocktrans %}</h3>
+    {% if can_create %}
+    <p>
+        {% if picked and not hr %}{% blocktrans with name=employee.name %}Prepare the targets for {{ name }}; they review and submit them for approval.{% endblocktrans %}
+        {% else %}{% trans "Create the KPI sheet, set the targets and submit them for approval." %}{% endif %}
+        {% if period.plan_end %}<br><b>{% blocktrans with d=period.plan_end|date:"j M Y" %}Target setting closes on {{ d }}.{% endblocktrans %}</b>{% endif %}
+    </p>
+    <form method="post" class="kpi-create-options">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <input type="hidden" name="year" value="{{ year }}">
+        {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+        {% if previous %}
+        <button type="submit" name="source" value="previous" class="kpi-create-option is-primary">
+            <i class="fas fa-history"></i>
+            <strong>{% blocktrans with prev=previous.year %}Copy from {{ prev }}{% endblocktrans %}</strong>
+            <span>{% trans "Start with last year's KPI and targets, then adjust what changed." %}</span>
+        </button>
+        {% endif %}
+        {% if suggested_templates or other_templates %}
+        <div class="kpi-create-option{% if not previous %} is-primary{% endif %}">
+            <i class="fas fa-copy"></i>
+            <strong>{% trans "From a template" %}</strong>
+            <span>{% trans "KPI prepared by HR for a position or level." %}</span>
+            <select class="form-control form-control-sm mt-1 js-source-select" aria-label="{% trans 'Template' %}">
+                {% if suggested_templates %}
+                <optgroup label="{% trans 'Suggested' %}">
+                    {% for t in suggested_templates %}<option value="template:{{ t.pk }}">{{ t.name }}</option>{% endfor %}
+                </optgroup>
+                {% endif %}
+                {% if other_templates %}
+                <optgroup label="{% trans 'Other templates' %}">
+                    {% for t in other_templates %}<option value="template:{{ t.pk }}">{{ t.name }}</option>{% endfor %}
+                </optgroup>
+                {% endif %}
+            </select>
+            <button type="submit" name="source" value="" class="btn btn-sm btn-primary mt-1 js-source-submit">{% trans "Use template" %}</button>
+        </div>
+        {% endif %}
+        {% if colleagues %}
+        <div class="kpi-create-option">
+            <i class="fas fa-user-friends"></i>
+            <strong>{% trans "From a colleague" %}</strong>
+            <span>{% trans "Copy the targets of someone in the same position or team." %}</span>
+            <select class="form-control form-control-sm mt-1 js-source-select" aria-label="{% trans 'Colleague' %}">
+                {% for sh in colleagues %}<option value="colleague:{{ sh.pk }}">{{ sh.employee.name }} ({{ sh.year }})</option>{% endfor %}
+            </select>
+            <button type="submit" name="source" value="" class="btn btn-sm btn-primary mt-1 js-source-submit">{% trans "Copy" %}</button>
+        </div>
+        {% endif %}
+        <button type="submit" name="source" value="blank" class="kpi-create-option">
+            <i class="fas fa-file"></i>
+            <strong>{% trans "Start blank" %}</strong>
+            <span>{% trans "Write the KPI from scratch. SPICA core values are added automatically." %}</span>
+        </button>
+    </form>
+    {% if hr %}
+    <p class="small text-muted mt-3 mb-0">
+        {% trans "HR can also import the appraisal Excel from" %}
+        <a href="{% url 'performance:team' %}?year={{ year }}">{% trans "Employee KPI" %}</a>.
+    </p>
+    {% endif %}
+    {% elif create_blocked %}
+    <p>
+        {% if period.plan_start and period.plan_start > today %}
+        {% blocktrans with d=period.plan_start|date:"j M Y" %}Target setting for {{ year }} opens on {{ d }}.{% endblocktrans %}
+        {% else %}
+        {% blocktrans with d=period.plan_end|date:"j M Y" %}Target setting for {{ year }} closed on {{ d }}. Contact HR.{% endblocktrans %}
+        {% endif %}
+    </p>
+    {% elif picked %}
+    <p>{% blocktrans with name=employee.name %}{{ name }} has not created this KPI yet.{% endblocktrans %}</p>
+    {% else %}
+    <p>{% trans "HR has not prepared this KPI yet." %}</p>
+    {% endif %}
+</div>

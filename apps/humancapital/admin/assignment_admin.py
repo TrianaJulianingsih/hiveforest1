@@ -21,7 +21,21 @@ class AssignmentAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     list_display = BaseModelAdmin.list_display_id + ("code",) + BaseModelAdmin.list_display_name + \
         ("initial", "shortname", "effective", "terminated", "position", "employee", "title",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
-    search_fields = ("name", "code", "description", "remark", "initial", "shortname", "effective", "terminated", "position", "employee")
+    search_fields = (
+        "name",
+        "code",
+        "description",
+        "remark",
+        "initial",
+        "shortname",
+        "position__name",
+        "position__code",
+        "employee__code",
+        "employee__person__name",
+        "employee__person__nickname",
+        "title__name",
+        "title__code",
+    )
     list_per_page = 1000
     has_pandas_import = True
     fields = ("employee", "position", "title",) + BaseModelAdmin.fields + ("code", "initial", "shortname", "effective", "terminated")

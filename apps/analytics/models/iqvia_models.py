@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.sales.models.product_models import Product
 from apps.base.mixins import SystemLogModelMixin
 
@@ -32,8 +32,8 @@ class IQV_ITMATrans(SystemLogModelMixin, GenericAbstract):
 class IQV_Pack(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
     key = models.CharField(max_length=255, null=True, default="", verbose_name="Key")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     size = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, default="", verbose_name="Size")
     strength = models.CharField(max_length=10, null=True, blank=True, default="", verbose_name="Strength")
     volume = models.CharField(max_length=10, null=True, blank=True, default="", verbose_name="Volume")
@@ -68,8 +68,8 @@ class IQV_Pack(SystemLogModelMixin, GenericAbstract):
         
 class IQV_Product(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     company = models.ForeignKey('IQV_Company', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Company")
     class Meta:
         verbose_name = "Product"
@@ -81,8 +81,8 @@ class IQV_Product(SystemLogModelMixin, GenericAbstract):
         
 class IQV_PackForm(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     class Meta:
         verbose_name = "Pack Form"
         verbose_name_plural = "Pack Forms"
@@ -93,8 +93,8 @@ class IQV_PackForm(SystemLogModelMixin, GenericAbstract):
 
 class IQV_Molecule(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     subfamily = models.ForeignKey('IQV_MoleSubFam', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Sub Family")
     class Meta:
         verbose_name = "Molecule"
@@ -106,8 +106,8 @@ class IQV_Molecule(SystemLogModelMixin, GenericAbstract):
 
 class IQV_MoleSubFam(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     family = models.ForeignKey('IQV_MoleFam', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Family")
     class Meta:
         verbose_name = "Molecule Sub Family"
@@ -119,8 +119,8 @@ class IQV_MoleSubFam(SystemLogModelMixin, GenericAbstract):
         
 class IQV_MoleFam(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     class Meta:
         verbose_name = "Molecule Family"
         verbose_name_plural = "Molecule Families"
@@ -131,8 +131,8 @@ class IQV_MoleFam(SystemLogModelMixin, GenericAbstract):
 
 class IQV_Company(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     comtype = models.ForeignKey('IQV_ComType', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Type")
     corporation = models.ForeignKey('IQV_Corp', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Corporation")
 
@@ -146,7 +146,7 @@ class IQV_Company(SystemLogModelMixin, GenericAbstract):
 
 class IQV_RegStat(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     
     class Meta:
         verbose_name = "Registration Status"
@@ -158,7 +158,7 @@ class IQV_RegStat(SystemLogModelMixin, GenericAbstract):
 
 class IQV_EthStat(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     group = models.ForeignKey('IQV_EthStatGrp', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Group")
     
     class Meta:
@@ -171,7 +171,7 @@ class IQV_EthStat(SystemLogModelMixin, GenericAbstract):
 
 class IQV_EthStatGrp(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
         
     class Meta:
         verbose_name = "Ethical Status Group"
@@ -183,7 +183,7 @@ class IQV_EthStatGrp(SystemLogModelMixin, GenericAbstract):
 
 class IQV_BrandDet(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
     gen_flag = models.ForeignKey('analytics.IQV_GenFlag', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Gen_Flag")
     
     class Meta:
@@ -196,7 +196,7 @@ class IQV_BrandDet(SystemLogModelMixin, GenericAbstract):
 
 class IQV_GenFlag(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
         
     class Meta:
         verbose_name = "Generic Flag"
@@ -208,7 +208,7 @@ class IQV_GenFlag(SystemLogModelMixin, GenericAbstract):
         
 class IQV_ComType(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
         
     class Meta:
         verbose_name = "Company Type"
@@ -220,8 +220,8 @@ class IQV_ComType(SystemLogModelMixin, GenericAbstract):
 
 class IQV_Corp(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=True, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "Corporation"
@@ -233,8 +233,8 @@ class IQV_Corp(SystemLogModelMixin, GenericAbstract):
 
 class IQV_OTC4(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     otc3 = models.ForeignKey('analytics.IQV_OTC3', on_delete=models.CASCADE, null=True, blank=True, verbose_name="OTC3")
 
     class Meta:
@@ -247,8 +247,8 @@ class IQV_OTC4(SystemLogModelMixin, GenericAbstract):
 
 class IQV_OTC3(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     otc2 = models.ForeignKey('analytics.IQV_OTC2', on_delete=models.CASCADE, null=True, blank=True, verbose_name="OTC2")
 
     class Meta:
@@ -261,8 +261,8 @@ class IQV_OTC3(SystemLogModelMixin, GenericAbstract):
         
 class IQV_OTC2(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     otc1 = models.ForeignKey('analytics.IQV_OTC1', on_delete=models.CASCADE, null=True, blank=True, verbose_name="OTC1")
 
     class Meta:
@@ -275,8 +275,8 @@ class IQV_OTC2(SystemLogModelMixin, GenericAbstract):
 
 class IQV_OTC1(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "OTC 1"
@@ -288,8 +288,8 @@ class IQV_OTC1(SystemLogModelMixin, GenericAbstract):
 
 class IQV_NFC3(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     nfc2 = models.ForeignKey('analytics.IQV_NFC2', on_delete=models.CASCADE, null=True, blank=True, verbose_name="NFC2")
 
     class Meta:
@@ -302,8 +302,8 @@ class IQV_NFC3(SystemLogModelMixin, GenericAbstract):
 
 class IQV_NFC2(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     nfc1 = models.ForeignKey('analytics.IQV_NFC1', on_delete=models.CASCADE, null=True, blank=True, verbose_name="NFC1")
 
     class Meta:
@@ -316,8 +316,8 @@ class IQV_NFC2(SystemLogModelMixin, GenericAbstract):
 
 class IQV_NFC1(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "NFC 1"
@@ -329,8 +329,8 @@ class IQV_NFC1(SystemLogModelMixin, GenericAbstract):
 
 class IQV_ATC4(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     atc3 = models.ForeignKey('analytics.IQV_ATC3', on_delete=models.CASCADE, null=True, blank=True, verbose_name="ATC3")
 
     class Meta:
@@ -343,8 +343,8 @@ class IQV_ATC4(SystemLogModelMixin, GenericAbstract):
         
 class IQV_ATC3(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     atc2 = models.ForeignKey('analytics.IQV_ATC2', on_delete=models.CASCADE, null=True, blank=True, verbose_name="ATC1")
 
     class Meta:
@@ -357,8 +357,8 @@ class IQV_ATC3(SystemLogModelMixin, GenericAbstract):
 
 class IQV_ATC2(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
     atc1 = models.ForeignKey('analytics.IQV_ATC1', on_delete=models.CASCADE, null=True, blank=True, verbose_name="ATC1")
 
     class Meta:
@@ -371,8 +371,8 @@ class IQV_ATC2(SystemLogModelMixin, GenericAbstract):
         
 class IQV_ATC1(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
-    initial = models.CharField(max_length=15, null=True, blank=True, default="", verbose_name="Initial")
-    shortname = models.CharField(max_length=20, null=True, blank=True, default="", verbose_name="Shortname")
+    initial = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Initial")
+    shortname = models.CharField(max_length=50, null=True, blank=True, default="", verbose_name="Shortname")
 
     class Meta:
         verbose_name = "ATC 1"

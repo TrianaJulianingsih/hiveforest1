@@ -7,9 +7,9 @@ from django.db import models
 from django.db.models import Count, Q
 from django.utils.translation import get_language
 from apps.sales.models.customer_models import Customer
-from apps.base.utils.translation import get_module_translations
+from apps.base.utils.translation_utils import get_module_translations
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 
 @login_required

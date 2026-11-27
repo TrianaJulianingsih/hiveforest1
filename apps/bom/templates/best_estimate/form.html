@@ -1,0 +1,103 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20260703-1">
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+
+{% if is_create %}
+  <!-- Create Form Flow -->
+  <div class="card card-primary card-outline hiveforest pb-2">
+    <div class="card-header">
+      <h2 class="card-title"><b>{{ t.title_create }}</b></h2>
+    </div>
+    
+    <form method="post" class="form-horizontal">
+      {% csrf_token %}
+      
+      {% if form.errors %}
+        <div class="card-body pb-0">
+          <div class="alert alert-danger">
+            {{ form.errors }}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card-body">
+        <div class="row justify-content-center">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="id_period">{{ t.select_period }}</label>
+              {{ form.period }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer text-center">
+        <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="btn btn-secondary mr-2">
+          <i class="fas fa-arrow-left"></i> {{ t.btn_back }}
+        </a>
+        <button type="submit" class="btn btn-success">
+          <i class="fas fa-plus"></i> {{ t.btn_add }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+{% else %}
+  <!-- Edit / View Form Flow (AJAX Driven) -->
+  <div class="best-estimate-page" 
+       data-id="{{ object.id }}" 
+       data-status="{{ object.status }}"
+       data-user-role="{{ user_role|default:'' }}"
+      data-url-worksheet="{% url 'bom:best_estimate:best_estimate_worksheet_data_ajax' %}"
+      data-url-preview="{% url 'bom:best_estimate:best_estimate_worksheet_preview_ajax' %}"
+      data-url-save-template="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+      data-url-submit-template="{% url 'bom:best_estimate:best_estimate_submit_ajax' 0 %}"
+      data-url-approve-template="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+      data-url-reject-template="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}"
+       data-confirm-title="{{ t.confirm_title }}"
+       data-confirm-submit="{{ t.confirm_submit }}"
+       data-confirm-approve="{{ t.confirm_approve }}"
+       data-confirm-reject="{{ t.confirm_reject }}"
+       data-btn-yes="{{ t.btn_yes }}"
+       data-btn-cancel="{{ t.btn_cancel }}"
+       data-success-save="{{ t.success_save }}"
+       data-success-submit="{{ t.success_submit }}"
+       data-success-approve="{{ t.success_approve }}"
+      data-success-reject="{{ t.success_reject }}"
+      data-page-title="BEST ESTIMATE ({{ header_context.period_label }})">
+
+    <!-- Header info cards -->
+    {% include 'best_estimate/partials/_header.html' %}
+
+    <!-- Toolbar actions -->
+    {% include 'best_estimate/partials/_toolbar.html' %}
+
+    <!-- Overall summary indicators -->
+    {% include 'best_estimate/partials/_summary.html' %}
+
+    <!-- Main dynamic tables -->
+    {% include 'best_estimate/partials/_table.html' %}
+    {% include 'best_estimate/partials/_loading.html' %}
+    
+  </div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+{% if not is_create %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="{% static 'bom/js/best_estimate.js' %}?v=20260703-1"></script>
+{% endif %}
+{% endblock %}

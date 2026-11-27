@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.humancapital.models.employee_models import Employee
 
 class HumancapitalLearningCategory(GenericAbstract):

@@ -75,14 +75,17 @@ pipeline {
             }
             steps {
                 withCredentials([
-                    sshUserPrivateKey(credentialsId: 'ssh-development-server', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')
+                    sshUserPrivateKey(credentialsId: 'ssh-development-server', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER'),
+                    usernamePassword(credentialsId: "${DOCKER_CREDENTIALS}", usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')
                 ]) {
                     sh """
                         echo "Deploying to remote server via SSH..."
                         ssh -o StrictHostKeyChecking=no -i "${SSH_KEY}" ${SSH_USER}@${SERVER_IP} '
+                            echo "${REG_PASS}" | docker login ${REGISTRY} -u "${REG_USER}" --password-stdin
+                            
                             cd ${REMOTE_DIR}
                             echo "Updating repo..."
-                            git pull
+                            git pull || true
 
                             echo "Pulling latest image ${REGISTRY}/${IMAGE_NAME}:${TAGS}..."
                             docker compose pull

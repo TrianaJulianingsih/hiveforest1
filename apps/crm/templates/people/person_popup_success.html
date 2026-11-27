@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Person Created</title>
+</head>
+<body>
+    <script>
+        const personId = "{{ person.pk|escapejs }}";
+        const personName = "{{ person.name|escapejs }}";
+
+        if (window.opener && !window.opener.closed) {
+            try {
+                if (typeof window.opener.setPerson === "function") {
+                    window.opener.setPerson(personId, personName);
+                }
+
+                window.opener.postMessage(
+                    {
+                        type: "person-created",
+                        id: personId,
+                        name: personName
+                    },
+                    window.location.origin
+                );
+            } catch (error) {
+                console.error("Failed to send selected person to opener.", error);
+            }
+        }
+
+        window.close();
+    </script>
+</body>
+</html>

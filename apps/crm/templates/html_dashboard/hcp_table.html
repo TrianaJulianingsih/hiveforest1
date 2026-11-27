@@ -1,10 +1,10 @@
-{% load static custom_filters translation_tags %}
+{% load static custom_filters_tags translation_tags %}
 {% get_translations 'hcp_list' as t %}
 <!-- Table Container -->
-<div class="border border-[#eceef1] rounded-lg">
-  <table class="w-full text-left border-collapse table-fixed">
+<div data-table-scroll class="border border-[#c9ccd3] rounded-lg overflow-auto max-h-[70vh]">
+  <table class="w-full text-left border-separate border-spacing-0 table-fixed">
     <thead>
-      <tr class="bg-[#F2F2FD] border-b border-[#dcdcfa]">
+      <tr class="bg-[#F2F2FD]">
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[4%] shadow-[0_1px_0_0_#dcdcfa] rounded-tl-lg">{{  t.col_no|default:'NO'  }}</th>
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[16%] shadow-[0_1px_0_0_#dcdcfa]">{{  t.col_name|default:'NAME'  }}</th>
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-2 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal w-[8%] shadow-[0_1px_0_0_#dcdcfa]">{{  t.col_status|default:'STATUS'  }}</th>

@@ -1,3 +1,4 @@
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.utils.text import slugify
 from django.urls import reverse_lazy
 from django.conf import settings
@@ -136,11 +137,9 @@ class SystemLogModelMixin:
         if not self.pk:
             return {}
         data = {}
-        for field in self._meta.fields:
-            if isinstance(field, models.ForeignKey):
-                data[field.name] = getattr(self, field.attname)
-            else:
-                data[field.name] = getattr(self, field.name)
+        for field in self._meta.concrete_fields:
+            if field.attname in self.__dict__:
+                data[field.name] = self.__dict__[field.attname]
         return data
 
     def save(self, *args, **kwargs):
@@ -160,7 +159,7 @@ class SystemLogModelMixin:
         new_data = self._get_instance_dict()
 
         from apps.base.services.system_log_service import SystemLogService, get_changes
-        from apps.base.models.system_log import LogAction
+        from apps.base.models.system_log_models import LogAction
         
         module_name = self._meta.app_label.title()
         feature_name = self._meta.verbose_name.title()
@@ -173,7 +172,9 @@ class SystemLogModelMixin:
                 obj=self,
                 description=f"Created {self._meta.verbose_name} record.",
                 new_data=new_data,
-                status="SUCCESS"
+                status="SUCCESS",
+                log_type="DATA_CHANGE",
+                metadata={"log_group": "DATA_CHANGE"},
             )
         else:
             changes = get_changes(old_data, new_data)
@@ -186,8 +187,9 @@ class SystemLogModelMixin:
                     description=f"Updated {self._meta.verbose_name} record.",
                     old_data=old_data,
                     new_data=new_data,
-                    metadata={"changes": changes},
-                    status="SUCCESS"
+                    metadata={"changes": changes, "log_group": "DATA_CHANGE"},
+                    status="SUCCESS",
+                    log_type="DATA_CHANGE",
                 )
 
         self._original_values = self._get_instance_dict()
@@ -197,7 +199,7 @@ class SystemLogModelMixin:
         super().delete(*args, **kwargs)
 
         from apps.base.services.system_log_service import SystemLogService
-        from apps.base.models.system_log import LogAction
+        from apps.base.models.system_log_models import LogAction
         
         module_name = self._meta.app_label.title()
         feature_name = self._meta.verbose_name.title()
@@ -209,6 +211,29 @@ class SystemLogModelMixin:
             obj=self,
             description=f"Deleted {self._meta.verbose_name} record.",
             old_data=old_data,
-            status="SUCCESS"
+            status="SUCCESS",
+            log_type="DATA_CHANGE",
+            metadata={"log_group": "DATA_CHANGE"},
         )
 
+
+
+
+class ConsoleStaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """User Access console (users, roles, groups, access): signed-in staff only, like its Site Administration menu.
+    A successful change refreshes everyone's cached sidebar access right away."""
+    login_url = reverse_lazy("login")
+    refreshes_access = True
+
+    def test_func(self):
+        return self.has_console_access()
+
+    def has_console_access(self):
+        return self.request.user.is_staff
+
+    def dispatch(self, request, *args, **kwargs):
+        response = super().dispatch(request, *args, **kwargs)
+        if self.refreshes_access and request.method == "POST" and response.status_code < 400 and request.user.is_authenticated:
+            from apps.base.context_processors import clear_has_access_cache
+            clear_has_access_cache()
+        return response

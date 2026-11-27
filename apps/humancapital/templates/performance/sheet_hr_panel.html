@@ -1,0 +1,83 @@
+{% load i18n %}
+{% comment %}Reviewer actions (HR; the superior only sees Return). Approve while editing lives in the main form (it saves edits first).{% endcomment %}
+<div class="kpi-hr-panel">
+    <div class="kpi-hr-panel-title"><i class="fas fa-user-shield mr-1"></i>{% if hr %}{% trans "HR actions" %}{% else %}{% trans "Review actions" %}{% endif %}</div>
+    <div class="kpi-hr-panel-body">
+        {% if can.can_return %}
+        <form method="post" class="kpi-hr-action">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <input type="text" name="note" class="form-control form-control-sm" placeholder="{% trans 'What needs to change?' %}" required>
+            <button type="submit" name="action" value="return" class="kpi-hv-btn is-sm is-outline-muted">
+                <i class="fas fa-undo"></i> {% trans "Return to employee" %}
+            </button>
+        </form>
+        {% endif %}
+
+        {% if can.can_unlock_targets %}
+        <form method="post" class="kpi-hr-action">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <input type="text" name="note" class="form-control form-control-sm" placeholder="{% trans 'Reason (optional)' %}">
+            <button type="submit" name="action" value="unlock_targets" class="kpi-hv-btn is-sm is-outline-muted"
+                    data-confirm="{% trans 'Move the sheet back to target setting? The employee can edit the targets and you approve them again.' %}">
+                <i class="fas fa-pen"></i> {% trans "Edit targets" %}
+            </button>
+        </form>
+        {% endif %}
+
+        {% if can.can_reopen %}
+        <form method="post" class="kpi-hr-action">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <input type="text" name="note" class="form-control form-control-sm" placeholder="{% trans 'Reason (optional)' %}">
+            <button type="submit" name="action" value="reopen" class="kpi-hv-btn is-sm is-outline-muted">
+                <i class="fas fa-unlock"></i> {% trans "Reopen scores" %}
+            </button>
+        </form>
+        {% endif %}
+
+        {% if can.can_set_disciplinary and sheet.targets_locked %}
+        <form method="post" class="kpi-hr-action">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <label class="small text-muted mb-0" for="kpi-disc">{% trans "Disciplinary (ST/SP)" %}</label>
+            <select name="disciplinary_score" id="kpi-disc" class="form-control form-control-sm">
+                {% for score, label in disciplinary_choices %}
+                <option value="{{ score }}"{% if sheet.disciplinary_score == score %} selected{% endif %}>{{ label }} ({{ score }} × {{ sheet.disciplinary_weight_pct|floatformat:"-2" }}%)</option>
+                {% endfor %}
+            </select>
+            <button type="submit" name="action" value="set_disciplinary" class="kpi-hv-btn is-sm is-outline-muted">
+                <i class="fas fa-save"></i> {% trans "Save" %}
+            </button>
+        </form>
+        {% endif %}
+
+        {% if can.can_save_template %}
+        <form method="post" class="kpi-hr-action">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <button type="submit" name="action" value="save_template" class="kpi-hv-btn is-sm is-outline-muted" title="{% trans 'Reuse these KPI rows for the same position' %}">
+                <i class="fas fa-copy"></i> {% trans "Save as template" %}
+            </button>
+        </form>
+        {% endif %}
+
+        {% if can.can_delete %}
+        <form method="post" class="kpi-hr-action ml-auto">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+            <button type="submit" name="action" value="delete" class="kpi-hv-btn is-sm kpi-btn-danger"
+                    data-confirm="{% trans 'Delete this KPI sheet? The employee will have to create it again.' %}">
+                <i class="fas fa-trash-alt"></i> {% trans "Delete sheet" %}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>

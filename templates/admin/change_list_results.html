@@ -10,7 +10,7 @@
 <thead>
 <tr>
 {% for header in result_headers %}
-<!-- <th scope="col"{{  header.class_attrib  }}> -->
+{% comment %} <th scope="col"{{  header.class_attrib  }}> {% endcomment %}
 <th {{  header.class_attrib  }}>
   <div class="headertext">{% if header.sortable %}{{  header.text|capfirst  }}{% else %}<span>{{  header.text|capfirst  }}</span>{% endif %}</div>
 </th>{% endfor %}

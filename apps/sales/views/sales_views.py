@@ -4,12 +4,13 @@ from django.contrib.auth.mixins import PermissionRequiredMixin, LoginRequiredMix
 from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from apps.supplychain.models.distributions_models import StDistDaily
-from apps.sales.models.sales_models import RawAPLSO, RawMUSO
+from apps.sales.models.sales_models import RawAPLSO, RawMUSO, RawAPPSO
+from django.db.models import Q
 from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 from apps.sales.forms.stock_daily_distributor_forms import StockDailyDistributorForm
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 from django.http import HttpResponseRedirect, JsonResponse
 from django.views import View
@@ -434,3 +435,134 @@ class RawAplSoDataView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "data": rows,
             }
         )
+
+
+# ╔════════════════════════════════════════════════════════════╗
+# ║  Name: RawAppSoListView & RawAppSoDataView                 ║
+# ║  Type: View                                                ║
+# ║  Purpose: List and DataTable AJAX view for Raw APP-SO      ║
+# ╟────────────────────────────────────────────────────────────╢
+# ║  Path: apps/sales/views/sales_views.py                     ║
+# ║  Created: 2026-10-15 by Antigravity                        ║
+# ║  Updates: Initial creation for Raw APP-SO sales menu       ║
+# ╚════════════════════════════════════════════════════════════╝
+class RawAppSoListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    template_name = "sales/raw_app_so/list.html"
+    permission_required = "sales.view_rawappso"
+
+    def get(self, request, *args, **kwargs):
+        SystemLogService.log(
+            request=request,
+            action=LogAction.READ,
+            module="Sales",
+            feature="Raw APP-SO List",
+            description="User accessed Raw APP-SO List view.",
+            status="SUCCESS",
+            log_type="SYSTEM",
+        )
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return RawAPPSO.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        columns = [
+            {"data": "name"},
+            {"data": "tanggal"},
+            {"data": "kode_produk"},
+            {"data": "produk"},
+            {"data": "branch"},
+            {"data": "outlet"},
+            {"data": "alamat_outlet"},
+            {"data": "qty"},
+            {"data": "faktor_kali"},
+            {"data": "hjp"},
+            {"data": "harga"},
+            {"data": "whse"},
+            {"data": "tanggal_expired"},
+        ]
+
+        context.update(
+            {
+                "translation_key": "raw_app_so",
+                "page_title": "Raw APP-SO",
+                "table_id": "raw_app_so_table",
+                "ajax_url": reverse("sales:raw_app_so_data"),
+                "columns_json": json.dumps(columns),
+            }
+        )
+
+        last_sync = (
+            RawAPPSO.objects.order_by("-cat").values_list("cat", flat=True).first()
+        )
+        context["last_sync"] = last_sync
+
+        return context
+
+
+class RawAppSoDataView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "sales.view_rawappso"
+
+    def get(self, request):
+        SystemLogService.log(
+            request=request,
+            action=LogAction.READ,
+            module="Sales",
+            feature="Raw APP-SO Data",
+            description="User requested Raw APP-SO datatable via AJAX.",
+            status="SUCCESS",
+            log_type="SYSTEM",
+        )
+        draw = int(request.GET.get("draw", 1))
+        start = int(request.GET.get("start", 0))
+        length = int(request.GET.get("length", 25))
+        search = request.GET.get("search[value]", "")
+
+        qs_base = RawAPPSO.objects.filter(deleted=False)
+        qs = qs_base.order_by("cat")
+
+        if search:
+            qs = qs.filter(
+                Q(produk__icontains=search)
+                | Q(kode_produk__icontains=search)
+                | Q(outlet__icontains=search)
+                | Q(name__icontains=search)
+                | Q(facno__icontains=search)
+                | Q(branch__icontains=search)
+            )
+
+        total_all = qs_base.count()
+        total_filtered = qs.count()
+        data = qs[start : start + length]
+
+        rows = []
+        for p in data:
+            rows.append(
+                {
+                    "name": p.facno or p.name or "-",
+                    "tanggal": p.tanggal or "-",
+                    "kode_produk": p.kode_produk or "-",
+                    "produk": p.produk or "-",
+                    "branch": p.branch or "-",
+                    "outlet": p.outlet or "-",
+                    "alamat_outlet": p.alamat_outlet or "-",
+                    "qty": str(p.qty) if p.qty is not None else "0",
+                    "faktor_kali": str(p.faktor_kali) if p.faktor_kali is not None else "0",
+                    "hjp": str(p.hjp) if p.hjp is not None else "0",
+                    "harga": str(p.harga) if p.harga is not None else "0",
+                    "whse": p.whse or "-",
+                    "tanggal_expired": p.tanggal_expired or "-",
+                }
+            )
+
+        return JsonResponse(
+            {
+                "draw": draw,
+                "recordsTotal": total_all,
+                "recordsFiltered": total_filtered,
+                "data": rows,
+            }
+        )
+

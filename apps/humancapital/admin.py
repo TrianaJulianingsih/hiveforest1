@@ -1,8 +1,8 @@
 from django.contrib import admin
 from apps.humancapital.models.business_models import Business
 from apps.humancapital.models.employee_models import Assignment, Position, Organization, OrganizationType
-from apps.humancapital.models.structure_models import Employee, EmployeeTitle
-from apps.base.models.people import Gender
+from apps.humancapital.models.structure_models import Employee, EmployeeTitle, EmployeeLevel
+from apps.base.models.people_models import Gender
 from apps.base.admin_base import BaseModelAdmin, PandasImportMixin
 from apps.base.admin_utils import MassActionMixin
 
@@ -310,7 +310,7 @@ def person_field_display(field_name, label=None):
 # ╚════════════════════════════════════════════════════════════╝ 
 @admin.register(Employee)
 class EmployeeAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
-    list_display = BaseModelAdmin.list_display_id + ('code',) + BaseModelAdmin.list_display_name  + ('hired', 'terminated', 'employment_status',) + \
+    list_display = BaseModelAdmin.list_display_id + ('code',) + BaseModelAdmin.list_display_name + ('employee_level', 'hired', 'terminated', 'employment_status',) + \
         ('person', 'person__initial', 'person__nickname', 'person__gender', 'person__dob', 'person__national_id', 'person__tax_id',) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ('name',)
     list_per_page = 1000
@@ -330,7 +330,7 @@ class EmployeeAdmin(PandasImportMixin, MassActionMixin, BaseModelAdmin):
     fields = None
     fieldsets = (
         ('Primary Info', {
-            'fields': ('code', 'person', 'name', 'email', 'description', 'remark',)
+            'fields': ('code', 'person', 'name', 'email', 'employee_level', 'description', 'remark',)
         }),
         ('References', {
             'fields': ('hired', 'terminated', 'employment_status',)
@@ -429,6 +429,21 @@ class EmployeeTitleAdmin(MassActionMixin, BaseModelAdmin):
         ("initial", "shortname",) + BaseModelAdmin.list_display_info + BaseModelAdmin.list_display_last
     list_display_links = ("name",)
     search_fields = BaseModelAdmin.search_fields + ("code", "initial", "shortname",)
+
+
+@admin.register(EmployeeLevel)
+class EmployeeLevelAdmin(MassActionMixin, BaseModelAdmin):
+    list_display = (
+        BaseModelAdmin.list_display_id
+        + ('code',)
+        + BaseModelAdmin.list_display_name
+        + ('initial', 'shortname', 'sort_rank')
+        + BaseModelAdmin.list_display_info
+        + BaseModelAdmin.list_display_last
+    )
+    list_display_links = ('name',)
+    search_fields = BaseModelAdmin.search_fields + ('code', 'initial', 'shortname')
+    ordering = ('sort_rank', 'name')
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: OrganizationAdmin                                   ║

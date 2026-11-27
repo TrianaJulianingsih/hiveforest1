@@ -1,0 +1,626 @@
+
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    .mti-page,
+    .mti-page * {
+        box-sizing: border-box;
+    }
+
+    .mti-page {
+        background: #f3f8fb;
+        min-height: 100vh;
+        padding: 16px 20px 40px;
+        font-family: Arial, sans-serif;
+        color: #064763;
+    }
+
+    .mti-container {
+        max-width: 1140px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    /* BREADCRUMB */
+    .mti-breadcrumb {
+        font-size: 12px;
+        color: #658298;
+        margin-bottom: 12px;
+    }
+
+    .mti-breadcrumb a {
+        color: #658298;
+        text-decoration: none;
+    }
+
+    .mti-breadcrumb strong {
+        color: #005578;
+    }
+
+    /* EMPLOYEE PROFILE */
+    .mti-profile {
+        background: #fff;
+        border-radius: 12px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 25px rgba(0, 70, 100, .05);
+    }
+
+    .mti-avatar {
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: #19799c;
+        color: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    .mti-profile-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mti-profile-info h2 {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 6px;
+        color: #064d6b;
+        overflow-wrap: anywhere;
+    }
+
+    .mti-profile-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        font-size: 12px;
+        color: #658298;
+    }
+
+    .mti-profile-meta strong {
+        color: #123d52;
+    }
+
+    .mti-back {
+        margin-left: auto;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #075b7e;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: bold;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .mti-back:hover {
+        background: #03435d;
+        color: white;
+        text-decoration: none;
+    }
+
+    /* STATISTICS */
+    .mti-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .mti-stat {
+        position: relative;
+        min-width: 0;
+        min-height: 85px;
+        border-radius: 12px;
+        padding: 15px 18px;
+        background: linear-gradient(120deg, #11617e, #1981a7);
+        color: white;
+        overflow: hidden;
+    }
+
+    .mti-stat:nth-child(2) {
+        background: linear-gradient(120deg, #287e9f, #4098b9);
+    }
+
+    .mti-stat-label {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 6px;
+    }
+
+    .mti-stat-value {
+        font-size: 32px;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    .mti-stat-icon {
+        position: absolute;
+        right: 16px;
+        top: 24px;
+        font-size: 25px;
+        opacity: .2;
+    }
+
+    /* TABLE CARD */
+    .mti-table-card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 24px rgba(0, 55, 80, .04);
+    }
+
+    .mti-table-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+    }
+
+    .mti-table-heading h3 {
+        font-size: 14px;
+        font-weight: bold;
+        color: #064d6b;
+        margin: 0;
+    }
+
+    .mti-count {
+        margin-left: auto;
+        background: #edf3f7;
+        border-radius: 30px;
+        padding: 4px 9px;
+        font-size: 12px;
+        color: #607d90;
+    }
+
+    .mti-export {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 10px;
+        border: 1px solid #2c83ac;
+        background: white;
+        color: #075b7e;
+        font-size: 12px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .mti-export:hover {
+        background: #edf7fb;
+        color: #075b7e;
+    }
+
+    .mti-table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mti-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 12px;
+    }
+
+    .mti-table th {
+        background: #e7f3f9;
+        color: #064d6b;
+        text-align: left;
+        padding: 9px;
+        font-weight: bold;
+    }
+
+    .mti-table td {
+        padding: 9px;
+        border-bottom: 1px solid #e1ebf0;
+    }
+
+    .mti-table tbody tr:nth-child(even) {
+        background: #f7fafc;
+    }
+
+    .mti-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .mti-table th,
+    .mti-table td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        vertical-align: middle;
+        line-height: 1.45;
+    }
+
+    .mti-table th:nth-child(1) { width: 19%; }
+    .mti-table th:nth-child(2) { width: 8%; }
+    .mti-table th:nth-child(3) { width: 35%; }
+    .mti-table th:nth-child(4) { width: 9%; }
+    .mti-table th:nth-child(5) { width: 10%; }
+    .mti-table th:nth-child(6) { width: 9%; }
+    .mti-table th:nth-child(7) { width: 10%; }
+
+    .mti-employee-name {
+        color: #0875a5;
+        font-weight: bold;
+    }
+
+    .mti-pill {
+        display: inline-block;
+        min-width: 28px;
+        padding: 5px 8px;
+        border-radius: 30px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 12px;
+    }
+
+    .mti-pill-success {
+        background: #d7f3e2;
+        color: #16834a;
+    }
+
+    .mti-pill-neutral {
+        background: #edf3f7;
+        color: #607d90;
+    }
+
+    .mti-empty {
+        text-align: center;
+        padding: 20px 12px !important;
+        color: #738c9b;
+    }
+
+    .mti-info {
+        background: #e5f3f9;
+        border-left: 4px solid #1687b6;
+        padding: 12px 15px;
+        border-radius: 0 12px 12px 0;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    /* TABLET / HALF SCREEN */
+    @media (max-width: 1000px) {
+        .mti-page {
+            padding: 14px 16px 32px;
+        }
+
+        .mti-profile {
+            padding: 12px 15px;
+            gap: 15px;
+        }
+
+        .mti-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .mti-table th,
+        .mti-table td {
+            padding: 9px 8px;
+            font-size: 12px;
+        }
+
+        .mti-table th:nth-child(1) { width: 20%; }
+        .mti-table th:nth-child(2) { width: 9%; }
+        .mti-table th:nth-child(3) { width: 25%; }
+        .mti-table th:nth-child(4) { width: 10%; }
+        .mti-table th:nth-child(5) { width: 13%; }
+        .mti-table th:nth-child(6) { width: 11%; }
+        .mti-table th:nth-child(7) { width: 12%; }
+    }
+
+    /* MOBILE */
+    @media (max-width: 600px) {
+        .mti-page {
+            padding: 12px 10px 25px;
+        }
+
+        .mti-profile {
+            padding: 12px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .mti-avatar {
+            width: 48px;
+            height: 48px;
+            font-size: 18px;
+        }
+
+        .mti-profile-info h2 {
+            font-size: 17px;
+        }
+
+        .mti-profile-meta {
+            font-size: 12px;
+        }
+
+        .mti-back {
+            margin-left: auto;
+        }
+
+        .mti-stats {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .mti-stat {
+            min-height: 78px;
+            padding: 12px 15px;
+        }
+
+        .mti-stat-value {
+            font-size: 32px;
+        }
+
+        .mti-table-heading {
+            flex-wrap: wrap;
+            padding: 11px 12px;
+        }
+
+        .mti-table-heading h3 {
+            font-size: 14px;
+        }
+
+        .mti-export {
+            font-size: 11px;
+        }
+
+        .mti-table {
+            min-width: 700px;
+        }
+
+        .mti-table th,
+        .mti-table td {
+            font-size: 11px;
+        }
+
+        .mti-info {
+            padding: 9px;
+            font-size: 12px;
+        }
+    }
+</style>
+
+<div class="mti-page">
+    <div class="mti-container">
+
+        <!-- BREADCRUMB -->
+        <div class="mti-breadcrumb">
+            <a href="{% url 'learning_user_dashboard' %}">
+                Dashboard
+            </a>
+            &nbsp;›&nbsp;
+            <a href="{% url 'learning_idp_training' %}">
+                IDP
+            </a>
+            &nbsp;›&nbsp;
+            <strong>My Team IDP</strong>
+        </div>
+
+        <!-- EMPLOYEE PROFILE -->
+        <div class="mti-profile">
+
+            <div class="mti-avatar">
+                {{ employee_name|first|upper }}
+            </div>
+
+            <div class="mti-profile-info">
+                <h2>{{ employee_name|upper }}</h2>
+
+                <div class="mti-profile-meta">
+                    <span>
+                        NIP:
+                        <strong>{{ employee_nip|default:"-" }}</strong>
+                    </span>
+
+                    <span>
+                        Posisi:
+                        <strong>{{ employee_position|default:"-" }}</strong>
+                    </span>
+
+                    <span>
+                        Departemen:
+                        <strong>{{ employee_department|default:"-" }}</strong>
+                    </span>
+                </div>
+            </div>
+
+            <a href="{% url 'learning_idp_training' %}"
+               class="mti-back">
+                ‹ Kembali
+            </a>
+
+        </div>
+
+        <!-- STATISTICS -->
+        <div class="mti-stats">
+
+            <div class="mti-stat">
+                <div class="mti-stat-label">
+                    TIM LANGSUNG (ATASAN 1)
+                </div>
+
+                <div class="mti-stat-value">
+                    {{ direct_team_count }}
+                </div>
+
+                <div class="mti-stat-icon">👤</div>
+            </div>
+
+            <div class="mti-stat">
+                <div class="mti-stat-label">
+                    SELURUH TIM BAWAHAN
+                </div>
+
+                <div class="mti-stat-value">
+                    {{ all_team_count }}
+                </div>
+
+                <div class="mti-stat-icon">👥</div>
+            </div>
+
+        </div>
+
+        <!-- DIRECT TEAM -->
+        <div class="mti-table-card">
+
+            <div class="mti-table-heading">
+                <h3>♟ Tim Langsung (Atasan 1)</h3>
+
+                <button type="button"
+                        class="mti-export"
+                        disabled
+                        title="Export Excel akan tersedia setelah integrasi backend">
+                    ↓ Download Excel Tim
+                </button>
+
+                <span class="mti-count">
+                    {{ direct_team_count }}
+                </span>
+            </div>
+
+            <div class="mti-table-scroll">
+                <table class="mti-table">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>NIP</th>
+                            <th>Posisi</th>
+                            <th>E-Course</th>
+                            <th>Online/Offline</th>
+                            <th>Completed</th>
+                            <th>Completion Target</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for member in direct_team %}
+                        <tr>
+                            <td class="mti-employee-name">
+                                {{ member.name }}
+                            </td>
+
+                            <td>{{ member.nip }}</td>
+                            <td>{{ member.position }}</td>
+                            <td>{{ member.ecourse_count }}</td>
+                            <td>{{ member.online_offline_count }}</td>
+
+                            <td>
+                                <span class="mti-pill mti-pill-success">
+                                    {{ member.completed_count }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="mti-pill mti-pill-neutral">
+                                    {{ member.completion_target }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="mti-empty">
+                                Belum ada data tim langsung.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ALL TEAM -->
+        <div class="mti-table-card">
+
+            <div class="mti-table-heading">
+                <h3>👥 Seluruh Tim Bawahan</h3>
+
+                <span class="mti-count">
+                    {{ all_team_count }}
+                </span>
+            </div>
+
+            <div class="mti-table-scroll">
+                <table class="mti-table">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>NIP</th>
+                            <th>Posisi</th>
+                            <th>E-Course</th>
+                            <th>Online/Offline</th>
+                            <th>Completed</th>
+                            <th>Completion Target</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for member in all_team %}
+                        <tr>
+                            <td class="mti-employee-name">
+                                {{ member.name }}
+                            </td>
+
+                            <td>{{ member.nip }}</td>
+                            <td>{{ member.position }}</td>
+                            <td>{{ member.ecourse_count }}</td>
+                            <td>{{ member.online_offline_count }}</td>
+
+                            <td>
+                                <span class="mti-pill mti-pill-success">
+                                    {{ member.completed_count }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="mti-pill mti-pill-neutral">
+                                    {{ member.completion_target }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="mti-empty">
+                                Belum ada data seluruh tim bawahan.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="mti-info">
+            ℹ️ <strong>Informasi:</strong>
+            <strong>Tim Langsung</strong> adalah bawahan langsung Anda
+            (Atasan 1).
+
+            <strong>Seluruh Tim Bawahan</strong> mencakup semua bawahan
+            pada setiap level, baik langsung maupun tidak langsung.
+
+            Data tim nantinya akan diambil dari struktur organisasi
+            HiveForest. Tombol Download Excel akan mencakup
+            seluruh level bawahan setelah fitur export terintegrasi.
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,347 @@
+{% extends 'main.html' %}
+{% load static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
+  <style>
+    .product-page-heading { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:16px; }
+    .product-page-heading h1 { margin:0 0 2px; }
+    .product-page-heading p { margin:0; color:#6c757d; }
+    .product-filter-card, .product-result-card { border:1px solid #e1e5ea; box-shadow:0 2px 8px rgba(33,37,41,.04); }
+    .product-filter-card { margin-bottom:18px; }
+    .product-filter-card .card-header { padding:12px 16px; background:#fff; border-bottom:1px solid #edf0f2; }
+    .product-filter-card .card-body { padding:14px 16px 16px; }
+    .product-filter-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)) auto; align-items:end; gap:12px; }
+    .product-filter-card .form-group { margin-bottom:0; min-width:0; }
+    .product-filter-card label { display:block; margin-bottom:5px; color:#343a40; font-size:12px; font-weight:600; }
+    .filter-step { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-right:5px; border-radius:50%; color:#246ba5; background:#e9f2fb; font-size:11px; font-weight:700; }
+    .product-filter-card .btn-group, .product-filter-card .multiselect { width:100% !important; }
+    .product-filter-card .multiselect { display:flex; align-items:center; justify-content:space-between; min-height:38px; overflow:hidden; text-align:left; }
+    .product-filter-card .multiselect-selected-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .product-filter-card .multiselect-container { min-width:100%; max-width:460px; }
+    .product-filter-card .multiselect-container.dropdown-menu .multiselect-filter-hidden { display:none !important; }
+    .filter-actions { display:flex; align-items:center; gap:8px; min-height:38px; white-space:nowrap; }
+    .filter-actions .btn { min-height:38px; }
+
+    .column-picker-btn { min-height:38px; overflow:hidden; color:#495057 !important; background:#fff !important; border:1px solid #ced4da !important; text-align:left; text-overflow:ellipsis; white-space:nowrap; opacity:1 !important; }
+    #productColMenu { width:330px; max-height:360px; padding:0; overflow:hidden; }
+    .column-tools { padding:10px; border-bottom:1px solid #e4e8eb; background:#f8f9fa; }
+    .select-all-item, .product-col-item { display:flex; align-items:flex-start; gap:8px; margin:0; cursor:pointer; }
+    .select-all-item { padding:4px 2px; font-weight:600; }
+    #productColMenuList { max-height:265px; overflow-y:auto; }
+    .product-col-item { padding:8px 11px; border-bottom:1px solid #f0f2f4; font-weight:400 !important; }
+    .product-col-item:hover { background:#f3f7fa; }
+    .product-col-item input { margin-top:3px; }
+    .product-col-item .seat { display:block; color:#7a8792; font-size:11px; }
+
+    .product-empty-state { padding:42px 20px; border:1px dashed #cfd6dc; border-radius:4px; color:#6c757d; background:#fbfcfd; text-align:center; }
+    .product-empty-state i { display:block; margin-bottom:10px; color:#9aa5af; font-size:28px; }
+    .product-empty-state strong { display:block; margin-bottom:3px; color:#343a40; font-size:15px; }
+    .product-result-card > .card-header { min-height:50px; padding:10px 14px; background:#fff; border-bottom:1px solid #e6e9ec; }
+    .result-title { color:#2f363d; font-size:14px; font-weight:600; }
+    .result-meta { margin-top:2px; color:#6c757d; font-size:12px; }
+    .product-group-tabs { padding:8px 10px 0; border-bottom:1px solid #dee2e6; background:#f7f8fa; overflow-x:auto; }
+    .product-group-tabs .nav { min-width:max-content; }
+    .product-group-tabs .nav-link { color:#596b7b; cursor:pointer; font-size:12px; font-weight:600; }
+
+    .product-matrix-wrapper { position:relative; max-height:64vh; overflow:auto; }
+    .product-matrix-wrapper table { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; }
+    .product-matrix-wrapper thead th { position:sticky; top:0; z-index:4; padding:9px 8px; color:#384b5c; background:#eef1f4; text-align:center; vertical-align:middle; }
+    .product-matrix-wrapper td { padding:8px; text-align:center; vertical-align:middle; }
+    .product-matrix-wrapper .hv-sticky-col { position:sticky; left:0; z-index:3; min-width:250px; max-width:250px; background:#fff; text-align:left; }
+    .product-matrix-wrapper thead .hv-sticky-col { z-index:6; background:#eef1f4; }
+    .product-row:hover td, .product-row:hover .hv-sticky-col { background:#f7fbfe; }
+    .product-group-head td { background:#e5e9ed !important; color:#34495a; font-weight:700; text-align:left; }
+    .product-name { display:block; overflow:hidden; color:#303d49; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .product-sub { display:block; overflow:hidden; color:#7a8792; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .mr-head-content { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; text-align:center; }
+    .mr-name { display:block; width:100%; max-width:150px; margin:0 auto; overflow:hidden; font-size:12px; font-weight:600; line-height:1.25; text-align:center; text-overflow:ellipsis; white-space:normal; }
+    .mr-seat { display:block; width:100%; max-width:150px; margin:2px auto 0; overflow:hidden; color:#6c757d; font-size:10px; line-height:1.2; text-align:center; text-overflow:ellipsis; white-space:normal; }
+    .bulk-col { display:inline-block; margin-top:5px; }
+    .matrix-toggle { font-size:16px; transition:transform .12s ease,color .12s ease; }
+    .matrix-toggle.on { color:#15935c; }
+    .matrix-toggle.off { color:#8b99a5; }
+    .matrix-toggle:hover { transform:scale(1.12); }
+    .matrix-toggle.is-busy { color:#b5bec5; pointer-events:none; }
+    #productMatrixToast { display:none; position:fixed; right:18px; bottom:18px; z-index:1080; min-width:280px; }
+
+    @media (max-width:991.98px) { .product-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .filter-submit-group { grid-column:1/-1; } }
+    @media (max-width:575.98px) { .product-filter-grid { grid-template-columns:1fr; } .filter-submit-group { grid-column:auto; } .product-page-heading .btn { width:100%; } }
+  </style>
+{% endblock %}
+
+{% block content %}
+  {% get_translations 'product_assignment' as t %}
+  <div class="product-page-heading">
+    <div>
+      <h1>{{ t.page_title }}</h1>
+    </div>
+  </div>
+
+  {% if mapping_issue_count %}
+    <div class="alert alert-warning py-2"><i class="fas fa-map-signs mr-1"></i>{{ mapping_issue_count }} {{ t.msg_hidden_medreps }}</div>
+  {% endif %}
+
+  <div class="card product-filter-card">
+    <div class="card-header"><strong><i class="fas fa-filter text-muted mr-2"></i>{{ t.filter_title }}</strong></div>
+    <div class="card-body">
+      <form method="post" id="productFilterForm">
+        {% csrf_token %}
+        <div class="product-filter-grid">
+          <div class="form-group">
+            <label for="businessFilter"><span class="filter-step">1</span>{{ t.lbl_business }}</label>
+            <select id="businessFilter" name="business" class="form-control" required>
+              <option value="">{{ t.ph_business }}</option>
+              {% for business in businesses %}<option value="{{ business.id }}" {% if selected_business_id == business.id %}selected{% endif %}>{{ business.name }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="groupFilter"><span class="filter-step">2</span>{{ t.lbl_product_group }}</label>
+            <select id="groupFilter" name="group" class="form-control" multiple>
+              {% for group in group_options %}<option value="{{ group.id }}" data-business="{{ group.business_id|default:'' }}" {% if group.id|stringformat:'s' in selected_group_ids %}selected{% endif %}>{{ group.name }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="productColBtn"><span class="filter-step">3</span>{{ t.lbl_visible_medreps }}</label>
+            <div class="dropdown w-100">
+              <button class="custom-select column-picker-btn w-100" type="button" id="productColBtn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">{{ t.ph_medreps }}</button>
+              <div class="dropdown-menu dropdown-menu-right" id="productColMenu" aria-labelledby="productColBtn">
+                <div class="column-tools">
+                  <input type="search" class="form-control form-control-sm mb-2" id="productColSearch" placeholder="{{ t.ph_search_medrep }}" autocomplete="off">
+                  <label class="select-all-item"><input type="checkbox" id="productColSelectAll"><span>{{ t.lbl_select_all_medreps }}</span></label>
+                </div>
+                <div id="productColMenuList">
+                  {% for option in medrep_options %}
+                    <label class="product-col-item" data-business="{{ option.business.id|default:'' }}" data-search="{{ option.holder_label }} {{ option.position.name }}">
+                      <input type="checkbox" class="product-col-check" name="medrep" value="{{ option.position.id }}" {% if selected_medrep_ids %}{% if option.position.id|stringformat:'s' in selected_medrep_ids %}checked{% endif %}{% else %}checked{% endif %}>
+                      <span>{{ option.holder_label }}<span class="seat">{{ option.position.name }}</span></span>
+                    </label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group filter-submit-group">
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary px-3" id="showProductMatrixBtn" {% if not matrix_ready %}disabled{% endif %}><i class="fas fa-table mr-1"></i> {{ t.btn_show_matrix }}</button>
+              {% if selected_business_id or selected_group_ids %}<button type="submit" name="reset" value="1" class="btn btn-light">{{ t.btn_reset }}</button>{% endif %}
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if not matrix_ready %}
+    <div class="product-empty-state"><i class="fas fa-filter"></i><strong>{{ t.empty_title }}</strong>{{ t.empty_hint }}</div>
+  {% else %}
+    {% if not column_options %}<div class="alert alert-warning">{{ t.msg_no_active_medrep }}</div>{% endif %}
+    <div class="card product-result-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="result-title">{{ t.matrix_title }}</div>
+      </div>
+
+      {% if product_groups|length > 1 %}
+        <div class="product-group-tabs"><ul class="nav nav-tabs border-0" id="productGroupTabs"><li class="nav-item"><a class="nav-link active" data-group="all">{{ t.tab_all }} <span class="badge badge-light">{{ total_product_count }}</span></a></li>{% for section in product_groups %}<li class="nav-item"><a class="nav-link" data-group="{{ section.group.id|default:'none' }}">{{ section.group.name|default:t.lbl_no_group }} <span class="badge badge-light">{{ section.rows|length }}</span></a></li>{% endfor %}</ul></div>
+      {% endif %}
+
+      <div class="card-body p-0">
+        <div class="table-responsive product-matrix-wrapper">
+          <table class="table table-bordered mb-0" id="productMatrixTable">
+            <thead><tr><th class="hv-sticky-col">{{ t.col_product }}</th>{% for option in column_options %}<th class="mrcol mrcol-{{ option.position.id }}" style="min-width:145px"><div class="mr-head-content"><span class="mr-name">{{ option.holder_label }}</span><span class="mr-seat">{{ option.position.name }}</span><i class="fas fa-check-square text-info bulk-col" title="{{ t.tip_assign_visible }} {{ option.holder_label }}" data-position-id="{{ option.position.id }}" data-assignment-name="{{ option.holder_label }}"></i></div></th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for section in product_groups %}
+                <tr class="product-group-head" data-group="{{ section.group.id|default:'none' }}"><td colspan="{{ column_options|length|add:1 }}">{{ section.group.name|default:t.lbl_no_product_group }}</td></tr>
+                {% for row in section.rows %}
+                  <tr class="product-row" data-group="{{ section.group.id|default:'none' }}">
+                    <td class="hv-sticky-col"><span class="product-name" title="{{ row.product.name }}">{{ row.product.name }}</span><span class="product-sub">{{ row.product.code|default:'-' }}{% if row.product.subgroup %} &middot; {{ row.product.subgroup.name }}{% endif %}</span></td>
+                    {% for option in column_options %}<td class="mrcol mrcol-{{ option.position.id }}"><i class="matrix-toggle {% if option.position.id in row.active_position_ids %}fas fa-check-circle on{% else %}far fa-circle off{% endif %}" data-product-id="{{ row.product.id }}" data-product-name="{{ row.product.name }}" data-position-id="{{ option.position.id }}" data-assignment-name="{{ option.holder_label }}" data-active="{% if option.position.id in row.active_position_ids %}1{% else %}0{% endif %}" style="cursor:pointer"></i></td>{% endfor %}
+                  </tr>
+                {% empty %}<tr><td colspan="{{ column_options|length|add:1 }}" class="text-center text-muted py-4">{{ t.msg_no_products }}</td></tr>{% endfor %}
+              {% empty %}<tr><td colspan="{{ column_options|length|add:1 }}" class="text-center text-muted py-4">{{ t.msg_no_products }}</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  {% endif %}
+
+  <div id="productMatrixToast" class="alert alert-success shadow" role="status" aria-live="polite"></div>
+
+  <div class="modal fade" id="productAssignModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" role="document"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">{{ t.page_title }}</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+      <div class="modal-body"><p class="mb-1">{{ t.col_product }}: <strong id="modalProductName"></strong></p><p class="mb-2">{{ t.lbl_medrep }}: <strong id="modalMedrepName"></strong></p><input type="hidden" id="modalProductId"><input type="hidden" id="modalPositionId"><div id="modalActionSection" class="mb-2 text-info small"></div><div class="form-group mb-0"><label for="modalEffective">{{ t.lbl_effective_termination }}</label><input type="date" class="form-control form-control-sm" id="modalEffective"></div></div>
+      <div class="modal-footer d-flex justify-content-between"><button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button><div><button type="button" class="btn btn-sm btn-danger" id="matrixUnassign" style="display:none">{{ t.btn_unassign }}</button><button type="button" class="btn btn-sm btn-success" id="matrixAssign">{{ t.btn_assign }}</button></div></div>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="productBulkModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" role="document"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">{{ t.modal_bulk_title }}</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+      <div class="modal-body"><p class="mb-1">{{ t.lbl_medrep }}: <strong id="bulkMedrepName"></strong></p><input type="hidden" id="bulkPositionId"><div class="alert alert-info p-2 mb-2 small">{{ t.msg_bulk_prefix }} <strong><span id="bulkProductCount">0</span></strong> {{ t.msg_bulk_hint }}</div><div class="form-group mb-0"><label for="bulkEffective">{{ t.lbl_effective_date }}</label><input type="date" class="form-control form-control-sm" id="bulkEffective"></div></div>
+      <div class="modal-footer d-flex justify-content-between"><button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button><button type="button" class="btn btn-sm btn-success" id="bulkAssignConfirm">{{ t.btn_assign_all }}</button></div>
+    </div></div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% get_translations 'product_assignment' as t %}
+  <script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
+  <script>
+    $(function () {
+      const labels = {
+        business: '{{ t.ph_business|escapejs }}', group: '{{ t.ph_group|escapejs }}',
+        allMedreps: '{{ t.lbl_all_medreps|escapejs }}', noMedreps: '{{ t.lbl_no_medreps|escapejs }}',
+        medrepsSelected: '{{ t.lbl_medreps_selected|escapejs }}', loading: '{{ t.btn_loading|escapejs }}',
+        currentlyAssigned: '{{ t.msg_currently_assigned|escapejs }}', willAssign: '{{ t.msg_will_assign|escapejs }}',
+        saving: '{{ t.btn_saving|escapejs }}', assigned: '{{ t.msg_assigned|escapejs }}',
+        unassigned: '{{ t.msg_unassigned|escapejs }}', noChange: '{{ t.msg_no_change|escapejs }}',
+        saveFailed: '{{ t.msg_save_failed|escapejs }}', assign: '{{ t.btn_assign|escapejs }}',
+        unassign: '{{ t.btn_unassign|escapejs }}', assigning: '{{ t.btn_assigning|escapejs }}',
+        assignAll: '{{ t.btn_assign_all|escapejs }}', bulkAssigned: '{{ t.msg_bulk_assigned|escapejs }}',
+        bulkSkipped: '{{ t.msg_bulk_skipped|escapejs }}', selectAll: '{{ t.ph_select_all|escapejs }}'
+      };
+      const TODAY = '{{ today|date:"Y-m-d" }}';
+      const $business = $('#businessFilter');
+      const $group = $('#groupFilter');
+
+      if (window.location.search) {
+        const page = new URLSearchParams(window.location.search).get('page');
+        const clean = window.location.pathname + (page ? '?page=' + encodeURIComponent(page) : '');
+        if (clean !== window.location.pathname + window.location.search) { window.history.replaceState({}, document.title, clean); }
+      }
+
+      $business.multiselect({ enableFiltering:true, enableCaseInsensitiveFiltering:true, buttonWidth:'100%', maxHeight:300, nonSelectedText:labels.business, numberDisplayed:1 });
+      const initMulti = function ($select, placeholder) {
+        $select.multiselect({ includeSelectAllOption:true, selectAllText:labels.selectAll, enableFiltering:true, enableCaseInsensitiveFiltering:true, buttonWidth:'100%', maxHeight:300, nonSelectedText:placeholder, allSelectedText:placeholder, numberDisplayed:1 });
+      };
+      initMulti($group, labels.group);
+
+      function filterMasterOptions() {
+        const businessId = String($business.val() || '');
+        $group.find('option').each(function () {
+          const visible = !!businessId && String($(this).data('business') || '') === businessId;
+          $(this).prop('disabled', !visible).prop('hidden', !visible);
+          if (!visible) { this.selected = false; }
+        });
+        $group.multiselect('rebuild');
+
+        $('.product-col-item').each(function () {
+          const visible = !!businessId && String($(this).data('business') || '') === businessId;
+          $(this).toggle(visible).find('.product-col-check').prop('disabled', !visible);
+          if (!visible) { $(this).find('.product-col-check').prop('checked', false); }
+        });
+        syncMedrepFilter();
+        syncFilterState();
+      }
+
+      function filtersReady() { return !!$business.val() && ($group.val() || []).length > 0; }
+      function syncFilterState() { $('#showProductMatrixBtn').prop('disabled', !filtersReady()); }
+
+      $business.on('change', filterMasterOptions);
+      $group.on('change', syncFilterState);
+
+      $('#productColMenu').on('click', function (event) { event.stopPropagation(); });
+      $('#productColSearch').on('input', function () {
+        const query = String($(this).val() || '').trim().toLowerCase();
+        $('#productColMenuList .product-col-item:visible').each(function () { $(this).toggle(String($(this).data('search') || '').toLowerCase().indexOf(query) !== -1); });
+      });
+      function syncMedrepFilter() {
+        const $available = $('.product-col-check:not(:disabled)');
+        const selected = $available.filter(':checked').length;
+        const total = $available.length;
+        $('#productColSelectAll').prop('checked', total > 0 && selected === total).prop('indeterminate', selected > 0 && selected < total);
+        $('#productColBtn').text(selected > 0 && selected < total ? selected + ' ' + labels.medrepsSelected : (total ? labels.allMedreps : labels.noMedreps));
+      }
+      $('.product-col-check').on('change', syncMedrepFilter);
+      $('#productColSelectAll').on('change', function () { $('.product-col-check:not(:disabled)').prop('checked', this.checked); syncMedrepFilter(); });
+
+      filterMasterOptions();
+      $('#productFilterForm').on('submit', function (event) {
+        if ($(document.activeElement).attr('name') === 'reset') { return; }
+        if (!filtersReady()) { event.preventDefault(); return; }
+        $('#showProductMatrixBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> ' + labels.loading);
+      });
+
+      $('#productGroupTabs').on('click', '.nav-link', function () {
+        const target = String($(this).data('group'));
+        $('#productGroupTabs .nav-link').removeClass('active');
+        $(this).addClass('active');
+        if (target === 'all') { $('.product-row, .product-group-head').show(); }
+        else { $('.product-group-head').hide(); $('.product-row').each(function () { $(this).toggle(String($(this).data('group')) === target); }); }
+      });
+
+      let toastTimer = null;
+      function toast(message, ok) {
+        const $toast = $('#productMatrixToast');
+        $toast.removeClass('alert-success alert-danger').addClass(ok === false ? 'alert-danger' : 'alert-success').text(message).fadeIn(120);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { $toast.fadeOut(300); }, 3400);
+      }
+      function rowFor(productId) { return $('.product-row').filter(function () { return $(this).find('.matrix-toggle[data-product-id="' + productId + '"]').length > 0; }); }
+      function paintCell($row, positionId, active) {
+        $row.find('.matrix-toggle[data-position-id="' + positionId + '"]').removeClass('fas fa-check-circle on far fa-circle off').addClass(active ? 'fas fa-check-circle on' : 'far fa-circle off').data('active', active ? 1 : 0);
+      }
+      function postAssignment(action, productIds, positionId, effectiveDate) {
+        const payload = { csrfmiddlewaretoken:$('[name="csrfmiddlewaretoken"]').first().val(), action:action, effective:effectiveDate, position_id:positionId, 'product_ids[]':productIds };
+        return $.ajax({ url:'{{ save_url }}', type:'POST', data:payload, traditional:true });
+      }
+
+      $('.product-matrix-wrapper').on('click', '.matrix-toggle', function () {
+        const $toggle = $(this);
+        $('#modalProductName').text($toggle.data('product-name'));
+        $('#modalMedrepName').text($toggle.data('assignment-name'));
+        $('#modalProductId').val($toggle.data('product-id'));
+        $('#modalPositionId').val($toggle.data('position-id'));
+        $('#modalEffective').val(TODAY);
+        if ($toggle.data('active') == 1) { $('#modalActionSection').text(labels.currentlyAssigned); $('#matrixUnassign').show(); $('#matrixAssign').hide(); }
+        else { $('#modalActionSection').text(labels.willAssign); $('#matrixUnassign').hide(); $('#matrixAssign').show(); }
+        $('#productAssignModal').modal('show');
+      });
+
+      function runSingle(action, $button, label) {
+        const productId = $('#modalProductId').val();
+        const positionId = $('#modalPositionId').val();
+        const $row = rowFor(productId);
+        $button.prop('disabled', true).text(labels.saving);
+        $row.find('.matrix-toggle').addClass('is-busy');
+        postAssignment(action, [productId], positionId, $('#modalEffective').val())
+          .done(function (response) { if (response.changed > 0) { paintCell($row, positionId, action === 'assign'); } $('#productAssignModal').modal('hide'); toast(response.changed > 0 ? (action === 'assign' ? labels.assigned : labels.unassigned) : labels.noChange); })
+          .fail(function (xhr) { toast(xhr.responseText || labels.saveFailed, false); })
+          .always(function () { $row.find('.matrix-toggle').removeClass('is-busy'); $button.prop('disabled', false).text(label); });
+      }
+      $('#matrixAssign').on('click', function () { runSingle('assign', $(this), labels.assign); });
+      $('#matrixUnassign').on('click', function () { runSingle('unassign', $(this), labels.unassign); });
+
+      function visibleRows() { return $('.product-row').filter(':visible'); }
+      function visibleProductIds() { return visibleRows().map(function () { return $(this).find('.matrix-toggle').first().data('product-id'); }).get(); }
+      $('.product-matrix-wrapper').on('click', '.bulk-col', function (event) {
+        event.stopPropagation();
+        $('#bulkPositionId').val($(this).data('position-id'));
+        $('#bulkMedrepName').text($(this).data('assignment-name'));
+        $('#bulkProductCount').text(visibleProductIds().length);
+        $('#bulkEffective').val(TODAY);
+        $('#productBulkModal').modal('show');
+      });
+      $('#bulkAssignConfirm').on('click', function () {
+        const ids = visibleProductIds();
+        if (!ids.length) { return; }
+        const positionId = $('#bulkPositionId').val();
+        const $rows = visibleRows();
+        const $button = $(this).prop('disabled', true).text(labels.assigning);
+        $rows.find('.matrix-toggle').addClass('is-busy');
+        postAssignment('assign', ids, positionId, $('#bulkEffective').val())
+          .done(function (response) { (response.changed_product_ids || []).forEach(function (productId) { paintCell(rowFor(productId), positionId, true); }); $('#productBulkModal').modal('hide'); toast(response.changed + ' ' + labels.bulkAssigned + ' ' + response.skipped + ' ' + labels.bulkSkipped); })
+          .fail(function (xhr) { toast(xhr.responseText || labels.saveFailed, false); })
+          .always(function () { $rows.find('.matrix-toggle').removeClass('is-busy'); $button.prop('disabled', false).text(labels.assignAll); });
+      });
+    });
+  </script>
+{% endblock %}

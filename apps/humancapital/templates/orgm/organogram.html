@@ -1,0 +1,108 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">{% trans "Organization Management" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Organogram" %}</span></nav>
+
+<div class="og2" id="og2"
+     data-data-url="{% url 'humancapital:orgm-organogram-data' %}"
+     data-version-url="{% url 'humancapital:orgm-organogram-version' %}"
+     data-version="{{ structure_version }}"
+     data-today="{{ today_iso }}"
+     data-position-url="{% url 'humancapital:orgm-position-detail' 0 %}"
+     data-employee-url="{% url 'humancapital:orgm-employee-detail' 0 %}"
+     data-assignment-edit-url="{% url 'humancapital:orgm-assignment-edit' 0 %}"
+     data-position-add-url="{% url 'humancapital:orgm-position-add' %}"
+     data-quick-add-url="{% url 'humancapital:position-quick-add' %}"
+     data-quick-rename-url="{% url 'humancapital:position-quick-rename' pk=0 %}"
+     data-quick-assign-position-url="{% url 'humancapital:position-quick-assign' 0 %}"
+     data-quick-assign-url="{% url 'humancapital:assignment-quick-assign' 0 %}"
+     data-quick-relocate-url="{% url 'humancapital:assignment-quick-relocate' 0 %}"
+     data-employee-search-url="{% url 'humancapital:emp-autocomplete' %}"
+     data-vacant-search-url="{% url 'humancapital:vacant-pos-autocomplete' %}"
+     data-detached="{{ detached_parent_root_count|default:0 }}"
+     data-poll-seconds="30">
+    {{ termination_choices|json_script:"og2-termination" }}
+
+    <div class="og2-toolbar">
+        <div class="og2-find">
+            <i class="fas fa-search"></i>
+            <input type="text" id="og2-find" autocomplete="off" placeholder="{% trans 'Find a person, NIP or position...' %}" aria-label="{% trans 'Find on the chart' %}">
+            <div class="og2-find-results" id="og2-find-results" hidden></div>
+        </div>
+        <select class="orgm-select" id="og2-org" aria-label="{% trans 'Organization' %}">
+            <option value="">{% trans "All organizations" %}</option>
+            {% for o in organizations %}<option value="{{ o.pk }}" {% if o.pk == selected_organization_id %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+        </select>
+        <label class="og2-date" title="{% trans 'Show the structure as it was on a past date' %}">
+            <i class="far fa-calendar-alt"></i>
+            <input type="date" id="og2-asof" max="{{ today_iso }}" value="{{ as_of_date_iso }}" aria-label="{% trans 'As of date' %}">
+        </label>
+        <button type="button" class="og2-today" id="og2-today" {% if not is_historical_view %}hidden{% endif %}><i class="fas fa-undo"></i> {% trans "Back to today" %}</button>
+        <span class="og2-spacer"></span>
+        <div class="og2-btn-group" role="group" aria-label="{% trans 'View' %}">
+            <button type="button" data-og2="zoom-in" title="{% trans 'Zoom in' %}"><i class="fas fa-search-plus"></i></button>
+            <button type="button" data-og2="zoom-out" title="{% trans 'Zoom out' %}"><i class="fas fa-search-minus"></i></button>
+            <button type="button" data-og2="fit" title="{% trans 'Fit to screen' %}"><i class="fas fa-compress-arrows-alt"></i></button>
+        </div>
+        <div class="og2-btn-group" role="group">
+            <button type="button" data-og2="expand" title="{% trans 'Expand all' %}"><i class="fas fa-expand-alt"></i></button>
+            <button type="button" data-og2="collapse" title="{% trans 'Collapse all' %}"><i class="fas fa-compress-alt"></i></button>
+        </div>
+        <div class="og2-btn-group" role="group">
+            <button type="button" data-og2="recent" title="{% trans 'Recent changes' %}"><i class="fas fa-history"></i></button>
+            <button type="button" data-og2="export" title="{% trans 'Download as image' %}"><i class="far fa-image"></i></button>
+            <button type="button" data-og2="fullscreen" title="{% trans 'Full screen' %}"><i class="fas fa-expand"></i></button>
+        </div>
+    </div>
+
+    <div class="og2-statusbar">
+        <span class="og2-live" id="og2-live" title="{% trans 'Checks for changes every 30 seconds' %}"><span class="og2-live-dot"></span> <span id="og2-live-text">{% trans "Live" %}</span></span>
+        <span class="og2-stat"><b id="og2-n-positions">0</b> {% trans "positions" %}</span>
+        <span class="og2-stat"><b id="og2-n-filled">0</b> {% trans "filled" %}</span>
+        <span class="og2-stat vacant"><b id="og2-n-vacant">0</b> {% trans "vacant" %}</span>
+        <span class="og2-historical" id="og2-historical" {% if not is_historical_view %}hidden{% endif %}><i class="fas fa-history"></i> {% trans "Viewing a past date: read-only" %}</span>
+        <span class="og2-detached" id="og2-detached" hidden title="{% trans 'Their manager is outside the current filter or inactive, so they start their own branch.' %}"><i class="fas fa-info-circle"></i> <span></span></span>
+        <span class="og2-spacer"></span>
+        <span class="og2-legend">
+            {# Mini cards drawn like the chart's cards: top stripe = status, dashed border = vacant #}
+            <span><i class="og2-sw new"></i> {% trans "New (30 days)" %}</span>
+            <span><i class="og2-sw probation"></i> {% trans "Probation" %}</span>
+            <span><i class="og2-sw multi"></i> {% trans "Shared seat" %}</span>
+            <span><i class="og2-sw vacant"></i> {% trans "Vacant" %}</span>
+            <span><i class="orgm-org-dot"></i> {% trans "Organization color" %}</span>
+        </span>
+    </div>
+
+    <div class="og2-stage">
+        <div class="og2-canvas" id="og2-canvas"></div>
+        <div class="og2-empty" id="og2-empty" hidden><i class="fas fa-project-diagram"></i><p>{% trans "No positions match these filters." %}</p></div>
+        <div class="og2-loading" id="og2-loading" hidden><i class="fas fa-circle-notch fa-spin"></i></div>
+
+        <aside class="og2-drawer" id="og2-drawer" hidden aria-live="polite">
+            <button type="button" class="og2-drawer-close" data-og2="close" title="{% trans 'Close' %}"><i class="fas fa-times"></i></button>
+            <div id="og2-drawer-body"></div>
+        </aside>
+        <aside class="og2-drawer og2-recent" id="og2-recent" hidden>
+            <button type="button" class="og2-drawer-close" data-og2="close-recent" title="{% trans 'Close' %}"><i class="fas fa-times"></i></button>
+            <h3><i class="fas fa-history"></i> {% trans "Recent changes" %}</h3>
+            <div class="hf-search-input"><i class="fas fa-search"></i><input type="text" id="og2-recent-q" placeholder="{% trans 'Search name or position...' %}"></div>
+            <ol class="og2-recent-list" id="og2-recent-list"></ol>
+        </aside>
+    </div>
+</div>
+
+<div id="og2-toast" class="og2-toast" hidden><i class="fas fa-sync-alt"></i> <span></span></div>
+{{ organogram_orgchart_data|json_script:"og2-chart" }}
+{{ organogram_history_data|json_script:"og2-history" }}
+{% csrf_token %}
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static 'vendor/d3-org-chart/d3.v7.min.js' %}"></script>
+<script src="{% static 'vendor/d3-org-chart/d3-flextree.js' %}"></script>
+<script src="{% static 'vendor/d3-org-chart/d3-org-chart.min.js' %}"></script>
+<script src="{% static 'custom/js/select2.min.js' %}"></script>
+<script src="{% static_v 'custom/js/orgm_organogram.js' %}"></script>
+{% endblock %}

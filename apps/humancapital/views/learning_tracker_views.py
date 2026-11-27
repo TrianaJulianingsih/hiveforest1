@@ -4,6 +4,10 @@ from datetime import datetime, timedelta
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils import timezone
+from apps.humancapital.models.learning_models import (
+    HumancapitalLearningSchedule,
+)
 
 
 @login_required
@@ -91,16 +95,145 @@ def learning_dashboard(request):
         "recent_approvals": recent_approvals,
         "upcoming_schedules": upcoming_schedules,
     }
+    context.update({
+        "total_training": 128,
+        "total_participants": 1248,
+        "new_registrations": 86,
+        "ongoing_training": 14,
+
+        "month_labels": ["Mei", "Jun", "Jul", "Agu", "Sep", "Okt"],
+        "month_values": [42, 84, 99, 112, 150, 160],
+        "total_registrations": 684,
+
+        "approved": 112,
+        "pending": 48,
+        "rejected": 24,
+        "other": 0,
+
+        # Training By Type
+        "training_types": [
+            {"label": "Online", "count": 34, "percentage": 91},
+            {"label": "Inclass", "count": 34, "percentage": 89},
+            {"label": "Eksternal", "count": 34, "percentage": 88},
+        ],
+
+        # Department Performance
+        "department_performance": [
+            {
+                "name": "Human Resources",
+                "participants": 354,
+                "percentage": 94,
+            },
+            {
+                "name": "Finance",
+                "participants": 210,
+                "percentage": 87,
+            },
+            {
+                "name": "Sales",
+                "participants": 286,
+                "percentage": 82,
+            },
+            {
+                "name": "Supply Chain",
+                "participants": 198,
+                "percentage": 78,
+            },
+        ],
+
+        # Top Performing Participants
+        "top_participants": [
+            {
+                "name": "Employee A",
+                "post_test": 95,
+                "pre_test": 95,
+                "completion": "100%",
+                "attendance": "100%",
+                "score": 97.5,
+            },
+            {
+                "name": "Employee B",
+                "post_test": 92,
+                "pre_test": 88,
+                "completion": "100%",
+                "attendance": "100%",
+                "score": 94.0,
+            },
+            {
+                "name": "Employee C",
+                "post_test": 90,
+                "pre_test": 85,
+                "completion": "100%",
+                "attendance": "100%",
+                "score": 92.5,
+            },
+            {
+                "name": "Employee D",
+                "post_test": 88,
+                "pre_test": 82,
+                "completion": "100%",
+                "attendance": "100%",
+                "score": 90.0,
+            },
+            {
+                "name": "Employee E",
+                "post_test": 85,
+                "pre_test": 80,
+                "completion": "100%",
+                "attendance": "100%",
+                "score": 87.5,
+            },
+        ],
+    })
+
 
     return render(
         request,
-        "learning_tracker/dashboard.html",
+        "learning_tracker/admin/dashboard.html",
         context,
     )
+    
 
 @login_required
 def learning_user_dashboard(request):
     # Dummy data: replace with ORM queries when the database integration is ready.
+    
+    schedules = (
+        HumancapitalLearningSchedule.objects
+        .select_related("topic__program__category")
+        .filter(
+            training_type="public",
+            schedule_status="scheduled",
+            start_time__gt=timezone.now(),
+        )
+        .order_by("start_time")
+    )
+
+    public_trainings = []
+
+    for schedule in schedules:
+        registered_count = schedule.enrollments.exclude(
+            approval_status__in=["rejected", "cancelled"]
+        ).count()
+
+        available_seats = max(
+            schedule.quota - registered_count, 0
+        )
+
+        start = timezone.localtime(schedule.start_time)
+        end = timezone.localtime(schedule.end_time)
+
+        public_trainings.append({
+            "id": schedule.id,
+            "title": schedule.topic.name,
+            "date": start.strftime("%d %B %Y"),
+            "time": f"{start:%H.%M} - {end:%H.%M}",
+            "trainer": schedule.trainer_name,
+            "seats": available_seats,
+            "category": schedule.topic.delivery_method.title(),
+            "image_url": "",
+        })
+
     context = {
         "display_name": request.user.first_name or request.user.username.title(),
         "training_complete": 18,
@@ -135,13 +268,8 @@ def learning_user_dashboard(request):
             {"label": "Remedial", "range": "80–89", "count": 7, "color": "#ffbd4a"},
             {"label": "Not Completed", "range": "0–79", "count": 3, "color": "#bfbfbf"},
         ],
-        "public_trainings": [
-            {"title": "Lead with Impact: Essential Skills for New Managers", "date": "18 October 2026", "time": "09.00 - 12.00", "trainer": "Azriel Hardi", "seats": 12, "category": "Classroom", "image_url": ""},
-            {"title": "Data Analysis Fundamentals for Business", "date": "24 October 2026", "time": "13.00 - 16.00", "trainer": "Diana Putri", "seats": 25, "category": "Online", "image_url": ""},
-            {"title": "Effective Communication in the Workplace", "date": "30 October 2026", "time": "10.00 - 12.00", "trainer": "Rizky Maulana", "seats": 50, "category": "Webinar", "image_url": ""},
-            {"title": "Effective Communication in the Workplace", "date": "30 October 2026", "time": "10.00 - 12.00", "trainer": "Rizky Maulana", "seats": 50, "category": "Webinar", "image_url": ""},
-            {"title": "Effective Communication in the Workplace", "date": "30 October 2026", "time": "10.00 - 12.00", "trainer": "Rizky Maulana", "seats": 50, "category": "Webinar", "image_url": ""},
-        ],
+        "public_trainings": public_trainings,
+        "overall_performance": 92.5,
     }
-    return render(request, "learning_tracker/user_dashboard.html", context)
+    return render(request, "learning_tracker/karyawan/user_dashboard.html", context)
 

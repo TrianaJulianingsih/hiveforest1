@@ -1,0 +1,362 @@
+
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+.et-page {
+    padding: 24px 30px 45px;
+    background: #f4f7fb;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: #111;
+}
+.et-page * { box-sizing: border-box; }
+
+.et-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 48px;
+}
+.et-back {
+    display: inline-block;
+    color: #1446d8;
+    font-size: 11px;
+    text-decoration: none;
+    margin-bottom: 5px;
+}
+.et-header h1 {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 700;
+}
+.et-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    font-size: 12px;
+    background: #c5e8df;
+    color: #149b76;
+}
+.et-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.et-badge.inactive {
+    background: #e5e7eb;
+    color: #64748b;
+}
+.et-panel {
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    margin-bottom: 14px;
+}
+.et-panel-head {
+    padding: 22px 28px 20px;
+    border-bottom: 1px solid #edf0f4;
+}
+.et-panel-head h2 {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0 0 8px;
+}
+.et-panel-head p {
+    margin: 0;
+    font-size: 11px;
+    color: #8090ab;
+}
+.et-body {
+    padding: 24px 28px 44px;
+}
+.et-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px 55px;
+}
+.et-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.et-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #71829f;
+}
+.et-field input,
+.et-field select,
+.et-field textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 18px;
+    border: 1px solid #e0e0e0;
+    border-radius: 0;
+    outline: none;
+    background: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    color: #111;
+}
+.et-field input:focus,
+.et-field select:focus,
+.et-field textarea:focus {
+    border-color: #104b63;
+}
+.et-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+.et-full { grid-column: 1 / -1; }
+
+.et-footer {
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    box-shadow: 0 3px 5px #0002;
+}
+.et-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8190a9;
+    font-size: 11px;
+}
+.et-note i {
+    font-size: 18px;
+    color: #10b981;
+}
+.et-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.et-cancel,
+.et-save {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.et-cancel {
+    background: #fff;
+    border: 1px solid #9aaac2;
+    color: #7183a0;
+}
+.et-save {
+    background: #ed3863;
+    color: #fff;
+    border: 1px solid #ed3863;
+}
+@media(max-width:768px) {
+    .et-page { padding: 16px 12px; }
+    .et-header h1 { font-size: 23px; }
+    .et-grid { grid-template-columns: 1fr; gap: 15px; }
+    .et-full { grid-column: auto; }
+    .et-body { padding: 20px 16px 30px; }
+    .et-footer { flex-wrap: wrap; }
+}
+</style>
+
+<div class="et-page">
+
+    <div class="et-header">
+        <div>
+            <a class="et-back"
+               href="{% url 'learning_training_management' %}">
+                BACK
+            </a>
+            <h1>Edit Training</h1>
+        </div>
+
+        <span class="et-badge {% if training.status|lower != 'active' %}inactive{% endif %}">
+            <span class="et-dot"></span>
+            {{ training.status }}
+        </span>
+    </div>
+
+    <form id="editTrainingForm">
+
+        <div class="et-panel">
+            <div class="et-panel-head">
+                <h2>Training Information</h2>
+                <p>
+                    Key information regarding the program
+                    and the implementation of the training.
+                </p>
+            </div>
+
+            <div class="et-body">
+                <div class="et-grid">
+
+                    <div class="et-field">
+                        <label for="etType">Type</label>
+                        <select id="etType" name="type">
+                            <option value="Internal Training"
+                                {% if training.training_type == 'Internal Training' %}selected{% endif %}>
+                                Internal Training
+                            </option>
+                            <option value="External Training"
+                                {% if training.training_type == 'External Training' %}selected{% endif %}>
+                                External Training
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etProgram">Training Program</label>
+                        <input id="etProgram" type="text"
+                               name="program"
+                               value="{{ training.program }}">
+                    </div>
+
+                    <div class="et-field et-full">
+                        <label for="etTitle">Training Title</label>
+                        <input id="etTitle" type="text"
+                               name="title"
+                               value="{{ training.name }}"
+                               required>
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etTrainer">Name of Trainer</label>
+                        <input id="etTrainer" type="text"
+                               name="trainer"
+                               value="{{ training.trainer }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etDate">Training Date</label>
+                        <input id="etDate" type="date"
+                               name="date"
+                               value="{{ training.date_iso }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etDuration">Duration (Hours)</label>
+                        <input id="etDuration" type="number"
+                               name="duration"
+                               min="0"
+                               step="0.5"
+                               value="{{ training.duration }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etParticipants">Participants</label>
+                        <input id="etParticipants" type="number"
+                               name="participants"
+                               min="0"
+                               value="{{ training.participants_count }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etLevel">Target Level</label>
+                        <select id="etLevel" name="target_level">
+                            <option value="Public"
+                                {% if training.target_level == 'Public' %}selected{% endif %}>
+                                Public
+                            </option>
+                            <option value="Beginner"
+                                {% if training.target_level == 'Beginner' %}selected{% endif %}>
+                                Beginner
+                            </option>
+                            <option value="Intermediate"
+                                {% if training.target_level == 'Intermediate' %}selected{% endif %}>
+                                Intermediate
+                            </option>
+                            <option value="Advanced"
+                                {% if training.target_level == 'Advanced' %}selected{% endif %}>
+                                Advanced
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etLink">Link Program</label>
+                        <input id="etLink" type="url"
+                               name="program_link"
+                               value="{{ training.program_link }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etStartTime">Start Time</label>
+                        <input id="etStartTime" type="time"
+                               name="start_time"
+                               value="{{ training.start_time }}">
+                    </div>
+
+                    <div class="et-field">
+                        <label for="etEndTime">End Time</label>
+                        <input id="etEndTime" type="time"
+                               name="end_time"
+                               value="{{ training.end_time }}">
+                    </div>
+
+                    <div class="et-field et-full">
+                        <label for="etDescription">Description</label>
+                        <textarea id="etDescription"
+                                  name="description">{{ training.description }}</textarea>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="et-footer">
+            <div class="et-note">
+                <i class="far fa-check-circle"></i>
+                <span>
+                    The changes will be applied directly
+                    to the training data.
+                </span>
+            </div>
+
+            <div class="et-actions">
+                <a class="et-cancel"
+                   href="{% url 'learning_training_management' %}">
+                    Cancel
+                </a>
+
+                <button type="submit" class="et-save">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script>
+document.getElementById("editTrainingForm")
+    .addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const start = document.getElementById("etStartTime").value;
+        const end = document.getElementById("etEndTime").value;
+
+        if (start && end && end <= start) {
+            alert("End Time must be later than Start Time.");
+            return;
+        }
+
+        alert(
+            "Edit Training preview berhasil. " +
+            "Perubahan belum disimpan ke database."
+        );
+    });
+</script>
+
+{% endblock %}

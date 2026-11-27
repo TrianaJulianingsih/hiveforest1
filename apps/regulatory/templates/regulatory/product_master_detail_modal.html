@@ -1,0 +1,171 @@
+{% load i18n static translation_tags %}
+{% get_translations 'regulatory_affairs' as t %}
+
+<div class="p-6">
+  <!-- Modal Header -->
+  <div class="flex items-start justify-between border-b border-[#eceef1] pb-4 mb-5">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h3 class="text-xl font-bold text-[#0f172a]">{{ pm.product.product_name.name|default:pm.name }}</h3>
+        {% if pm.registration.license_no %}
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#eff6ff] text-[#2563eb] border border-[#bfdbfe]">
+          <i class="fas fa-certificate mr-1 text-[10px]"></i>{{ pm.registration.license_no }}
+        </span>
+        {% endif %}
+        {% if pm.status == 1 %}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#f2f2fd] text-[#636AE8]">
+          {{ t.status_active|default:'Active' }}
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#64748b] mt-1">{{ pm.name }}</p>
+    </div>
+    <button type="button" data-modal-close class="w-8 h-8 rounded-lg flex items-center justify-center text-[#94a3b8] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-all">
+      <i class="fas fa-times text-sm"></i>
+    </button>
+  </div>
+
+  <div class="space-y-6 max-h-[75vh] overflow-y-auto pr-1">
+
+    <!-- 1. Product Identification Grid -->
+    <div class="bg-[#f8fafc] rounded-lg p-4 border border-[#e2e8f0]">
+      <h4 class="text-xs font-bold text-[#475569] uppercase tracking-wider mb-3 flex items-center gap-2">
+        <i class="fas fa-pills text-[#636AE8]"></i> {{ t.tab_general|default:'Product Identification' }}
+      </h4>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_brand_name|default:'Brand Name' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.product_name.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_product_id|default:'Product ID (SCM)' }}</span>
+          <span class="font-mono font-semibold text-[#1e293b]">{{ pm.product.product_id|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.menu_product_types|default:'Product Type' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.product_type.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_dosage_form|default:'Dosage Form' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.dosage_form.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_strength|default:'Strength' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.strength.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_pack_size|default:'Pack Size' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.pack_size.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_route|default:'Route of Admin' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.route_of_administration.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_country|default:'Country' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.country.name|default:'-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Registration & Regulatory Details -->
+    <div class="bg-[#f8fafc] rounded-lg p-4 border border-[#e2e8f0]">
+      <h4 class="text-xs font-bold text-[#475569] uppercase tracking-wider mb-3 flex items-center gap-2">
+        <i class="fas fa-file-contract text-[#636AE8]"></i> {{ t.tab_registration|default:'Registration & Compliance' }}
+      </h4>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs mb-3">
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_license_no|default:'License No. (NIE)' }}</span>
+          <span class="font-bold text-[#0f172a]">{{ pm.registration.license_no|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_regulatory_status|default:'Regulatory Status' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.registration.regulatory_status.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_commercial_status|default:'Commercial Status' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.product.commercial_status.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_ma_holder|default:'MA Holder' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.registration.ma_holder.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_initial_approval_date|default:'Initial Approval' }}</span>
+          <span class="font-mono text-[#1e293b]">{{ pm.initial_approval_date|date:"Y-m-d"|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_license_validity|default:'License Validity' }}</span>
+          <span class="font-mono font-bold text-[#2563eb]">{{ pm.license_validity|date:"Y-m-d"|default:'-' }}</span>
+        </div>
+      </div>
+      {% if pm.registration.approved_indication %}
+      <div class="pt-2 border-t border-[#e2e8f0]">
+        <span class="text-[#94a3b8] block text-xs">{{ t.field_approved_indication|default:'Approved Indication' }}:</span>
+        <p class="text-xs text-[#334155] mt-1 leading-relaxed">{{ pm.registration.approved_indication }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 3. Manufacturer & Storage -->
+    <div class="bg-[#f8fafc] rounded-lg p-4 border border-[#e2e8f0]">
+      <h4 class="text-xs font-bold text-[#475569] uppercase tracking-wider mb-3 flex items-center gap-2">
+        <i class="fas fa-industry text-[#636AE8]"></i> {{ t.tab_manufacturing|default:'Manufacturing & Storage' }}
+      </h4>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_drug_product_manufacturer|default:'Manufacturer' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.drug_product_manufacturer.company.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_manufacturing_site|default:'Manufacturing Site' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.drug_product_manufacturer.site.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_storage_condition|default:'Storage Condition' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.storage_condition.name|default:'-' }}</span>
+        </div>
+        <div>
+          <span class="text-[#94a3b8] block">{{ t.field_shelf_life|default:'Shelf Life' }}</span>
+          <span class="font-semibold text-[#1e293b]">{{ pm.shelf_life.name|default:'-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Active Drug Substances Composition -->
+    <div class="bg-[#f8fafc] rounded-lg p-4 border border-[#e2e8f0]">
+      <h4 class="text-xs font-bold text-[#475569] uppercase tracking-wider mb-2 flex items-center gap-2">
+        <i class="fas fa-flask text-[#636AE8]"></i> {{ t.tab_substances|default:'Active Drug Substances' }}
+      </h4>
+      {% if drug_substances %}
+      <div class="divide-y divide-[#e2e8f0]">
+        {% for ds in drug_substances %}
+        <div class="py-2 flex items-center justify-between text-xs">
+          <div>
+            <span class="font-semibold text-[#1e293b]">{{ ds.substance.name|default:ds.name }}</span>
+            {% if ds.supplier %}
+            <span class="text-[#64748b] block text-[11px]">
+              <i class="fas fa-truck-loading text-[10px] mr-1 text-[#94a3b8]"></i>{{ ds.supplier.name }}
+            </span>
+            {% endif %}
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#e2e8f0] text-[#334155]">
+            {{ ds.name }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-xs text-[#94a3b8] italic">No active drug substances linked.</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Modal Footer -->
+  <div class="mt-5 pt-3 border-t border-[#eceef1] flex justify-end">
+    <button type="button" data-modal-close class="px-4 py-2 bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#334155] rounded-md text-xs font-semibold">
+      {{ t.btn_back|default:'Close' }}
+    </button>
+  </div>
+</div>

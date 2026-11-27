@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('humancapital', '0035_business'),
-        ('humancapital', '0035_employee_employment_status'),
+        ('humancapital', '0040_employee_employment_status'),
         ('humancapital', '0039_employee_user'),
     ]
 

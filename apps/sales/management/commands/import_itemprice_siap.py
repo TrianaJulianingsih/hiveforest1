@@ -42,9 +42,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.finance.models.products import ItemPrice
-from apps.sales.models.sales import SalesType
-from apps.supplychain.models.distributions import Distributor, DistributorItem
+from apps.finance.models.products_models import ItemPrice
+from apps.sales.models.sales_models import SalesType
+from apps.supplychain.models.distributions_models import Distributor, DistributorItem
 
 
 class Command(BaseCommand):

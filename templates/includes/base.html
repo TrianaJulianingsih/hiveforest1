@@ -1,5 +1,4 @@
 {% load static %}
-
 {% if user.is_authenticated %}
   <script>
     window.location.href = "{% url 'admin:index' %}"
@@ -12,6 +11,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="shortcut icon" href="{% static 'favicon.ico' %}" />
+    <script src="{% static 'custom/js/security_guard.min.js' %}"></script>
 
     <title>
       {% block title %}
@@ -19,7 +19,7 @@
       {% endblock %}
     </title>
 
-    <!-- AdminLTE CSS -->
+    {% comment %} AdminLTE CSS {% endcomment %}
     <link rel="stylesheet" href="{% static 'adminlte/css/adminlte.min.css' %}" />
     <link rel="stylesheet" href="{% static 'adminlte/plugins/fontawesome-free/css/all.min.css' %}" />
     <link rel="stylesheet" href="{% static 'custom/css/custom.css' %}" />
@@ -44,7 +44,7 @@
       {% include 'includes/beforeL/footer.html' %}
     </div>
 
-    <!-- Scripts -->
+    {% comment %} Scripts {% endcomment %}
     <script src="{% static 'adminlte/plugins/jquery/jquery.min.js' %}"></script>
     <script src="{% static 'adminlte/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <script src="{% static 'adminlte/js/adminlte.min.js' %}"></script>

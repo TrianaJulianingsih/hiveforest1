@@ -1,0 +1,162 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags orgm_tags %}
+{% block title %}HiveForest | {{ name }}{% endblock %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">
+    <a href="{% url 'humancapital:orgm-employee-list' %}" class="uf-crumb-link">{% trans "Employees" %}</a>
+    <i class="fas fa-chevron-right uf-crumb-sep"></i><span class="current">{{ name|default:emp.code }}</span>
+</nav>
+
+<div class="uf-hero orgm-hero">
+    <div class="uf-hero-main">
+        <span class="orgm-avatar lg">{{ name|slice:":1"|upper }}{{ emp.person.last_name|default:""|slice:":1"|upper }}</span>
+        <div class="uf-min0">
+            <h2>{{ name|default:_("Unnamed") }}
+                {% if emp.status == 1 %}<span class="status-badge active">{% trans "Active" %}</span>{% else %}<span class="status-badge inactive">{% trans "Inactive" %}</span>{% endif %}
+                {% if emp.employment_status == 'probation' %}<span class="orgm-pill probation">{% trans "Probation" %}</span>{% endif %}
+            </h2>
+            <p class="uf-hero-meta">
+                <span class="gd-mono">{{ emp.code }}</span>
+                {% if emp.email %}<span class="uf-dot-sep">&bull;</span><span class="uf-truncate">{{ emp.email }}</span>{% endif %}
+                {% if emp.employee_level %}<span class="uf-dot-sep">&bull;</span><span>{{ emp.employee_level.name }}</span>{% endif %}
+                {% if emp.hired %}<span class="uf-dot-sep">&bull;</span><span>{% trans "Hired" %} {{ emp.hired|date:"M d, Y" }}</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="uf-hero-actions">
+        <a href="{% url 'humancapital:orgm-organogram' %}?q={{ emp.code|default:name|urlencode }}" class="hf-btn-secondary"><i class="fas fa-project-diagram"></i> {% trans "Find in organogram" %}</a>
+        <a href="{% url 'humancapital:orgm-assignment-add' %}?employee={{ emp.pk }}&next={{ request.get_full_path|urlencode }}" class="hf-btn-secondary"><i class="fas fa-user-tag"></i> {% trans "Assign to a position" %}</a>
+        <a href="{% url 'humancapital:orgm-employee-edit' emp.pk %}?next={{ request.get_full_path|urlencode }}" class="hf-btn-primary"><i class="far fa-edit"></i> {% trans "Edit employee" %}</a>
+    </div>
+</div>
+
+<div class="gd-stats">
+    <a href="#assignments" class="gd-stat" data-tab-link="assignments"><span class="gd-stat-icon orgm-ic-green"><i class="far fa-id-badge"></i></span><div><p class="gd-stat-label">{% trans "Current positions" %}</p><p class="gd-stat-value">{{ current|length }}</p><p class="gd-stat-sub">{% trans "held today" %}</p></div></a>
+    <a href="#assignments" class="gd-stat" data-tab-link="assignments"><span class="gd-stat-icon"><i class="fas fa-history"></i></span><div><p class="gd-stat-label">{% trans "Assignments" %}</p><p class="gd-stat-value">{{ timeline|length }}</p><p class="gd-stat-sub">{% trans "over time" %}</p></div></a>
+    <a href="#team" class="gd-stat" data-tab-link="team"><span class="gd-stat-icon orgm-ic-violet"><i class="fas fa-sitemap"></i></span><div><p class="gd-stat-label">{% trans "Direct reports" %}</p><p class="gd-stat-value">{{ reports|length }}</p><p class="gd-stat-sub">{% trans "positions under them" %}</p></div></a>
+    <a href="#profile" class="gd-stat" data-tab-link="profile"><span class="gd-stat-icon orgm-ic-amber"><i class="far fa-calendar-check"></i></span><div><p class="gd-stat-label">{% trans "Length of service" %}</p><p class="gd-stat-value orgm-service">{% for n, unit in service %}{{ n }}<small>{{ unit }}</small>{% empty %}—{% endfor %}</p><p class="gd-stat-sub">{% trans "since hire date" %}</p></div></a>
+</div>
+
+<div class="uf-card ud-card">
+    <div class="ud-tabbar">
+        <div class="ud-tabs" role="tablist">
+            <button type="button" role="tab" class="ud-tab active" data-tab="track"><i class="fas fa-route"></i> {% trans "Track record" %} <span class="ud-count">{{ events|length }}</span></button>
+            <button type="button" role="tab" class="ud-tab" data-tab="assignments"><i class="fas fa-history"></i> {% trans "Assignments" %} <span class="ud-count">{{ timeline|length }}</span></button>
+            <button type="button" role="tab" class="ud-tab" data-tab="team"><i class="fas fa-sitemap"></i> {% trans "Reporting line" %}</button>
+            <button type="button" role="tab" class="ud-tab" data-tab="profile"><i class="far fa-user"></i> {% trans "Profile" %}</button>
+        </div>
+        <div class="ud-tab-tools"><div class="hf-search-input ud-search"><i class="fas fa-search"></i><input type="text" id="ud-search" placeholder="{% trans 'Search...' %}"></div></div>
+    </div>
+
+    <section class="ud-panel" data-panel="track" data-placeholder="{% trans 'Search position or organization...' %}">
+        {% if events %}
+        <ol class="orgm-timeline orgm-track">
+            {% for e in events %}
+            <li class="orgm-tl-item move-{{ e.kind }}" data-search="{{ e.label }} {{ e.a.position.name|default:'' }} {{ e.org.name|default:'' }} {{ e.reason|default:'' }}">
+                <span class="orgm-tl-dot"></span>
+                <div class="orgm-tl-body">
+                    <div class="orgm-tl-head">
+                        <span class="orgm-move move-{{ e.kind }}">{{ e.label }}</span>
+                        {% if e.kind == 'termination' %}<b>{{ e.reason }}</b>{% elif e.a.position %}<a href="{% url 'humancapital:orgm-position-detail' e.a.position.pk %}" class="orgm-link-strong">{{ e.a.position.name }}</a>{% endif %}
+                        {% if e.status and e.kind != 'termination' %}<span class="orgm-pill">{{ e.status }}</span>{% endif %}
+                        <span class="orgm-track-date">{{ e.date|date:"M d, Y"|default:"…" }}</span>
+                    </div>
+                    {% if e.changes %}
+                    <ul class="orgm-track-changes">
+                        {% for c in e.changes %}<li><span>{{ c.label }}</span> {{ c.before }} <i class="fas fa-long-arrow-alt-right"></i> <b>{{ c.after }}</b></li>{% endfor %}
+                    </ul>
+                    {% elif e.kind != 'termination' %}
+                    <p class="orgm-tl-meta">{% if e.org %}<span class="orgm-org-dot" style="{{ e.org|org_style }}"></span> {{ e.org.name }}{% endif %}{% if e.a.site %} &middot; {{ e.a.site.name }}{% endif %}</p>
+                    {% endif %}
+                    <p class="orgm-tl-meta"><a href="{% url 'humancapital:orgm-assignment-detail' e.a.pk %}">#{{ e.a.pk }}</a></p>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        <div class="uf-empty compact ud-noresult" hidden>{% trans "No events match your search." %}</div>
+        {% else %}
+        <div class="uf-empty"><i class="fas fa-route"></i><p>{% trans "No track record yet." %}</p></div>
+        {% endif %}
+    </section>
+
+    <section class="ud-panel" data-panel="assignments" data-placeholder="{% trans 'Search position or organization...' %}" hidden>
+        {% if timeline %}
+        <ol class="orgm-timeline">
+            {% for a in timeline %}
+            <li class="orgm-tl-item state-{{ a.state }}" data-search="{{ a.position.name|default:'' }} {{ a.position.organization.name|default:'' }} {{ a.title.name|default:'' }}">
+                <span class="orgm-tl-dot"></span>
+                <div class="orgm-tl-body">
+                    <div class="orgm-tl-head">
+                        {% if a.position %}<a href="{% url 'humancapital:orgm-position-detail' a.position.pk %}" class="orgm-link-strong">{{ a.position.name }}</a>{% else %}<span class="orgm-link-strong">{{ a.name|default:_("No position") }}</span>{% endif %}
+                        <span class="orgm-pill state-{{ a.state }}">{% if a.state == 'current' %}{% trans "Current" %}{% elif a.state == 'upcoming' %}{% trans "Upcoming" %}{% else %}{% trans "Ended" %}{% endif %}</span>
+                    </div>
+                    <p class="orgm-tl-meta">
+                        {% if a.position.organization %}<span class="orgm-org-dot" style="{{ a.position.organization|org_style }}"></span> {{ a.position.organization.name }} &middot; {% endif %}
+                        {{ a.effective|date:"M d, Y"|default:"…" }} <i class="fas fa-long-arrow-alt-right"></i> {% if a.terminated %}{{ a.terminated|date:"M d, Y" }}{% else %}{% trans "Present" %}{% endif %}{% if a.title %} &middot; {{ a.title.name }}{% endif %}
+                        &middot; <a href="{% url 'humancapital:orgm-assignment-detail' a.pk %}">#{{ a.pk }}</a>
+                    </p>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        <div class="uf-empty compact ud-noresult" hidden>{% trans "No assignments match your search." %}</div>
+        {% else %}
+        <div class="uf-empty"><i class="far fa-id-badge"></i><p>{% trans "This employee has never held a position." %}</p>
+            <a href="{% url 'humancapital:orgm-assignment-add' %}?employee={{ emp.pk }}" class="hf-btn-secondary ud-empty-btn"><i class="fas fa-user-tag"></i> {% trans "Assign to a position" %}</a></div>
+        {% endif %}
+    </section>
+
+    <section class="ud-panel" data-panel="team" data-placeholder="{% trans 'Search name or position...' %}" hidden>
+        <div class="orgm-team">
+            <div class="orgm-team-col">
+                <p class="ud-list-label"><i class="fas fa-level-up-alt"></i> {% trans "Reports to" %}</p>
+                {% for m in managers %}
+                <div class="ud-app" data-search="{{ m.name }} {{ m.position.name }}">
+                    <div class="ud-app-head"><span class="orgm-avatar">{{ m.name|slice:":1"|upper }}</span>
+                        {% if m.employee_id %}<a href="{% url 'humancapital:orgm-employee-detail' m.employee_id %}" class="ud-app-name ud-card-link">{% else %}<span class="ud-app-name">{% endif %}{{ m.name|default:_("Unnamed") }}<span class="ud-app-sub">{{ m.position.name }}</span>{% if m.employee_id %}</a>{% else %}</span>{% endif %}</div>
+                </div>
+                {% empty %}<p class="orgm-empty-line">{% trans "Nobody above them on the chart." %}</p>{% endfor %}
+            </div>
+            <div class="orgm-team-col is-self">
+                <p class="ud-list-label"><i class="fas fa-user"></i> {{ name }}</p>
+                {% for a in current %}<a href="{% url 'humancapital:orgm-position-detail' a.position.pk %}" class="orgm-seat"><b>{{ a.position.name }}</b><span>{{ a.position.organization.name|default:"" }}</span></a>{% empty %}<p class="orgm-empty-line">{% trans "No position today." %}</p>{% endfor %}
+            </div>
+            <div class="orgm-team-col">
+                <p class="ud-list-label"><i class="fas fa-level-down-alt"></i> {% trans "Direct reports" %}</p>
+                {% for r in reports %}
+                <div class="ud-app" data-search="{{ r.name|default:'' }} {{ r.position.name }}">
+                    <div class="ud-app-head">
+                        {% if r.name %}<span class="orgm-avatar">{{ r.name|slice:":1"|upper }}</span>{% else %}<span class="orgm-avatar ghost"><i class="fas fa-user-slash"></i></span>{% endif %}
+                        {% if r.employee_id %}<a href="{% url 'humancapital:orgm-employee-detail' r.employee_id %}" class="ud-app-name ud-card-link">{{ r.name }}<span class="ud-app-sub">{{ r.position.name }}</span></a>
+                        {% else %}<a href="{% url 'humancapital:orgm-position-detail' r.position.pk %}" class="ud-app-name ud-card-link">{{ r.name|default:_("Vacant") }}<span class="ud-app-sub">{{ r.position.name }}</span></a>{% endif %}
+                    </div>
+                </div>
+                {% empty %}<p class="orgm-empty-line">{% trans "No positions report to them." %}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="ud-panel" data-panel="profile" data-placeholder="{% trans 'Search...' %}" hidden>
+        <dl class="orgm-facts">
+            {% with p=emp.person %}
+            <div><dt>{% trans "Full name" %}</dt><dd>{{ name|default:"—" }}</dd></div>
+            <div><dt>{% trans "Nickname" %}</dt><dd>{{ p.nickname|default:"—" }}</dd></div>
+            <div><dt>{% trans "Gender" %}</dt><dd>{{ p.gender.name|default:"—" }}</dd></div>
+            <div><dt>{% trans "Date of birth" %}</dt><dd>{{ p.dob|date:"M d, Y"|default:"—" }}</dd></div>
+            <div><dt>{% trans "Employee code (NIP)" %}</dt><dd class="gd-mono">{{ emp.code|default:"—" }}</dd></div>
+            <div><dt>{% trans "Email" %}</dt><dd>{{ emp.email|default:"—" }}</dd></div>
+            <div><dt>{% trans "Level" %}</dt><dd>{{ emp.employee_level.name|default:"—" }}</dd></div>
+            <div><dt>{% trans "Employment" %}</dt><dd>{{ emp.get_employment_status_display }}</dd></div>
+            <div><dt>{% trans "Hired" %}</dt><dd>{{ emp.hired|date:"M d, Y"|default:"—" }}</dd></div>
+            <div><dt>{% trans "Terminated" %}</dt><dd>{{ emp.terminated|date:"M d, Y"|default:"—" }}</dd></div>
+            {% endwith %}
+        </dl>
+    </section>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/detail_tabs.js' %}"></script>
+{% endblock %}

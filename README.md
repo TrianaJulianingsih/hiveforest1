@@ -1,25 +1,13 @@
 # HiveForest
-
-Internal enterprise Django application (Sales, CRM, Supply Chain, Finance, Human Capital, BI, and more).
-
-## Prerequisites
-
-- Python 3.x
-- PostgreSQL (local instance is fine for development)
-- Git
-
-## 1. Clone and install dependencies
-
+# -------------------- #
+## Migration Files DEV
+- DEV
 ```
-git clone <repo-url>
-cd hiveforest
-pip install -r requirements.txt
+    python manage.py makemigrations 'nama_module'
+    python manage.py migrate
 ```
 
-## 2. Configure environment variables
-
-Copy `.env.example` to `.env` and fill in real values:
-
+- PROD
 ```
 cp .env.example .env
 ```
@@ -168,3 +156,11 @@ Django model configuration can be validated using:
 
 ```bash
 python manage.py check
+```
+
+Database migrations can be applied after the migration graph is validated:
+
+```bash
+python manage.py migrate
+```
+

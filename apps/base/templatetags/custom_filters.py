@@ -1,8 +1,48 @@
 from django import template
 from django.urls import resolve, Resolver404
 from django.conf import settings
+from urllib.parse import parse_qsl, urlsplit, urlencode
 
 register = template.Library()
+
+
+@register.simple_tag
+def can_manage_cycle_targets(user):
+    if not getattr(user, "is_authenticated", False):
+        return False
+
+    if getattr(user, "is_superuser", False):
+        return True
+
+    try:
+        from apps.bom.repositories.best_estimate_repository import (
+            BestEstimateRepository,
+        )
+
+        assignment = BestEstimateRepository.get_user_assignment(user)
+        
+        # Allow HO assignment
+        if BestEstimateRepository.is_ho_assignment(assignment):
+            return True
+            
+        # Allow RM assignment
+        if BestEstimateRepository.is_rm_assignment(assignment):
+            return True
+
+        # Allow users given explicit menu access via CMSPermission
+        try:
+            from apps.cms.models.menu_system_models import MenuItem
+            from apps.base.models.permission_models import CMSPermission
+            
+            menu = MenuItem.objects.filter(code="BO907").first() or MenuItem.objects.filter(url="/bom/cycle-targets").first()
+            if menu and CMSPermission.has_permission(user, menu=menu):
+                return True
+        except Exception:
+            pass
+            
+        return False
+    except Exception:
+        return False
 
 
 def _path_contains_segment(path: str, pattern: str) -> bool:
@@ -135,6 +175,18 @@ def _normalized_path(path: str) -> str:
     return path or "/"
 
 
+def _normalized_url(url: str) -> str:
+    if not url:
+        return ""
+    parsed = urlsplit(str(url).strip())
+    normalized_path = _normalized_path(parsed.path or "")
+    query_items = parse_qsl(parsed.query, keep_blank_values=True)
+    if not query_items:
+        return normalized_path
+    normalized_query = urlencode(sorted(query_items), doseq=True)
+    return f"{normalized_path}?{normalized_query}"
+
+
 def _segment_prefix_match(current_norm: str, candidate_norm: str) -> bool:
     if not candidate_norm:
         return False
@@ -146,6 +198,18 @@ def _segment_prefix_match(current_norm: str, candidate_norm: str) -> bool:
         if len(current_norm) == idx or current_norm[idx] == "/":
             return True
     return False
+
+
+def _matches_menu_url(current_url: str, candidate_url: str) -> bool:
+    candidate_norm = _normalized_url(candidate_url)
+    if not candidate_norm or candidate_norm in {"", "#"}:
+        return False
+    current_norm = _normalized_url(current_url)
+    if "?" in candidate_norm:
+        return current_norm == candidate_norm
+    current_path = current_norm.split("?", 1)[0]
+    candidate_path = candidate_norm.split("?", 1)[0]
+    return _segment_prefix_match(current_path, candidate_path)
 
 
 def _normalized_pattern(pattern: str, *, force_admin: bool = False) -> str:
@@ -166,15 +230,15 @@ def safe_menu_active(context, menu_url):
     request = context.get("request")
     if not request or not menu_url:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     raw_target = str(menu_url)
     target = _normalized_path(raw_target)
-    force_admin = current.startswith("/admin/")
+    force_admin = _normalized_path(request.path).startswith("/admin/")
     if force_admin and not target.startswith("/admin/") and not raw_target.startswith("http"):
         target = _normalized_pattern(raw_target, force_admin=True)
     if target in {"", "#"}:
         return ""
-    if _segment_prefix_match(current, target):
+    if _matches_menu_url(current, raw_target if "?" in raw_target else target):
         return "active"
     return ""
 
@@ -184,15 +248,15 @@ def safe_menu_open(context, menu_url):
     request = context.get("request")
     if not request or not menu_url:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     raw_target = str(menu_url)
     target = _normalized_path(raw_target)
-    force_admin = current.startswith("/admin/")
+    force_admin = _normalized_path(request.path).startswith("/admin/")
     if force_admin and not target.startswith("/admin/") and not raw_target.startswith("http"):
         target = _normalized_pattern(raw_target, force_admin=True)
     if target in {"", "#"}:
         return ""
-    if _segment_prefix_match(current, target):
+    if _matches_menu_url(current, raw_target if "?" in raw_target else target):
         return "menu-open"
     return ""
 
@@ -242,7 +306,7 @@ def _collect_all_urls(menu):
 def _matches_path(current_norm, candidate_norm):
     if not candidate_norm or candidate_norm in {"", "#"}:
         return False
-    return _segment_prefix_match(current_norm, candidate_norm)
+    return _matches_menu_url(current_norm, candidate_norm)
 
 
 @register.simple_tag(takes_context=True)
@@ -250,7 +314,7 @@ def menu_group_open(context, *groups):
     request = context.get("request")
     if not request:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     for group in groups:
         if not group:
             continue
@@ -260,7 +324,7 @@ def menu_group_open(context, *groups):
             iterable = []
         for menu in iterable:
             for url in _collect_all_urls(menu):
-                if _matches_path(current, _normalized_path(url)):
+                if _matches_path(current, url):
                     return "menu-open"
     return ""
 
@@ -270,7 +334,7 @@ def menu_group_active(context, *groups):
     request = context.get("request")
     if not request:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     for group in groups:
         if not group:
             continue
@@ -280,7 +344,7 @@ def menu_group_active(context, *groups):
             iterable = []
         for menu in iterable:
             for url in _collect_all_urls(menu):
-                if _matches_path(current, _normalized_path(url)):
+                if _matches_path(current, url):
                     return "active"
     return ""
 
@@ -290,12 +354,12 @@ def menu_open_children(context, menu):
     request = context.get("request")
     if not request or not menu:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     parent_url = menu.get("url") if isinstance(menu, dict) else getattr(menu, "url", "")
-    if _matches_path(current, _normalized_path(parent_url)):
+    if _matches_path(current, parent_url):
         return "menu-open"
     for url in _iter_descendant_urls(menu):
-        if _matches_path(current, _normalized_path(url)):
+        if _matches_path(current, url):
             return "menu-open"
     return ""
 
@@ -305,12 +369,12 @@ def menu_active_or_child(context, menu):
     request = context.get("request")
     if not request or not menu:
         return ""
-    current = _normalized_path(request.path)
+    current = request.get_full_path()
     parent_url = menu.get("url") if isinstance(menu, dict) else getattr(menu, "url", "")
-    if _matches_path(current, _normalized_path(parent_url)):
+    if _matches_path(current, parent_url):
         return "active"
     for url in _iter_descendant_urls(menu):
-        if _matches_path(current, _normalized_path(url)):
+        if _matches_path(current, url):
             return "active"
     return ""
 

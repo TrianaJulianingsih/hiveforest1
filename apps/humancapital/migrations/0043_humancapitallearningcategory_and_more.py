@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('humancapital', '0042_employee_user'),
+        ('humancapital', '0043_merge_20260909_1034'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

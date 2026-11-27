@@ -1,0 +1,62 @@
+{% extends "orgm/_base.html" %}
+{% load i18n static custom_filters_tags console_i18n_tags %}
+
+{% block orgm_content %}
+<nav class="hf-breadcrumb">{% trans "Organization Management" %} <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{% trans "Organizations" %}</span></nav>
+
+<div class="hf-page-head">
+    <div>
+        <h2>{% trans "Organizations" %}</h2>
+        <p>{% trans "Departments, divisions and units, and how they nest inside each other." %}</p>
+    </div>
+    {% url 'humancapital:orgm-organization-add' as add_url %}{% url 'humancapital:orgm-organization-export' as export_url %}
+    {% trans "Add Organization" as add_label %}
+    {% include "orgm/_list_actions.html" with table="#orgm_table" %}
+</div>
+
+<div class="hf-stats-grid">
+    <div class="hf-stat-card"><div><p class="label">{% trans "Total Organizations" %}</p><h3 class="value">{{ total }}</h3></div><div class="icon"><i class="far fa-building"></i></div></div>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Active" %}</p><h3 class="value">{{ active }}</h3></div><div class="icon orgm-ic-green"><i class="fas fa-check"></i></div></div>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Top-level" %}</p><h3 class="value">{{ top_level }}</h3></div><div class="icon orgm-ic-violet"><i class="fas fa-layer-group"></i></div></div>
+    <div class="hf-stat-card"><div><p class="label">{% trans "Without positions" %}</p><h3 class="value">{{ empty }}</h3></div><div class="icon orgm-ic-amber"><i class="far fa-folder-open"></i></div></div>
+</div>
+
+<div class="hf-list-panel">
+    <div class="hf-filter-bar">
+        <div class="hf-search-input"><i class="fas fa-search"></i><input type="text" id="orgm-search" placeholder="{% trans 'Search name, code, type or parent...' %}"></div>
+        <select class="orgm-select" data-orgm-param="type" aria-label="{% trans 'Type' %}">
+            <option value="">{% trans "All types" %}</option>
+            {% for t in types %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}
+        </select>
+        <div class="hf-status-toggle" id="orgm-status-toggle" data-column="5">
+            <button type="button" class="active" data-value="">{% trans "All Status" %}</button>
+            <button type="button" data-value="Active">{% trans "Active" %}</button>
+            <button type="button" data-value="Inactive">{% trans "Inactive" %}</button>
+        </div>
+    </div>
+    <div class="hf-table-wrap">
+        <table id="orgm_table" class="display" style="width:100%"
+               data-orgm-list="organization"
+               data-ajax="{% url 'humancapital:orgm-organization-ajax' %}"
+               data-detail="{% url 'humancapital:orgm-organization-detail' 0 %}"
+               data-edit="{% url 'humancapital:orgm-organization-edit' 0 %}"
+               data-delete="{% url 'humancapital:orgm-organization-delete' 0 %}"
+               data-toggle="{% url 'humancapital:orgm-organization-toggle' 0 %}"
+               data-link-position-list="{% url 'humancapital:orgm-position-list' %}"
+               data-link-employee-list="{% url 'humancapital:orgm-employee-list' %}">
+            <thead><tr>
+                <th>{% trans "Organization" %}</th><th>{% trans "Type" %}</th><th>{% trans "Parent" %}</th>
+                <th>{% trans "Positions" %}</th><th>{% trans "Headcount" %}</th><th>{% trans "Status" %}</th><th>{% trans "Actions" %}</th>
+            </tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% csrf_token %}
+{% endblock %}
+
+{% block datatable_js %}
+{{  block.super  }}
+<script src="{% static_v 'custom/js/orgm_list.js' %}"></script>
+<script src="{% static_v 'custom/js/console_transfer.js' %}"></script>
+{% endblock %}

@@ -28,4 +28,11 @@
     <a href="{% url 'admin:crm_kpdmcontact_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Contacts</a> |
     <a href="{% url 'admin:crm_kpdmcustomer_changelist' %}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>Customers</a>
   </li>  
+  <li class="list-group-item hiveforest">
+    <h6 class="list-group hiveforest">Market</h6>
+  </li>
+  <li class="list-group-item hiveforest">
+    <a href="{% url 'admin:crm_marketcompany_changelist' %}">Market Company</a> |
+    <a href="{% url 'admin:crm_marketproduct_changelist' %}">Market Product</a>
+  </li>  
 </ul>

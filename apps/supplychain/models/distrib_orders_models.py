@@ -1,5 +1,5 @@
 from django.db import models
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from apps.supplychain.models.distributions_models import (
     OrderStatus,

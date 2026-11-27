@@ -1,0 +1,341 @@
+{% extends 'main.html' %}
+{% load static %}
+{% block content %}
+<style>
+.lt-user-dashboard {
+    --lt-ink: #111820;
+    --lt-muted: #68788b;
+    --lt-border: #e4eaf1;
+    color: var(--lt-ink);
+    background: #f4f7fa;
+    min-height: 100vh;
+    padding: 28px clamp(16px, 2.2vw, 32px) 48px;
+}
+.lt-user-dashboard *,
+.lt-user-dashboard *::before,
+.lt-user-dashboard *::after { box-sizing: border-box; }
+.lt-user-dashboard .lt-muted { color: var(--lt-muted); font-size: 12px; margin: 0; }
+.lt-user-dashboard .lt-eyebrow { font-size: 11px; font-weight: 800; color: #0b4c65; letter-spacing: .05em; margin: 0 0 9px; }
+.lt-user-dashboard h1 { font-size: clamp(23px, 2.2vw, 30px); font-weight: 800; line-height: 1.2; letter-spacing: -.025em; margin: 0 0 4px; }
+.lt-user-dashboard .lt-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+.lt-user-dashboard .lt-header-actions { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; }
+.lt-user-dashboard .lt-achievement-btn,
+.lt-user-dashboard .lt-my-training-btn { 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding: 0 18px;
+    margin: 0;
+    gap: 8px;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 3px 6px #0002;
+    background: #084f69;
+}
+.lt-user-dashboard .lt-achievement-btn
+.lt-achievement-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.lt-user-dashboard .lt-achievement-btn:hover { 
+    background: #063e54;
+    color: #fff;
+    text-decoration: none;
+}
+.lt-user-dashboard .lt-my-training-btn:hover { background: #063e54; color: #fff; text-decoration: none; }
+.lt-user-dashboard .lt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+.lt-user-dashboard .lt-stat { background: #fff; border: 1px solid var(--lt-border); border-radius: 12px; padding: 21px 22px; min-height: 112px; box-shadow: 0 3px 14px #152c4010; }
+.lt-user-dashboard .lt-stat-label { color: var(--lt-muted); font-size: 12px; margin-bottom: 12px; }
+.lt-user-dashboard .lt-stat-value { font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; }
+.lt-user-dashboard .lt-performance-card { width: 100%; background: #fff; padding: 22px 24px; margin: 20px 0; border-radius: 6px; border: 1px solid #edf1f5; }
+.lt-user-dashboard .lt-performance-card h3 { margin: 0 0 16px; font-size: 18px; font-weight: 500; color: #171717; }
+.lt-user-dashboard .lt-performance-track { width: 100%; height: 10px; background: #e7ecf3; overflow: hidden; }
+.lt-user-dashboard .lt-performance-fill { height: 100%; max-width: 100%; background: #1688f5; transition: width .4s ease; }
+.lt-user-dashboard .lt-performance-card p { margin: 14px 0 0; font-size: 12px; color: #6b7280; }
+.lt-user-dashboard .lt-performance-card p strong { font-weight: 500; }
+.lt-user-dashboard .lt-section-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
+.lt-user-dashboard .lt-section-title { font-size: 23px; font-weight: 700; margin: 0 0 7px; }
+.lt-user-dashboard .lt-nav-buttons { display: flex; gap: 10px; }
+.lt-user-dashboard .lt-nav-buttons button { background: #fff; border: 1px solid var(--lt-border); border-radius: 10px; font-size: 22px; width: 40px; height: 40px; cursor: pointer; }
+.lt-user-dashboard .lt-nav-buttons button:hover { background: #eaf4f7; }
+.lt-user-dashboard .lt-training-list { display: flex; gap: 18px; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 5px; }
+.lt-user-dashboard .lt-training-list::-webkit-scrollbar { display: none; }
+.lt-user-dashboard .lt-training-card { flex: 0 0 calc((100% - 36px) / 3); min-width: 0; scroll-snap-align: start; background: #fff; border: 1px solid var(--lt-border); border-radius: 14px; overflow: hidden; box-shadow: 0 3px 14px #152c400b; }
+.lt-user-dashboard .lt-training-image { position: relative; display: flex; align-items: center; justify-content: center; height: 150px; background: linear-gradient(135deg, #e8f2f6, #d6e6ed); background-size: cover; background-position: center; }
+.lt-user-dashboard .lt-training-image.has-image { background-color: #dce8ee; }
+.lt-user-dashboard .lt-image-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #65879a; font-size: 12px; font-weight: 600; }
+.lt-user-dashboard .lt-image-placeholder svg { width: 34px; height: 34px; }
+.lt-user-dashboard .lt-training-tag { position: absolute; z-index: 1; top: 12px; left: 12px; padding: 5px 11px; border-radius: 18px; background: #f14e77; color: #fff; font-size: 11px; font-weight: 700; }
+.lt-user-dashboard .lt-training-card-body { padding: 17px 18px; }
+.lt-user-dashboard .lt-training-card h3 { font-size: 14px; line-height: 1.45; font-weight: 700; margin: 0 0 14px; }
+.lt-user-dashboard .lt-training-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; min-height: 42px; font-size: 11px; color: #555; margin-bottom: 16px; }
+.lt-user-dashboard .lt-training-meta span::before { content: '◦'; color: #fa4776; margin-right: 4px; font-weight: 900; }
+.lt-user-dashboard .lt-training-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #eee; font-size: 11px; color: #777; }
+.lt-user-dashboard .lt-register { padding: 0; border: 0; background: none; color: #f14e77; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.lt-user-dashboard .lt-register:hover { text-decoration: underline; }
+.lt-user-dashboard .lt-bottom { display: flex; justify-content: flex-end; margin-top: 18px; }
+.lt-user-dashboard .show-more-btn { display: inline-flex; align-items: center; padding: 10px 18px; border: 1px solid #c9dce5; border-radius: 9px; background: #fff; color: #084c64; font-size: 12px; font-weight: 700; text-decoration: none; }
+.lt-user-dashboard .show-more-btn:hover { background: #eaf4f7; }
+@media (max-width: 1250px) {
+    .lt-user-dashboard .lt-training-card { flex-basis: calc((100% - 18px) / 2); }
+}
+@media (max-width: 1100px) {
+    .lt-user-dashboard .lt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lt-user-dashboard .lt-heading { flex-direction: column; align-items: flex-start; }
+    .lt-user-dashboard .lt-header-actions { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 760px) {
+    .lt-user-dashboard { padding: 18px 13px 35px; }
+    .lt-user-dashboard .lt-stats { gap: 10px; }
+    .lt-user-dashboard .lt-stat { padding: 16px; min-height: 100px; }
+    .lt-user-dashboard .lt-stat-value { font-size: 26px; }
+    .lt-user-dashboard .lt-training-card { flex-basis: 85%; }
+    .lt-user-dashboard .lt-section-title { font-size: 21px; }
+}
+@media (max-width: 600px) {
+    .lt-user-dashboard .lt-achievement-btn
+    .lt-achievement-icon {
+        width: 16px;
+        height: 16px;
+    }
+    .lt-user-dashboard .lt-header-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lt-user-dashboard .lt-achievement-btn,
+    .lt-user-dashboard .lt-my-training-btn { width: 100%;
+        height: 44px;
+        min-height: 44px;
+        max-height: 44px;
+        padding: 0 8px;
+        font-size: 12px;
+        gap: 6px; 
+    }
+    .lt-user-dashboard .lt-performance-card { padding: 18px 15px; }
+    .lt-user-dashboard .lt-performance-card h3 { font-size: 16px; }
+}
+@media (max-width: 420px) {
+    .lt-user-dashboard .lt-training-card { flex-basis: 100%; }
+    .lt-user-dashboard .lt-section-top { align-items: flex-start; }
+}
+.lt-user-dashboard .lb-card {background:#fff;border:1px solid var(--lt-border);border-radius:12px;padding:22px 24px;margin:20px 0 30px;box-shadow:0 3px 14px #152c400b;}
+.lt-user-dashboard .lb-head,.lt-user-dashboard .lb-toolbar,.lt-user-dashboard .lb-footer {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.lt-user-dashboard .lb-head h2 {font-size:20px;font-weight:700;margin:0 0 4px;color:#104b63;}
+.lt-user-dashboard .lb-heading {display:flex;align-items:center;gap:12px;}
+.lt-user-dashboard .lb-trophy {background:#fff3d6;border-radius:12px;padding:10px;font-size:26px;}
+.lt-user-dashboard .lb-toolbar {margin:20px 0 16px;font-size:13px;color:#68788b;}
+.lt-user-dashboard .lb-select {max-width:100%;padding:9px 12px;border:1px solid #dce4ed;border-radius:8px;background:white;color:#104b63;font-size:13px;}
+.lt-user-dashboard .lb-podium {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:16px;padding:22px 18px 0;background:linear-gradient(135deg,#f4f8fb,#eef4f7);border-radius:12px;}
+.lt-user-dashboard .lb-place {text-align:center;min-width:0;color:#314458;}
+.lt-user-dashboard .lb-medal {font-size:24px;display:block;margin-bottom:7px;}
+.lt-user-dashboard .lb-avatar {display:grid;place-items:center;width:48px;height:48px;margin:0 auto 8px;border:2px solid #a8b4c4;border-radius:50%;background:#e0e6ee;font-weight:700;}
+.lt-user-dashboard .lb-first .lb-avatar {width:62px;height:62px;background:#fff0c4;border-color:#dfb54e;}
+.lt-user-dashboard .lb-third .lb-avatar {background:#f2dfd0;border-color:#c99c7d;}
+.lt-user-dashboard .lb-name {font-size:13px;font-weight:700;overflow-wrap:anywhere;}
+.lt-user-dashboard .lb-score {font-size:22px;font-weight:800;color:#104b63;margin:4px 0 10px;}
+.lt-user-dashboard .lb-step {display:grid;place-items:center;height:42px;background:#c4cedc;border-radius:8px 8px 0 0;font-weight:800;font-size:20px;}
+.lt-user-dashboard .lb-first .lb-step {height:66px;background:#e7bf60;}
+.lt-user-dashboard .lb-third .lb-step {height:30px;background:#d6ad8c;}
+.lt-user-dashboard .lb-table-wrap {overflow-x:auto;margin-top:20px;}
+.lt-user-dashboard .lb-table {width:100%;min-width:510px;border-collapse:collapse;font-size:13px;}
+.lt-user-dashboard .lb-table th {text-align:left;background:#f7f9fc;color:#68788b;font-size:11px;font-weight:700;padding:12px;border:0;}
+.lt-user-dashboard .lb-table td {padding:12px;border:0;border-bottom:1px solid #edf1f5;}
+.lt-user-dashboard .lb-table th:last-child,.lt-user-dashboard .lb-table td:last-child {text-align:right;}
+.lt-user-dashboard .lb-rank {display:inline-grid;place-items:center;width:30px;height:30px;background:#edf2f7;border-radius:7px;font-weight:700;}
+.lt-user-dashboard .lb-rank-1 {background:#fff0c9;color:#987015;}.lt-user-dashboard .lb-rank-2 {background:#e8edf4;color:#52657d;}.lt-user-dashboard .lb-rank-3 {background:#f4e5d9;color:#995d36;}
+.lt-user-dashboard .lb-result {color:#16805c;font-weight:700;}
+.lt-user-dashboard .lb-footer {margin-top:16px;}
+@media(max-width:600px){.lt-user-dashboard .lb-card{padding:16px 12px;}.lt-user-dashboard .lb-podium{gap:7px;padding:15px 7px 0;}.lt-user-dashboard .lb-name{font-size:11px;}.lt-user-dashboard .lb-score{font-size:18px;}.lt-user-dashboard .lb-select{width:100%;}}
+</style>
+<div class="lt-user-dashboard">
+    <header class="lt-heading">
+        <div>
+            <p class="lt-eyebrow">LEARNING DASHBOARD</p>
+            <h1>WELCOME, {{ display_name|upper }}!</h1>
+            <p class="lt-muted">Track your learning progress and keep growing with Learning Tracker.</p>
+        </div>
+        <div class="lt-header-actions">
+            <a href="{% url 'learning_achievements' %}" class="lt-achievement-btn">
+                <svg class="lt-achievement-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="15" rx="2"/>
+                    <path d="M6 7h12M6 11h7"/>
+                    <circle cx="16" cy="15" r="3" fill="#084f69"/>
+                    <path d="m14 18-1 4 3-2 3 2-1-4"/>
+                </svg>
+                My Certificates
+            </a>
+            <a href="{% url 'learning_idp_training' %}"
+            class="lt-my-training-btn">
+                <i class="fas fa-book-open" aria-hidden="true"></i>
+                My Training
+            </a>
+        </div>
+    </header>
+    <section class="lt-stats" aria-label="Learning statistics">
+        <div class="lt-stat">
+            <div class="lt-stat-label">Training Complete</div>
+            <div class="lt-stat-value">{{ training_complete }}</div>
+        </div>
+        <div class="lt-stat">
+            <div class="lt-stat-label">Learning Hours</div>
+            <div class="lt-stat-value">{{ learning_hours }}</div>
+        </div>
+        <div class="lt-stat">
+            <div class="lt-stat-label">Average Score</div>
+            <div class="lt-stat-value">{{ average_score }}</div>
+        </div>
+        <div class="lt-stat">
+            <div class="lt-stat-label">Training Not Complete</div>
+            <div class="lt-stat-value">{{ not_completed }}</div>
+        </div>
+    </section>
+    <div class="lt-performance-card">
+        <h3>My Learning Performance</h3>
+        <div class="lt-performance-track"
+            role="progressbar"
+            aria-label="My Learning Performance"
+            aria-valuenow="{{ overall_performance|default:0 }}"
+            aria-valuemin="0"
+            aria-valuemax="100">
+            <div class="lt-performance-fill"
+                style="width: {{ overall_performance|default:0 }}%;">
+            </div>
+        </div>
+        <p>
+            Overall performance score:
+            <strong>{{ overall_performance|default:0 }} / 100</strong>
+        </p>
+    </div>
+    <!-- Learning Leaderboard: dummy data -->
+    <section class="lb-card" id="learning-leaderboard" aria-labelledby="lbTitle">
+        <div class="lb-head">
+            <div class="lb-heading"><span class="lb-trophy" aria-hidden="true">🏆</span><div><h2 id="lbTitle">Learning Leaderboard</h2><p class="lt-muted">Celebrating top performers in every learning topic.</p></div></div>
+        </div>
+        <div class="lb-toolbar">
+            <label for="lbTopic">Learning Topic</label>
+            <select class="lb-select" id="lbTopic"></select>
+        </div>
+        <div class="lb-podium" id="lbPodium"></div>
+        <div class="lb-table-wrap">
+            <table class="lb-table"><thead><tr><th scope="col">RANK</th><th scope="col">PARTICIPANT</th><th scope="col">LEARNING TOPIC</th><th scope="col">SCORE</th></tr></thead><tbody id="lbRows"></tbody></table>
+        </div>
+        <div class="lb-footer"><p class="lt-muted">Only participants with a final score of 80 or above are included.</p><a class="show-more-btn" href="{% url 'learning_leaderboard' %}">View Full Leaderboard →</a></div>
+    </section>
+    <section id="training-recommendations">
+        <div class="lt-section-top">
+            <div>
+                <p class="lt-eyebrow">RECOMMENDATIONS FOR YOU</p>
+                <h2 class="lt-section-title">Upcoming Public Training</h2>
+                <p class="lt-muted">Enhance your skills with hand-picked experts.</p>
+            </div>
+            <div class="lt-nav-buttons">
+                <button type="button" aria-label="Previous trainings" onclick="scrollTrainings(-1)">‹</button>
+                <button type="button" aria-label="Next trainings" onclick="scrollTrainings(1)">›</button>
+            </div>
+        </div>
+        <div class="lt-training-list" id="lt-training-list">
+            {% for training in public_trainings %}
+            <article class="lt-training-card">
+                <div class="lt-training-image{% if training.image_url %} has-image{% endif %}"{% if training.image_url %} style="background-image:url('{{ training.image_url }}')"{% endif %}>
+                    {% if not training.image_url %}
+                    <div class="lt-image-placeholder" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4M7 9l3 3 3-3 4 4"/></svg>
+                        <span>Training Session</span>
+                    </div>
+                    {% endif %}
+                    <span class="lt-training-tag">{{ training.category }}</span>
+                </div>
+                <div class="lt-training-card-body">
+                    <h3>{{ training.title }}</h3>
+                    <div class="lt-training-meta">
+                        <span>{{ training.date }}</span>
+                        <span>{{ training.time }}</span>
+                        <span>{{ training.trainer }}</span>
+                    </div>
+                    <div class="lt-training-footer">
+                        <span> {{ training.seats }} Seats available</span>
+                        <a href="{% url 'learning_training_catalog' %}?schedule_id={{ training.id }}" class="lt-register"> Register → </a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        <div class="lt-bottom">
+            <a href="{% url 'learning_training_catalog' %}" class="show-more-btn"> Show More</a>
+        </div>
+    </section>
+</div>
+<script>
+    function scrollTrainings(direction) {
+        const list = document.getElementById('lt-training-list');
+        if (!list) return;
+        const card = list.querySelector('.lt-training-card');
+        if (!card) return;
+        const gap = parseFloat(getComputedStyle(list).gap) || 0;
+        const scrollAmount = card.getBoundingClientRect().width + gap;
+        list.scrollBy({
+            left: direction * scrollAmount,
+            behavior: 'smooth'
+        });
+    }
+// Learning leaderboard — temporary dummy data
+(function () {
+    const topics = {
+        'Leadership Essentials': [['Andini Putri',100],['Rizky Pratama',98],['Jessica Tan',95],['Kevin Wijaya',90],['Sarah Amelia',85],['Dimas Putra',75]],
+        'Effective Communication': [['Sarah Amelia',100],['Jessica Tan',96],['Andini Putri',94],['Kevin Wijaya',88],['Dimas Putra',79]],
+        'Artificial Intelligence': [['Kevin Wijaya',100],['Rizky Pratama',95],['Sarah Amelia',90],['Andini Putri',80]]
+    };
+    const select = document.getElementById('lbTopic');
+    const podium = document.getElementById('lbPodium');
+    const rows = document.getElementById('lbRows');
+    Object.keys(topics).forEach(topic => select.add(new Option(topic, topic)));
+    function element(tag, cls, value) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (value !== undefined) node.textContent = value;
+        return node;
+    }
+    function renderLeaderboard() {
+        const topic = select.value;
+        let rank = 0, previous = null;
+        const ranked = topics[topic].filter(p => p[1] >= 80).sort((a,b) => b[1]-a[1]).map((p,i) => {
+            if (p[1] !== previous) rank = i+1;
+            previous = p[1];
+            return {name:p[0],score:p[1],rank};
+        });
+        podium.replaceChildren(); rows.replaceChildren();
+        podium.hidden = !ranked.length;
+        [2,1,3].forEach(r => {
+            const winners = ranked.filter(p => p.rank === r);
+            const place = element('div','lb-place '+({1:'lb-first',2:'lb-second',3:'lb-third'}[r]));
+            place.append(element('span','lb-medal', ['','👑','🥈','🥉'][r]));
+            winners.forEach(p => {
+                place.append(element('div','lb-avatar',p.name.split(' ').map(n=>n[0]).join('')),element('div','lb-name',p.name),element('div','lb-score',p.score));
+            });
+            if (!winners.length) place.append(element('div','lb-name','—'));
+            place.append(element('div','lb-step',r)); podium.append(place);
+        });
+        ranked.slice(0,5).forEach(p => {
+            const tr = element('tr'); const td = element('td');
+            td.append(element('span','lb-rank lb-rank-'+p.rank,String(p.rank).padStart(2,'0')));
+            tr.append(td,element('td','',p.name),element('td','',topic),element('td','lb-result',p.score)); rows.append(tr);
+        });
+        if (!ranked.length) {const tr=element('tr');const td=element('td','','No eligible participants.');td.colSpan=4;tr.append(td);rows.append(tr);}
+    }
+    select.addEventListener('change',renderLeaderboard);
+    renderLeaderboard();
+})();
+</script>
+{% endblock %}

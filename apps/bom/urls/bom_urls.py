@@ -33,6 +33,10 @@ urlpatterns = [
             ("apps.bom.urls.warehouse_palettes_urls", "bom"), namespace="warehouse_palettes"
         ),
     ),
+    path(
+        "cycle-targets/",
+        include(("apps.bom.urls.cycle_targets_urls", "bom"), namespace="cycle_targets"),
+    ),
     
     path("branchstock_summary/", branchstock_summary, name="branchstock_summary"),
     path(
@@ -44,5 +48,17 @@ urlpatterns = [
         "branchstocksummary/user/",
         branchstock_summary_user,
         name="branchstock_summary_user",
+    ),
+    
+    path(
+        "best-estimate/",
+        include(
+            "apps.bom.urls.best_estimate_urls",
+            namespace="best_estimate",
+        ),
+    ),
+    path(
+        "stock/branch-stock/",
+        include("apps.bom.urls.branch_stock_urls"),
     ),
 ]

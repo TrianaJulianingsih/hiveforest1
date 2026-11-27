@@ -1,0 +1,28 @@
+{% extends "main.html" %}
+{% load static custom_filters_tags translation_tags %}
+{% block title %}{% get_translations 'sellingout_customers' as t %}{{ t.modal_title|default:'Link Customer' }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link href="{% static 'vendor/fonts/fonts.css' %}" type="text/css" rel="stylesheet">
+<link href="{% static_v 'custom/css/console_access.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+{% get_translations 'sellingout_customers' as t %}
+<div class="hf-page-container">
+<div class="hf-console">
+  <nav class="hf-breadcrumb"><a class="uf-crumb-link" href="{% url 'sales:sellingout_missing_customers' %}">{{ t.page_title|default:'Missing Customers' }}</a> <i class="fas fa-chevron-right" style="font-size:0.6rem;margin:0 0.3rem;"></i> <span class="current">{{ t.modal_title|default:'Link Customer' }}</span></nav>
+  {% include "sales/sellingout_customers/_assign_content.html" %}
+  <a class="hf-btn-secondary mt-3" href="{% url 'sales:sellingout_missing_customers' %}"><i class="fas fa-arrow-left"></i> {{ t.btn_back|default:'Back to List' }}</a>
+</div>
+</div>
+<script>
+  document.addEventListener('change', function (event) {
+    if (event.target.name !== 'customer_id') return;
+    document.querySelectorAll('.soc-assign .uf-picklist-row').forEach(function (row) {
+      row.classList.toggle('checked', row.querySelector('input:checked') !== null);
+    });
+  });
+</script>
+{% endblock %}

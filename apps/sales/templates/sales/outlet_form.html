@@ -1,0 +1,206 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link href="{% static 'custom/css/select2.min.css' %}" rel="stylesheet" />
+  <style>
+    .outlet-form-card {
+      border-top: 3px solid #007bff;
+      background: #ffffff;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .outlet-form-card .card-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 1rem 1.25rem;
+    }
+    .outlet-form-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 0;
+    }
+    .outlet-form-sub {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 2px;
+      margin-bottom: 0;
+    }
+    .outlet-field-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.35rem;
+    }
+    .outlet-field-label.required::after {
+      content: " *";
+      color: #ef4444;
+      font-weight: 700;
+    }
+    .select2-container--bootstrap4 .select2-selection {
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 4px !important;
+      height: 38px !important;
+    }
+    .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+      line-height: 36px !important;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'outlet' as t %}
+
+<div class="row mb-3">
+  <div class="col-12">
+    <nav class="hf-breadcrumb mb-2" aria-label="breadcrumb">
+      <a href="{% url 'sales:sales_dashboard' %}" class="text-muted"><i class="fas fa-chart-line mr-1"></i>Sales</a>
+      <span class="mx-2 text-muted">/</span>
+      <a href="{% url 'sales:outlet_list' %}" class="text-muted">{{ t.page_title|default:'Outlet List' }}</a>
+      <span class="mx-2 text-muted">/</span>
+      <span class="font-weight-bold text-primary">{{ t.edit_title|default:'Edit Outlet' }}</span>
+    </nav>
+  </div>
+</div>
+
+<div class="card card-primary card-outline hiveforest outlet-form-card mb-4">
+  <div class="card-header">
+    <div class="d-flex align-items-center justify-content-between flex-wrap">
+      <div>
+        <h1 class="outlet-form-title">
+          <i class="fas fa-store text-primary mr-2"></i>{{ t.edit_title|default:'Edit Outlet' }} - {{ outlet.name }}
+        </h1>
+        <p class="outlet-form-sub">
+          {{ t.edit_subtitle|default:'Update distributor outlet details and mappings.' }}
+        </p>
+      </div>
+      <div class="mt-2 mt-sm-0">
+        <a href="{% url 'sales:outlet_list' %}" class="btn btn-sm btn-outline-secondary track-click" data-feature="Back from Outlet Edit" data-description="User clicked Back on Outlet edit form">
+          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Back to Outlets' }}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" class="track-form" data-feature="Submit Outlet Edit Form" data-description="User submitted Outlet edit form">
+    {% csrf_token %}
+
+    {% if form.errors %}
+      <div class="card-body pb-0">
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <i class="fas fa-exclamation-triangle mr-2"></i>
+          <strong>{{ t.save_error|default:'Please correct the errors below.' }}</strong>
+          <ul class="mb-0 mt-2">
+            {% for field, errors in form.errors.items %}
+              {% for error in errors %}
+                <li><strong>{{ field|capfirst }}:</strong> {{ error }}</li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card-body">
+      <div class="row">
+        <!-- Row 1: Code & Name -->
+        <div class="col-md-4 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_code|default:'Outlet Code' }}</label>
+          {{ form.code }}
+          <small class="form-text text-muted">System generated unique code.</small>
+        </div>
+        <div class="col-md-8 mb-3">
+          <label class="outlet-field-label required">{{ t.lbl_name|default:'Outlet Name' }}</label>
+          {{ form.name }}
+        </div>
+
+        <!-- Row 2: Distributor & Branch -->
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_distributor|default:'Distributor' }}</label>
+          {{ form.distributor }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_branch|default:'Branch' }}</label>
+          {{ form.branch }}
+        </div>
+
+        <!-- Row 3: Customer Type & Customer Link -->
+        <div class="col-md-4 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_type|default:'Customer Type' }}</label>
+          {{ form.custtype }}
+        </div>
+        <div class="col-md-8 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_customer|default:'Customer' }}</label>
+          {{ form.customer }}
+          <small class="form-text text-muted">Primary customer entity associated with this outlet.</small>
+        </div>
+
+        <!-- Row 4: Outlet Group & Status -->
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_group|default:'Outlet Group' }}</label>
+          {{ form.outletgroup }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_status|default:'Status' }}</label>
+          {{ form.status }}
+        </div>
+
+        <!-- Row 5: Alternative Codes -->
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_code1|default:'Alternative Code 1' }}</label>
+          {{ form.code1 }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_code2|default:'Alternative Code 2' }}</label>
+          {{ form.code2 }}
+        </div>
+
+        <!-- Row 6: Address -->
+        <div class="col-12 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_address|default:'Address' }}</label>
+          {{ form.address }}
+        </div>
+
+        <!-- Row 7: Remark & Description -->
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_remark|default:'Remark' }}</label>
+          {{ form.remark }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="outlet-field-label">{{ t.lbl_description|default:'Description' }}</label>
+          {{ form.description }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+      <a href="{% url 'sales:outlet_list' %}" class="btn btn-secondary track-click" data-feature="Cancel Outlet Edit" data-description="User cancelled Outlet edit">
+        <i class="fas fa-times mr-1"></i> {{ t.btn_cancel|default:'Cancel' }}
+      </a>
+      <button type="submit" class="btn btn-primary font-weight-bold px-4 track-click" data-feature="Save Outlet Changes" data-description="User saved Outlet changes">
+        <i class="fas fa-save mr-1"></i> {{ t.btn_save|default:'Save Changes' }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+  {{ block.super }}
+  <script src="{% static 'custom/js/select2.min.js' %}"></script>
+  <script>
+    $(document).ready(function() {
+      $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+      });
+    });
+  </script>
+{% endblock %}

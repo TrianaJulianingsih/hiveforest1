@@ -1,11 +1,35 @@
-from django.shortcuts import render
+# ============================================================
+#  Name: Sales Data Views (Outlet & Distributor)
+#  Type: View
+#  Purpose: Views for Outlet listing, AJAX, edit, and delete
+# ╟╢
+#  Path: apps/sales/views/data_views.py
+#  Created: 2024-05-15 by Setiadji
+#  Updates: 2026-10-19 - Added outlet edit & soft delete
+# ============================================================
+
+from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.http import JsonResponse, HttpResponseForbidden
+from django.db.models import Q
+from django.contrib import messages
+from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
+
 from apps.sales.models.customer_models import Outlet
 from apps.supplychain.models.distributions_models import Distributor
-from django.db.models import Q
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
+from apps.sales.forms.outlet_forms import OutletForm
+
+
+def has_outlet_permission(user, perm_codename):
+    """Check permission with universal superadmin bypass."""
+    if user.is_superuser:
+        return True
+    return user.has_perm(f"sales.{perm_codename}")
+
 
 @login_required
 def outlet_list_view(request):
@@ -18,24 +42,70 @@ def outlet_list_view(request):
         status="SUCCESS",
         log_type="SYSTEM",
     )
-    distributors = Distributor.objects.all()
-    outlets = Outlet.objects.select_related('branch', 'customer', 'distributor', 'custtype', 'outletgroup').all()[:100]
-    return render(request, 'sales/outlet_list.html', {'outlet_list': outlets, 'distributors': distributors})
+    distributors = Distributor.objects.filter(deleted=False)
+    last_sync = Outlet.objects.filter(deleted=False).order_by("-cat").values_list("cat", flat=True).first()
+    outlets = Outlet.objects.filter(deleted=False).select_related('branch', 'customer', 'distributor', 'custtype', 'outletgroup').all()[:100]
+    return render(
+        request,
+        'sales/outlet_list.html',
+        {
+            'page_title': 'Outlet List',
+            'outlet_list': outlets,
+            'distributors': distributors,
+            'last_sync': last_sync,
+        }
+    )
 
 @login_required
 def distributor_data(request):
+    is_json = (
+        request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or request.GET.get("format") == "json"
+        or (
+            "application/json" in request.headers.get("Accept", "")
+            and "text/html" not in request.headers.get("Accept", "")
+        )
+    )
+
+    if is_json:
+        SystemLogService.log(
+            request=request,
+            action=LogAction.READ,
+            module="Sales",
+            feature="Distributor Data API",
+            description="User fetched distributor list data.",
+            status="SUCCESS",
+            log_type="SYSTEM",
+        )
+        distributors = Distributor.objects.filter(deleted=False)
+        data = [{"id": distributor.id, "text": distributor.initial or distributor.name} for distributor in distributors]
+        return JsonResponse(data, safe=False)
+
     SystemLogService.log(
         request=request,
         action=LogAction.READ,
         module="Sales",
         feature="Distributor Data API",
-        description="User fetched distributor list data.",
+        description="User accessed Distributor directory page.",
         status="SUCCESS",
         log_type="SYSTEM",
     )
-    distributors = Distributor.objects.all()
-    data = [{"id": distributor.id, "text": distributor.initial} for distributor in distributors]
-    return JsonResponse(data, safe=False)
+    distributors = Distributor.objects.filter(deleted=False).select_related("company").order_by("code", "name")
+    total_count = distributors.count()
+    active_count = distributors.filter(status=1).count()
+    inactive_count = total_count - active_count
+
+    return render(
+        request,
+        "sales/distributor_list.html",
+        {
+            "distributors": distributors,
+            "total_count": total_count,
+            "active_count": active_count,
+            "inactive_count": inactive_count,
+            "page_title": _("Distributor List"),
+        },
+    )
 
 def build_or_filter(field_lookup, values):
     q_objects = Q()
@@ -60,8 +130,8 @@ def outlet_ajax(request):
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    # Start with full queryset, optimized with select_related
-    queryset = Outlet.objects.select_related(
+    # Start with full queryset, optimized with select_related (exclude soft-deleted)
+    queryset = Outlet.objects.filter(deleted=False).select_related(
         'distributor', 'branch', 'custtype', 'customer', 'outletgroup'
     )
 
@@ -154,7 +224,117 @@ def outlet_ajax(request):
 
     return JsonResponse({
         'draw': draw,
-        'recordsTotal': Outlet.objects.count(),
+        'recordsTotal': Outlet.objects.filter(deleted=False).count(),
         'recordsFiltered': total_filtered,
         'data': data  # Return as a list of objects, not a list of lists
     })
+
+
+@login_required
+def outlet_edit_view(request, pk):
+    """View to edit an existing distributor outlet."""
+    if not has_outlet_permission(request.user, "change_outlet"):
+        SystemLogService.log(
+            request=request,
+            action=LogAction.READ,
+            module="Sales",
+            feature="Outlet Edit",
+            description=f"User unauthorized to edit Outlet ID {pk}.",
+            status="FAILED",
+            log_type="SYSTEM",
+        )
+        return HttpResponseForbidden("You do not have permission to edit this outlet.")
+
+    outlet = get_object_or_404(Outlet, pk=pk)
+
+    if request.method == "POST":
+        form = OutletForm(request.POST, instance=outlet)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.uby = request.user
+            obj.uat = timezone.now()
+            obj.save()
+
+            SystemLogService.log(
+                request=request,
+                action=LogAction.UPDATE,
+                module="Sales",
+                feature="Outlet Edit",
+                description=f"User updated Outlet: {obj.name} ({obj.code}).",
+                obj=obj,
+                status="SUCCESS",
+                log_type="SYSTEM",
+            )
+            messages.success(request, _("Outlet successfully updated."))
+            return redirect("sales:outlet_list")
+        else:
+            messages.error(request, _("Please correct the errors below."))
+    else:
+        form = OutletForm(instance=outlet)
+        SystemLogService.log(
+            request=request,
+            action=LogAction.READ,
+            module="Sales",
+            feature="Outlet Edit",
+            description=f"User viewed Outlet Edit form for {outlet.name} (ID: {outlet.pk}).",
+            obj=outlet,
+            status="SUCCESS",
+            log_type="SYSTEM",
+        )
+
+    return render(
+        request,
+        "sales/outlet_form.html",
+        {
+            "form": form,
+            "outlet": outlet,
+            "page_title": _("Edit Outlet"),
+        },
+    )
+
+
+@login_required
+@require_POST
+def outlet_delete_view(request, pk):
+    """Soft delete an outlet with activity logging and SweetAlert feedback."""
+    if not has_outlet_permission(request.user, "delete_outlet"):
+        SystemLogService.log(
+            request=request,
+            action=LogAction.DELETE,
+            module="Sales",
+            feature="Outlet Delete",
+            description=f"User unauthorized to delete Outlet ID {pk}.",
+            status="FAILED",
+            log_type="SYSTEM",
+        )
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"status": "error", "message": "Permission denied."}, status=403)
+        return HttpResponseForbidden("You do not have permission to delete this outlet.")
+
+    outlet = get_object_or_404(Outlet, pk=pk)
+    outlet_name = outlet.name
+    outlet_code = outlet.code
+
+    # Soft Delete Only (Data Preservation)
+    outlet.deleted = True
+    outlet.dat = timezone.now()
+    outlet.dby = request.user
+    outlet.save()
+
+    SystemLogService.log(
+        request=request,
+        action=LogAction.DELETE,
+        module="Sales",
+        feature="Outlet Delete",
+        description=f"User soft deleted Outlet: {outlet_name} ({outlet_code}).",
+        obj=outlet,
+        status="SUCCESS",
+        log_type="SYSTEM",
+    )
+
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"status": "success", "message": str(_("Outlet successfully deleted."))})
+
+    messages.success(request, _("Outlet successfully deleted."))
+    return redirect("sales:outlet_list")
+

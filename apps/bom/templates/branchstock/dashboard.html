@@ -273,10 +273,26 @@
 <script src="{% static 'adminlte/plugins/chart.js/Chart.min.js' %}"></script>
 <script>
   $(document).ready(function () {
+    function renderEmptyState(canvasId, message) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas && canvas.parentElement) {
+        canvas.style.display = "none";
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "d-flex flex-column align-items-center justify-content-center h-100 text-muted py-4";
+        emptyDiv.innerHTML = `
+          <svg class="hf-svg-icon text-secondary mb-2" style="width:32px;height:32px;opacity:0.45;" viewBox="0 0 24 24">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span class="small fw-semibold text-secondary">${message}</span>
+        `;
+        canvas.parentElement.appendChild(emptyDiv);
+      }
+    }
+
     // 1. Trend Line Chart
-    const trendLabels = {{ dash.trend_labels_json|safe }};
-    const trendStock = {{ dash.trend_stock_json|safe }};
-    const trendCapacity = {{ dash.trend_capacity_json|safe }};
+    const trendLabels = {{ dash.trend_labels_json|safe|default:"[]" }};
+    const trendStock = {{ dash.trend_stock_json|safe|default:"[]" }};
+    const trendCapacity = {{ dash.trend_capacity_json|safe|default:"[]" }};
 
     const trendCanvas = document.getElementById("trendChart");
     if (trendCanvas && trendLabels && trendLabels.length > 0) {
@@ -355,15 +371,18 @@
           }
         }
       });
+    } else {
+      renderEmptyState("trendChart", "No pallet stock trend data available for this range");
     }
 
     // 2. Status Doughnut Chart
-    const statusLabels = {{ dash.status_chart_labels_json|safe }};
-    const statusData = {{ dash.status_chart_data_json|safe }};
-    const statusColors = {{ dash.status_chart_colors_json|safe }};
+    const statusLabels = {{ dash.status_chart_labels_json|safe|default:"[]" }};
+    const statusData = {{ dash.status_chart_data_json|safe|default:"[]" }};
+    const statusColors = {{ dash.status_chart_colors_json|safe|default:"[]" }};
 
     const statusCanvas = document.getElementById("statusChart");
-    if (statusCanvas && statusData) {
+    const statusTotal = (statusData || []).reduce((a, b) => a + b, 0);
+    if (statusCanvas && statusTotal > 0) {
       new Chart(statusCanvas.getContext("2d"), {
         type: "doughnut",
         data: {
@@ -395,12 +414,14 @@
           }
         }
       });
+    } else {
+      renderEmptyState("statusChart", "No capacity status breakdown data");
     }
 
     // 3. Top Stock Volume Horizontal Bar Chart
-    const topStockLabels = {{ dash.top_stock_labels_json|safe }};
-    const topStockValues = {{ dash.top_stock_values_json|safe }};
-    const topStockCaps = {{ dash.top_stock_capacities_json|safe }};
+    const topStockLabels = {{ dash.top_stock_labels_json|safe|default:"[]" }};
+    const topStockValues = {{ dash.top_stock_values_json|safe|default:"[]" }};
+    const topStockCaps = {{ dash.top_stock_capacities_json|safe|default:"[]" }};
 
     const topStockCanvas = document.getElementById("topStockChart");
     if (topStockCanvas && topStockLabels && topStockLabels.length > 0) {
@@ -454,12 +475,14 @@
           }
         }
       });
+    } else {
+      renderEmptyState("topStockChart", "No branch pallet stock volume data");
     }
 
     // 4. Top Utilization % Bar Chart
-    const topUtilLabels = {{ dash.top_util_labels_json|safe }};
-    const topUtilValues = {{ dash.top_util_values_json|safe }};
-    const topUtilColors = {{ dash.top_util_colors_json|safe }};
+    const topUtilLabels = {{ dash.top_util_labels_json|safe|default:"[]" }};
+    const topUtilValues = {{ dash.top_util_values_json|safe|default:"[]" }};
+    const topUtilColors = {{ dash.top_util_colors_json|safe|default:"[]" }};
 
     const topUtilCanvas = document.getElementById("topUtilChart");
     if (topUtilCanvas && topUtilLabels && topUtilLabels.length > 0) {
@@ -512,6 +535,15 @@
           }
         }
       });
+    } else {
+      renderEmptyState("topUtilChart", "No branch utilization data");
+    }
+
+    // 5. Overall Load Progress Bar (Smooth Animated Fill)
+    const $overallBar = $("#dashOverallProgressBar");
+    if ($overallBar.length) {
+      const targetWidth = $overallBar.attr("data-width") || "0%";
+      $overallBar.css("width", targetWidth);
     }
   });
 </script>
@@ -677,9 +709,11 @@
           </div>
           <div class="hf-progress-bar-wrap">
             <div
+              id="dashOverallProgressBar"
               class="progress-bar {% if dash.overall_utilization_pct >= 100 %}bg-danger{% elif dash.overall_utilization_pct >= 70 %}bg-warning{% else %}bg-success{% endif %}"
               role="progressbar"
-              style="width: {% if dash.overall_utilization_pct > 100 %}100{% else %}{{ dash.overall_utilization_pct }}{% endif %}%; height: 100%;">
+              data-width="{% if dash.overall_utilization_pct > 100 %}100{% else %}{{ dash.overall_utilization_pct }}{% endif %}%"
+              style="height: 100%; width: 0%;">
             </div>
           </div>
         </div>
@@ -734,7 +768,7 @@
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
               </svg>
             </div>
-            <span class="fw-bold">Daily Pallet Stock vs Capacity Trend</span>
+            <span class="fw-bold">&nbsp; Daily Pallet Stock vs Capacity Trend</span>
           </div>
           <span class="badge bg-light text-secondary border px-2 py-1 fw-semibold">{{ date_columns|length }} Days</span>
         </div>
@@ -757,7 +791,7 @@
                 <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
               </svg>
             </div>
-            <span class="fw-bold">Capacity Status Breakdown</span>
+            <span class="fw-bold">&nbsp; Capacity Status Breakdown</span>
           </div>
         </div>
         <div class="card-body d-flex flex-column justify-content-between">
@@ -792,7 +826,7 @@
                 <polyline points="2 12 17 22 12"></polyline>
               </svg>
             </div>
-            <span class="fw-bold">Top Branches by Pallet Stock Volume</span>
+            <span class="fw-bold">&nbsp; Top Branches by Pallet Stock Volume</span>
           </div>
           <span class="badge bg-light text-muted border px-2 py-1">Top 10</span>
         </div>
@@ -816,7 +850,7 @@
                 <circle cx="17.5" cy="17.5" r="2.5"></circle>
               </svg>
             </div>
-            <span class="fw-bold">Highest Capacity Utilization (%)</span>
+            <span class="fw-bold">&nbsp; Highest Capacity Utilization (%)</span>
           </div>
           <span class="badge bg-light text-muted border px-2 py-1">Top 10</span>
         </div>

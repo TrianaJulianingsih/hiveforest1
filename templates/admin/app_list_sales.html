@@ -1,3 +1,4 @@
+{% load i18n %}
 <ul class="list-group striped-list hiveforest">
   <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Products</h6>
@@ -74,10 +75,14 @@
     <a href="{% url 'admin:sales_rawappso_changelist' %}" class="track-click" data-feature="Raw APP-SO Link"
       data-description="Clicked Raw APP-SO list link"
       data-metadata='{"target": "{% url "admin:sales_rawappso_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Raw APP-SO</a> |
+    <button type="button" id="btn-import-rawappso" class="btn btn-primary track-click"
+      data-url="{% url 'sales:import_rawappso' %}"
+      data-feature="Import APP-SO Button" data-description="Clicked Import APP-SO button"
+      data-metadata='{"target": "{% url "sales:import_rawappso" %}"}'>Import APP-SO</button>
     <button type="button" class="btn btn-primary track-click" data-toggle="modal" data-target="#syncModal"
       data-feature="Open Sync Modal Button" data-description="Clicked Open Sync Modal Button"
       data-metadata='{"modal": "#syncModal"}'>Sync</button>
-    <!-- Sync Modal -->
+    {% comment %} Sync Modal {% endcomment %}
     <div class="modal fade" id="syncModal" tabindex="-1" role="dialog" aria-labelledby="syncModalLabel"
       aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
@@ -92,7 +97,7 @@
           </div>
           <div class="modal-body">
 
-            <!-- TYPE SELECT -->
+            {% comment %} TYPE SELECT {% endcomment %}
             <div class="form-group">
               <label for="type">Task Type</label>
               <select class="form-control" id="type" name="type" required>
@@ -103,7 +108,7 @@
               </select>
             </div>
 
-            <!-- DISTRIBUTOR -->
+            {% comment %} DISTRIBUTOR {% endcomment %}
             <div class="form-group">
               <label for="dist">Distributor</label>
               <select class="form-control" id="dist" name="dist" required>
@@ -114,7 +119,7 @@
               </select>
             </div>
 
-            <!-- START AND END DATE -->
+            {% comment %} START AND END DATE {% endcomment %}
             <div class="form-row">
               <div class="form-group col">
                 <label for="start_date">Start Date</label>
@@ -141,6 +146,25 @@
     <a href="{% url 'admin:sales_sellingout_changelist' %}" class="track-click" data-feature="Selling Out Link"
       data-description="Clicked Selling Out list link"
       data-metadata='{"target": "{% url "admin:sales_sellingout_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Selling Out</a> |
+    {% if perms.sales.change_sellingout %}
+      <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#syncCustomerIdsModal">{% trans "Sync Customer IDs" %}</button>
+      <div class="modal fade" id="syncCustomerIdsModal" tabindex="-1" role="dialog" aria-labelledby="syncCustomerIdsLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+          <form class="modal-content" method="post" action="{% url 'admin:sales_sellingout_sync_customers' %}">
+            {% csrf_token %}
+            <div class="modal-header">
+              <h5 class="modal-title" id="syncCustomerIdsLabel">{% trans "Sync Customer IDs" %}</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">{% trans "Update Selling Out customers from outlet mappings? This runs in the background." %}</div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-dismiss="modal">{% trans "Cancel" %}</button>
+              <button type="submit" class="btn btn-primary">{% trans "Start Sync" %}</button>
+            </div>
+          </form>
+        </div>
+      </div> |
+    {% endif %}
     <a href="{% url 'admin:sales_salestype_changelist' %}" class="track-click" data-feature="Sales Types Link"
       data-description="Clicked Sales Types list link"
       data-metadata='{"target": "{% url "admin:sales_salestype_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Types</a> |
@@ -154,7 +178,7 @@
   <li class="list-group-item hiveforest">
     <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#reconExportModal">Export Recon
       (Excel)</button>
-    <!-- Recon Export Modal -->
+    {% comment %} Recon Export Modal {% endcomment %}
     <div class="modal fade" id="reconExportModal" tabindex="-1" role="dialog" aria-labelledby="reconExportLabel"
       aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
@@ -168,7 +192,7 @@
           </div>
           <div class="modal-body">
 
-            <!-- METRIC -->
+            {% comment %} METRIC {% endcomment %}
             <div class="form-group">
               <label for="recon_metric">Metrik</label>
               <select class="form-control" id="recon_metric" name="metric" required>
@@ -177,7 +201,7 @@
               </select>
             </div>
 
-            <!-- START AND END DATE -->
+            {% comment %} START AND END DATE {% endcomment %}
             <div class="form-row">
               <div class="form-group col">
                 <label for="recon_from">Tanggal Dari</label>
@@ -210,13 +234,6 @@
       data-metadata='{"target": "{% url "admin:sales_satker_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Satker</a>
   </li>
   <li class="list-group-item hiveforest">
-    <h6 class="list-group hiveforest">Reports</h6>
-  </li>
-  <li class="list-group-item hiveforest">
-    <a href="{% url 'sales:sellingout_reports' %}" {% if request.resolver_match.url_name == 'sellingout_reports' %}
-      aria-current="page" {% endif %}>Sellingout Reports</a>
-  </li>
-  <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Target</h6>
   </li>
   <li class="list-group-item hiveforest">
@@ -226,19 +243,6 @@
     <a href="{% url 'admin:sales_cycletarget_changelist' %}" class="track-click" data-feature="Cycle Target Link"
       data-description="Clicked Cycle Target list link"
       data-metadata='{"target": "{% url "admin:sales_cycletarget_changelist" %}"}' {%if model.admin_url in request.path|urlencode%} aria-current="page" {% endif %}>Cycle Target</a> |
-  </li>
-  <li class="list-group-item hiveforest">
-    <h6 class="list-group hiveforest">Territory Management</h6>
-  </li>
-  <li class="list-group-item hiveforest">
-    <a href="{% url 'sales:region_matrix' %}" {% if request.resolver_match.url_name == 'region_matrix' %}
-      aria-current="page" {% endif %}>Region Matrix</a> |
-    <a href="{% url 'sales:area_matrix' %}" {% if request.resolver_match.url_name == 'area_matrix' %} aria-current="page"
-      {% endif %}>Area Matrix</a> |
-    <a href="{% url 'sales:territory_assignment' %}" {% if request.resolver_match.url_name == 'territory_assignment' %}
-      aria-current="page" {% endif %}>Territory Assignment</a> |
-    <a href="{% url 'sales:territory_assignment_summary' %}" {% if request.resolver_match.url_name == 'territory_assignment_summary' %} aria-current="page" {% endif %}>Assignment
-      Summary</a> |
   </li>
   <li class="list-group-item hiveforest">
     <h6 class="list-group hiveforest">Territories (Admin)</h6>
@@ -367,6 +371,56 @@
     const importButton = document.getElementById('btn-import-rawappso');
     if (!importButton) return;
 
+    function renderImportSummary(summary, dryRun) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'text-left';
+      if (!summary.rows) {
+        wrapper.textContent = 'No rows to process. Check the sheet name and the dates in the file.';
+        return wrapper;
+      }
+
+      const emptyColumns = summary.empty_columns || [];
+      const rows = [
+        ['Rows in file', summary.rows],
+        [dryRun ? 'New rows (would be added)' : 'New rows added', dryRun ? summary.new : summary.created],
+        [dryRun ? 'Existing rows (would be updated)' : 'Existing rows updated', dryRun ? summary.update : summary.updated],
+        ['Duplicate rows in file', summary.duplicate_codes],
+        ['Rows without HJP price (saved empty)', summary.missing_hjp],
+        ['Codes with unclear OI mapping (left empty)', summary.ambiguous_keys],
+      ];
+
+      const table = document.createElement('table');
+      table.className = 'table table-sm table-bordered mb-2';
+      table.style.tableLayout = 'fixed';
+      table.style.width = '100%';
+      rows.forEach(function (row) {
+        const tr = table.insertRow();
+        const label = tr.insertCell();
+        const value = tr.insertCell();
+        label.textContent = row[0];
+        value.textContent = row[1];
+        value.className = 'text-right font-weight-bold';
+        value.style.width = '25%';
+      });
+      wrapper.appendChild(table);
+
+      if (emptyColumns.length) {
+        const columns = document.createElement('p');
+        columns.className = 'mb-2 small';
+        columns.style.overflowWrap = 'anywhere';
+        columns.textContent = 'OI columns empty on some rows: ' + emptyColumns.join(', ');
+        wrapper.appendChild(columns);
+      }
+
+      const note = document.createElement('p');
+      note.className = 'mb-0 small text-muted';
+      note.textContent = dryRun
+        ? 'Nothing was saved. Untick Dry-run and upload again to save.'
+        : 'Data saved to Raw APP-SO. Run Sync to move it into Selling Out.';
+      wrapper.appendChild(note);
+      return wrapper;
+    }
+
     importButton.addEventListener('click', function () {
       const importUrl = this.dataset.url;
 
@@ -420,11 +474,19 @@
           })
           .then(function (result) {
             const succeeded = result.ok && result.data.status === 'success';
-            Swal.fire({
-              icon: succeeded ? 'success' : 'error',
-              title: succeeded ? 'Success' : 'Failed',
-              text: result.data.message || 'Something happened.',
-            });
+            const summary = result.data.summary;
+            const dryRun = Boolean(result.data.dry_run);
+            const options = {
+              icon: succeeded ? (dryRun ? 'info' : 'success') : 'error',
+              title: succeeded ? (dryRun ? 'Dry-run (nothing saved)' : 'Import saved') : 'Failed',
+              width: 600,
+            };
+            if (succeeded && summary) {
+              options.html = renderImportSummary(summary, dryRun);
+            } else {
+              options.text = result.data.message || 'Something happened.';
+            }
+            Swal.fire(options);
           })
           .catch(function () {
             Swal.fire({

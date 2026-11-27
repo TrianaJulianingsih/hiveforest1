@@ -31,7 +31,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from pytz import timezone as pytz_timezone
 
-from apps.base.models.credential_ftp import CredentialFTP
+from apps.base.models.credential_ftp_models import CredentialFTP
 
 
 class Command(BaseCommand):

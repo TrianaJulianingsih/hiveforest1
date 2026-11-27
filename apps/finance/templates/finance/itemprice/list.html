@@ -1,0 +1,118 @@
+{% extends 'main.html' %}
+{% load i18n static %}
+
+{% block content %}
+{{ block.super }}
+
+{% if messages %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script>
+    $(document).ready(function() {
+      {% for message in messages %}
+        toastr.success("{{ message|escapejs }}");
+      {% endfor %}
+    });
+  </script>
+{% endif %}
+
+<div class="card card-primary card-outline hiveforest pb-2">
+  <div class="card-header ui-sortable-handle">
+    <h1 class="card-title"><b>Item Prices</b></h1>
+    <div class="card-tools">
+      <ul class="nav nav-pills ml-auto">
+        <li class="nav-item">
+          <a href="{% url 'finance:itemprice_export' %}" id="itemprice_export"
+             class="btn btn-sm btn-secondary">
+            <i class="fas fa-file-csv"></i> Export CSV
+          </a>
+        </li>
+        <li class="nav-item ml-1">
+          {% if perms.finance.add_itemprice %}
+          <a href="{% url 'finance:itemprice_add' %}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus"></i> Add Price
+          </a>
+          {% endif %}
+        </li>
+        <li class="nav-item ml-1">
+          {% if perms.finance.add_itemprice %}
+          <a href="{% url 'finance:itemprice_upload' %}" class="btn btn-sm btn-success">
+            <i class="fas fa-file-upload"></i> Upload Price List
+          </a>
+          {% endif %}
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <table id="{{ table_id }}" class="table table-striped table-bordered">
+      <thead>
+        <tr>
+          <th>Effective</th>
+          <th>Distributor</th>
+          <th>Item Code</th>
+          <th>Product</th>
+          <th>Sales Type</th>
+          <th class="text-right">HNA</th>
+          <th class="text-right">HJP</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block datatable_js %}
+{{ block.super }}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<script>
+$(document).ready(function() {
+  var tabel = $('#{{ table_id }}').DataTable({
+    // Tiap request cuma mengambil satu halaman dari server, bukan seluruh tabel.
+    "processing": true,
+    "serverSide": true,
+    "ajax": {
+      "url": "{{ ajax_url }}",
+      "type": "GET",
+      "error": function (xhr) {
+        console.log("AJAX ERROR:", xhr.status, xhr.responseText);
+      }
+    },
+    "columns": {{ columns_json|safe }},
+    "paging": true,
+    "searching": true,
+    "info": true,
+    "ordering": true,
+    "responsive": true,
+    "fixedHeader": true,
+    "autoWidth": false,
+    "pageLength": 25,
+    "order": [[0, "desc"]],
+    "lengthMenu": [[25, 50, 100, 250, 500], [25, 50, 100, 250, 500]],
+    "language": {
+      "lengthMenu": "Show _MENU_ entries",
+      "emptyTable": "No item prices yet.",
+      "zeroRecords": "No matching prices."
+    },
+    "layout": {
+      "topStart": ['pageLength'],
+      "topEnd": ['search'],
+      "bottomStart": ['info'],
+      "bottomEnd": ['paging']
+    }
+  });
+
+  // Export mengikuti apa yang sedang dicari, supaya isi file sama dengan yang
+  // terlihat di layar — bukan diam-diam mengekspor seluruh tabel.
+  $('#itemprice_export').on('click', function () {
+    var kata = tabel.search();
+    var dasar = "{% url 'finance:itemprice_export' %}";
+    $(this).attr('href', kata ? dasar + '?search=' + encodeURIComponent(kata) : dasar);
+  });
+});
+</script>
+{% endblock %}

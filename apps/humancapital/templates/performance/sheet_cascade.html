@@ -1,0 +1,39 @@
+{% load i18n %}
+{% comment %}Superior: copy own KPI rows into the draft sheets of direct reports (same year).{% endcomment %}
+<details class="kpi-team mt-3">
+    <summary>
+        <i class="fas fa-sitemap mr-1"></i>
+        <b>{% trans "Cascade KPI to team" %}</b>
+        · <span class="text-muted">{% blocktrans with year=sheet.year %}copy KPI rows into your team's {{ year }} targets; they set the weight and submit.{% endblocktrans %}</span>
+    </summary>
+    <form method="post" class="kpi-cascade">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="cascade">
+        <input type="hidden" name="year" value="{{ year }}">
+        {% if picked %}<input type="hidden" name="employee" value="{{ employee.pk }}">{% endif %}
+        <div class="kpi-cascade-grid">
+            <fieldset>
+                <legend>{% trans "KPI" %} <a href="#" class="small js-check-all" data-target="cascade_item">{% trans "all" %}</a></legend>
+                {% for it in kpi_items %}
+                <label class="kpi-check">
+                    <input type="checkbox" name="cascade_item" value="{{ it.pk }}">
+                    <span><b>{{ it.code|default:"-" }}</b> {{ it.indicator|truncatechars:90 }}</span>
+                </label>
+                {% endfor %}
+            </fieldset>
+            <fieldset>
+                <legend>{% trans "Team members" %} <a href="#" class="small js-check-all" data-target="cascade_to">{% trans "all" %}</a></legend>
+                {% for emp in cascade_team %}
+                <label class="kpi-check">
+                    <input type="checkbox" name="cascade_to" value="{{ emp.pk }}">
+                    <span>{{ emp.name }} <small class="text-muted">{{ emp.employee_level.name|default:"" }}</small></span>
+                </label>
+                {% endfor %}
+            </fieldset>
+        </div>
+        <div class="set-panel-foot">
+            <span class="small text-muted">{% trans "A team member without a KPI gets a new draft. Sheets already submitted or approved are skipped; a row is never added twice." %}</span>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-share"></i> {% trans "Cascade" %}</button>
+        </div>
+    </form>
+</details>

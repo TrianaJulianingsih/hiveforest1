@@ -19,7 +19,7 @@ from openpyxl.styles import Alignment, Font
 from apps.bom.models import FreightCost, FreightCostDetail
 from apps.supplychain.models import DistributorItem
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 
 REPORT_COLUMNS = [

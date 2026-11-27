@@ -1,156 +1,663 @@
+{# ╔════════════════════════════════════════════════════════════╗ #}
+{# ║  Name: orders/order_view.html                               ║ #}
+{# ║  Type: Django Template                                    ║ #}
+{# ║  Purpose: Distributor Order Detail View (PO Golden Standard)║ #}
+{# ╟────────────────────────────────────────────────────────────╢ #}
+{# ║  Path: apps/supplychain/templates/orders/order_view.html   ║ #}
+{# ║  Reference: /en/supplychain/purchase-orders/detail/        ║ #}
+{# ║  Created: 2026-10-21 by HiveForest                        ║ #}
+{# ║  Updates: 2026-10-21 - Standardized to Master Detail Spec  ║ #}
+{# ╚════════════════════════════════════════════════════════════╝ #}
 {% extends "main.html" %}
-{% load i18n static %}
-{% block datatable_css %}
-    {{  block.super  }}
-{% endblock %}
-{% block datatable_js %}
-    {{  block.super  }}
-    <script src="{% static 'custom/js/change_list_datatable.js' %}"></script>
-{% endblock %}
+{% load i18n static translation_tags custom_filters_tags %}
+
+{% block title %}
+  {{ order.orderno }} - {{ order.distributor.name|default:'Order Detail' }} | HiveForest
+{% endblock title %}
+
 {% block content %}
-<div class="card card-primary card-outline hiveforest">
-    <div class="card-header">
-        <h3><b>View Order</b></h3>
-    </div> <!-- Card Header end -->        
-    <div class="card-body hiveforest">
-        <!-- Tabs Navigation -->
-        <ul class="nav nav-tabs" id="formTabs" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link active" data-toggle="tab" href="#tab1" role="tab">Order Info</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" data-toggle="tab" href="#tab2" role="tab">Products</a>
-            </li>
-        </ul>
+{{ block.super }}
+{% get_translations 'order' as t %}
 
-        <!-- Tabs Content -->
-        <div class="tab-content hiveforest">
-            <!-- Tab 1: Order Info -->
-            <div class="tab-pane fade show active" id="tab1" role="tabpanel">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="hv-form-group">
-                            <label>Distributor:</label>
-                            <p>{{  order.distributor  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Branch:</label>
-                            <p>{{  order.branch  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Order Type:</label>
-                            <p>{{  order.ordertype  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Order No.:</label>
-                            <p>{{  order.orderno  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Order Date:</label>
-                            <p>{{  order.orderdate  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Order Due:</label>
-                            <p>{{  order.orderdue  }}</p>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="hv-form-group">
-                            <label>Description:</label>
-                            <p>{{  order.description  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Remark:</label>
-                            <p>{{  order.remark  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Lines:</label>
-                            <p>{{  order.lines|default:0  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Amount:</label>
-                            <p>{{  order.sum_amount  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Progress:</label>
-                            <p>{{  order.progress  }}</p>
-                        </div>
-                        <div class="hv-form-group">
-                            <label>Status:</label>
-                            <p>{{  order.status  }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<link rel="stylesheet" href="{% static 'custom/css/hiveforest-crud-master.css' %}">
 
-            <!-- Tab 2: Products -->
-            <div class="tab-pane fade" id="tab2" role="tabpanel">
-                <table class="table table-bordered table-striped table-responsive display compact">
-                    <thead>
-                        <tr>
-                            <th>Line</th>
-                            <th>Group</th>
-                            <th>Item</th>
-                            <th>Qty</th>
-                            <th>UoM</th>
-                            <th>Price</th>
-                            <th>Amount</th>
-                            <th>Progress</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for detail in order_details %}
-                        <tr>
-                            <td class="hv-righted">{{  detail.orderline  }}</td>
-                            <td class="hv-lefted">{{  detail.itemgroup  }}</td>
-                            <td class="hv-lefted">{{  detail.item  }}</td>
-                            <td class="hv-righted">{{  detail.qty  }}</td>
-                            <td class="hv-lefted">{{  detail.uom  }}</td>
-                            <td class="hv-righted">{{  detail.price|default:0|floatformat:"g"  }}</td>
-                            <td class="hv-righted">{{  detail.amount|default:0|floatformat:"g"  }}</td>
-                            <td class="hv-lefted">{{  detail.progress  }}</td>
-                            <td class="hv-lefted">{{  detail.status  }}</td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+<style>
+  .po-unified-card {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+  .po-header-section {
+    background: #ffffff;
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .po-header-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #2563eb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+    flex-shrink: 0;
+  }
+  .badge-po-type {
+    background-color: #dbeafe;
+    color: #1e40af;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .badge-status-pill {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+  }
+  .badge-status-active {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .badge-status-inactive {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+  }
+  .po-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-po-header-action {
+    height: 38px;
+    padding: 0 1rem;
+    border-radius: 8px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none !important;
+  }
+  .btn-po-edit-header {
+    background-color: #fffbeb !important;
+    color: #b45309 !important;
+    border: 1px solid #fde68a !important;
+    box-shadow: 0 1px 2px rgba(180, 83, 9, 0.05);
+  }
+  .btn-po-edit-header:hover {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    border-color: #fcd34d !important;
+    box-shadow: 0 3px 6px rgba(180, 83, 9, 0.15) !important;
+    transform: translateY(-1px);
+  }
+  .btn-po-back-header {
+    background-color: #ffffff;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+  }
+  .btn-po-back-header:hover {
+    background-color: #f8fafc;
+    color: #0f172a !important;
+    border-color: #94a3b8;
+  }
+
+  /* KPI Grid */
+  .po-kpi-bar {
+    padding: 1.15rem 1.5rem 0.5rem 1.5rem;
+    background: #ffffff;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .po-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.85rem !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  @media (max-width: 992px) {
+    .po-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  }
+  @media (max-width: 576px) {
+    .po-kpi-grid { grid-template-columns: 1fr !important; }
+  }
+  .kpi-tile {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  }
+  .kpi-tile-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+  .kpi-tile-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .kpi-tile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+  .kpi-blue { border-left: 4px solid #2563eb; }
+  .kpi-blue .kpi-tile-icon { background-color: #eff6ff; color: #2563eb; }
+  .kpi-green { border-left: 4px solid #10b981; }
+  .kpi-green .kpi-tile-icon { background-color: #ecfdf5; color: #10b981; }
+  .kpi-amber { border-left: 4px solid #f59e0b; }
+  .kpi-amber .kpi-tile-icon { background-color: #fffbeb; color: #f59e0b; }
+  .kpi-purple { border-left: 4px solid #8b5cf6; }
+  .kpi-purple .kpi-tile-icon { background-color: #f5f3ff; color: #8b5cf6; }
+
+  /* Info Grid: 2 columns */
+  .po-detail-content {
+    padding: 0.75rem 1.5rem 1.5rem 1.5rem;
+  }
+  .po-info-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1.25rem !important;
+    width: 100% !important;
+    margin-bottom: 1.5rem !important;
+  }
+  @media (max-width: 768px) {
+    .po-info-grid { grid-template-columns: 1fr !important; }
+  }
+  .po-section-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  }
+  .po-section-header {
+    background-color: #f8fafc;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .po-section-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+  .bg-primary-subtle { background-color: #eff6ff; }
+  .bg-info-subtle { background-color: #ecfeff; }
+  .bg-success-subtle { background-color: #ecfdf5; }
+  .po-info-table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: collapse;
+  }
+  .po-info-table td {
+    padding: 0.65rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.825rem;
+    vertical-align: middle;
+  }
+  .po-info-table tr:last-child td { border-bottom: none; }
+  .po-info-label {
+    width: 38%;
+    color: #64748b;
+    font-weight: 500;
+  }
+  .po-info-val {
+    width: 62%;
+    color: #0f172a;
+  }
+
+  /* Line Items Table */
+  .table-po-detail {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .table-po-detail thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.75rem 0.85rem !important;
+    border-top: none;
+    border-bottom: 1px solid #cbd5e1 !important;
+    vertical-align: middle;
+  }
+  .table-po-detail tbody td {
+    padding: 0.65rem 0.85rem !important;
+    font-size: 0.825rem;
+    color: #1e293b;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .table-po-detail tfoot td {
+    background-color: #f8fafc;
+    padding: 0.75rem 0.85rem !important;
+    border-top: 2px solid #cbd5e1 !important;
+    vertical-align: middle;
+  }
+
+  /* Audit Footer */
+  .po-audit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.85rem 1.25rem;
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+</style>
+
+<div class="container-fluid py-3 px-3">
+  <!-- UNIFIED MASTER CONTAINER -->
+  <div class="po-unified-card">
+
+    <!-- 1. Header Section with Avatar, Order Number, Status, and Actions -->
+    <div class="po-header-section d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center">
+        <div class="po-header-avatar mr-3">
+          <i class="fas fa-file-invoice"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <h5 class="m-0 font-weight-bold text-dark" style="font-size: 1.25rem;">
+              {{ order.orderno }}
+            </h5>
+            <span class="badge-po-type ml-2">{{ order.distributor.initial|default:order.distributor.name|default:'ORDER' }}</span>
+            {% if order.status == 1 %}
+            <span class="badge-status-pill badge-status-active ml-2">
+              <i class="fas fa-check-circle mr-1"></i> {{ t.status_active|default:'Active' }}
+            </span>
+            {% else %}
+            <span class="badge-status-pill badge-status-inactive ml-2">
+              <i class="fas fa-times-circle mr-1"></i> {{ t.status_inactive|default:'Inactive' }}
+            </span>
+            {% endif %}
+          </div>
+          <small class="text-muted d-block mt-0.5">
+            <i class="fas fa-truck mr-1 text-primary"></i> <strong>{{ order.distributor.name|default:'-' }}</strong>
+            <span class="mx-1 text-muted">|</span>
+            <i class="fas fa-code-branch mr-1 text-secondary"></i> {{ order.branch.name|default:'-' }}
+            <span class="mx-1 text-muted">|</span>
+            <i class="far fa-calendar-alt mr-1 text-info"></i> {{ order.orderdate|date:"d M Y"|default:'-' }}
+          </small>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="po-actions-group">
+        {% if can_edit %}
+        <a href="{% url 'supplychain:order_edit' order.id %}"
+          class="btn-po-header-action btn-po-edit-header track-click"
+          data-feature="Edit Order"
+          data-description="User clicked Edit Order button from detail view"
+          title="{{ t.btn_edit|default:'Edit Order' }}">
+          <i class="fas fa-edit mr-1"></i>
+          <span>{{ t.btn_edit|default:'Edit Order' }}</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'supplychain:order_list' %}"
+          class="btn-po-header-action btn-po-back-header track-click"
+          data-feature="Back to Order List"
+          data-description="User clicked Back to List button from detail view"
+          title="{{ t.btn_back|default:'Back to List' }}">
+          <i class="fas fa-arrow-left mr-1"></i>
+          <span>{{ t.btn_back|default:'Back to List' }}</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. Integrated KPI Summary Bar (Grid Aligned Flush With Table) -->
+    <div class="po-kpi-bar">
+      <div class="po-kpi-grid">
+        <!-- 1. Order Type -->
+        <div class="kpi-tile kpi-blue">
+          <div>
+            <div class="kpi-tile-title">{{ t.col_type|default:'Order Type' }}</div>
+            <div class="kpi-tile-value">
+              {{ order.ordertype.name|default:order.ordertype|default:'-' }}
             </div>
-        </div>            
-    </div> <!-- Card Body end -->
-    <div class="card-footer">
-        <a href="{% url 'supplychain:order_list' %}" class="btn btn-secondary track-click" data-feature="Order View Back Button" data-description="User clicked Back to List on Order View">Back to List</a>
-    </div> <!-- Card Footer end -->          
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-file-contract"></i>
+          </div>
+        </div>
+
+        <!-- 2. Total Lines -->
+        <div class="kpi-tile kpi-green">
+          <div>
+            <div class="kpi-tile-title">{{ t.col_lines|default:'Order Lines' }}</div>
+            <div class="kpi-tile-value">
+              {{ order_details|length }} <span class="text-muted font-weight-normal" style="font-size: 0.6em;">{{ t.unit_lines|default:'Lines' }}</span>
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-boxes"></i>
+          </div>
+        </div>
+
+        <!-- 3. Total Order Value -->
+        <div class="kpi-tile kpi-amber">
+          <div>
+            <div class="kpi-tile-title">{{ t.label_order_total_value|default:'Total Order Value' }}</div>
+            <div class="kpi-tile-value">
+              {{ grand_total|format_num:2|default:"0.00" }}
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-coins"></i>
+          </div>
+        </div>
+
+        <!-- 4. Fulfillment Branch -->
+        <div class="kpi-tile kpi-purple">
+          <div>
+            <div class="kpi-tile-title">{{ t.col_branch|default:'Branch' }}</div>
+            <div class="kpi-tile-value">
+              {{ order.branch.name|default:'-' }}
+            </div>
+          </div>
+          <div class="kpi-tile-icon">
+            <i class="fas fa-code-branch"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Main Detail Content -->
+    <div class="po-detail-content">
+
+      <!-- Header Information Grid (2 Columns - Symmetrical & Flush) -->
+      <div class="po-info-grid">
+
+        <!-- Column 1: Order Header Information -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-primary-subtle text-primary mr-2.5">
+                <i class="fas fa-file-invoice"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.card_order_header_info|default:'Order Header Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_order_sub|default:'Core identifiers, distributor, order type, and dates' }}</small>
+              </div>
+            </div>
+          </div>
+          <div class="po-section-body p-0">
+            <table class="po-info-table">
+              <tbody>
+                <tr>
+                  <td class="po-info-label">{{ t.col_order_no|default:'Order Number' }}</td>
+                  <td class="po-info-val"><strong class="text-primary font-mono" style="font-size: 0.95rem;">{{ order.orderno }}</strong></td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_distributor|default:'Distributor' }}</td>
+                  <td class="po-info-val"><strong>{{ order.distributor.name|default:'-' }}</strong></td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_type|default:'Order Type' }}</td>
+                  <td class="po-info-val">
+                    {% if order.ordertype %}
+                    <span class="badge badge-light border font-weight-bold px-2 py-0.5">{{ order.ordertype.name|default:order.ordertype }}</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_date|default:'Order Date' }}</td>
+                  <td class="po-info-val">{{ order.orderdate|date:"d F Y"|default:'-' }}</td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_due|default:'Due Date' }}</td>
+                  <td class="po-info-val">{{ order.orderdue|date:"d F Y"|default:'-' }}</td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_progress|default:'Progress' }}</td>
+                  <td class="po-info-val">
+                    {% if order.progress %}
+                    <span class="badge badge-warning px-2 py-0.5" style="background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 700;">
+                      {{ order.progress.name|default:order.progress }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Column 2: Delivery & Fulfillment Information -->
+        <div class="po-section-card mb-0">
+          <div class="po-section-header">
+            <div class="d-flex align-items-center">
+              <div class="po-section-icon bg-info-subtle text-info mr-2.5">
+                <i class="fas fa-truck-loading"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.card_order_delivery_info|default:'Fulfillment & Status Information' }}</h6>
+                <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_order_sub2|default:'Branch allocation, descriptions, remarks, and audit status' }}</small>
+              </div>
+            </div>
+          </div>
+          <div class="po-section-body p-0">
+            <table class="po-info-table">
+              <tbody>
+                <tr>
+                  <td class="po-info-label">{{ t.col_branch|default:'Branch' }}</td>
+                  <td class="po-info-val">
+                    <i class="fas fa-code-branch mr-1 text-secondary"></i>
+                    <strong>{{ order.branch.name|default:'-' }}</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_status|default:'Record Status' }}</td>
+                  <td class="po-info-val">
+                    {% if order.status == 1 %}
+                    <span class="badge-status-pill badge-status-active">
+                      <i class="fas fa-check-circle mr-1"></i> {{ t.status_active|default:'Active' }}
+                    </span>
+                    {% else %}
+                    <span class="badge-status-pill badge-status-inactive">
+                      <i class="fas fa-times-circle mr-1"></i> {{ t.status_inactive|default:'Inactive' }}
+                    </span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_desc|default:'Description' }}</td>
+                  <td class="po-info-val">{{ order.description|default:'-' }}</td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.col_remarks|default:'Remarks' }}</td>
+                  <td class="po-info-val">
+                    {% if order.remark %}
+                    <span>{{ order.remark|linebreaksbr }}</span>
+                    {% else %}
+                    <span class="text-muted font-italic">{{ t.no_remarks|default:'No remarks provided.' }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.created_at|default:'Created At' }}</td>
+                  <td class="po-info-val text-muted" style="font-size: 0.78rem;">
+                    {{ order.created_at|date:"d M Y H:i"|default:'-' }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="po-info-label">{{ t.updated_at|default:'Last Updated' }}</td>
+                  <td class="po-info-val text-muted" style="font-size: 0.78rem;">
+                    {{ order.updated_at|date:"d M Y H:i"|default:'-' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Section: Line Items Table -->
+      <div class="po-section-card mb-0">
+        <div class="po-section-header">
+          <div class="d-flex align-items-center">
+            <div class="po-section-icon bg-success-subtle text-success mr-2.5">
+              <i class="fas fa-boxes"></i>
+            </div>
+            <div>
+              <h6 class="mb-0 font-weight-bold text-dark" style="font-size: 0.95rem;">{{ t.sec_order_items|default:'Order Line Items Detail' }}</h6>
+              <small class="text-muted" style="font-size: 0.78rem;">{{ t.sec_order_items_sub|default:'Configured products, quantities, unit prices, and line amounts' }}</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="po-section-body p-0">
+          <div class="table-responsive">
+            <table class="table table-po-detail mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 50px;" class="text-center">{{ t.col_line|default:'Line' }}</th>
+                  <th style="min-width: 140px;">{{ t.col_group|default:'Item Group' }}</th>
+                  <th style="min-width: 220px;">{{ t.col_item|default:'Product Item' }}</th>
+                  <th style="width: 100px;" class="text-right">{{ t.col_qty|default:'Qty' }}</th>
+                  <th style="width: 90px;" class="text-center">{{ t.col_uom|default:'UoM' }}</th>
+                  <th style="width: 120px;" class="text-right">{{ t.col_unit_price|default:'Price' }}</th>
+                  <th style="width: 130px;" class="text-right">{{ t.col_amount|default:'Amount' }}</th>
+                  <th style="width: 110px;" class="text-center">{{ t.col_progress|default:'Progress' }}</th>
+                  <th style="width: 90px;" class="text-center">{{ t.col_status|default:'Status' }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for detail in order_details %}
+                <tr>
+                  <td class="text-center font-weight-bold text-muted">{{ detail.orderline|default:forloop.counter }}</td>
+                  <td>
+                    <span class="badge badge-light border text-dark px-2 py-0.5" style="font-size: 0.74rem;">
+                      {{ detail.itemgroup.name|default:detail.itemgroup|default:'-' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="font-weight-bold text-dark">{{ detail.item.name|default:detail.item|default:'-' }}</div>
+                    {% if detail.item.code %}
+                    <small class="text-muted font-mono" style="font-size: 0.72rem;">SKU: {{ detail.item.code }}</small>
+                    {% endif %}
+                  </td>
+                  <td class="text-right font-weight-bold text-dark">{{ detail.qty|default:0 }}</td>
+                  <td class="text-center text-muted font-weight-500">{{ detail.uom.code|default:detail.uom|default:'-' }}</td>
+                  <td class="text-right font-mono text-dark">{{ detail.price|format_num:2|default:"0.00" }}</td>
+                  <td class="text-right font-weight-bold font-mono text-success">{{ detail.amount|format_num:2|default:"0.00" }}</td>
+                  <td class="text-center">
+                    {% if detail.progress %}
+                    <span class="badge badge-warning px-2 py-0.5" style="background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-size: 0.72rem;">
+                      {{ detail.progress.name|default:detail.progress }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-center">
+                    {% if detail.status == 1 %}
+                    <span class="badge badge-success px-2 py-0.5" style="font-size: 0.72rem;">{{ t.status_active|default:'Active' }}</span>
+                    {% else %}
+                    <span class="badge badge-secondary px-2 py-0.5" style="font-size: 0.72rem;">{{ t.status_inactive|default:'Inactive' }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-muted">
+                    <i class="fas fa-box-open fa-2x mb-2 text-secondary d-block" style="opacity: 0.4;"></i>
+                    No line items attached to this order.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3" class="text-right text-uppercase font-weight-bold text-dark" style="font-size: 0.825rem;">
+                    {{ t.total_overall|default:'Grand Total:' }}
+                  </td>
+                  <td class="text-right font-weight-bold text-dark" style="font-size: 0.95rem;">
+                    {{ total_qty|default:0 }}
+                  </td>
+                  <td colspan="2"></td>
+                  <td class="text-right font-weight-bold text-success font-mono" style="font-size: 1.05rem;">
+                    {{ grand_total|format_num:2|default:"0.00" }}
+                  </td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Audit Footnote -->
+        <div class="po-audit-footer">
+          <div>
+            <i class="fas fa-info-circle mr-1 text-primary"></i>
+            {{ t.audit_created|default:'Created' }} <strong>{{ order.created_at|date:"d M Y H:i"|default:'-' }}</strong>
+            {% if order.created_by %} {{ t.audit_by|default:'by' }} <strong>{{ order.created_by }}</strong>{% endif %}
+          </div>
+          <div>
+            {{ t.audit_updated|default:'Updated' }} <strong>{{ order.updated_at|date:"d M Y H:i"|default:'-' }}</strong>
+            {% if order.updated_by %} {{ t.audit_by|default:'by' }} <strong>{{ order.updated_by }}</strong>{% endif %}
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
 </div>
 
-<script>
-function logClick(feature, description, metadata) {
-    const url = '/api/log-click/';
-    const body = JSON.stringify({
-        module: 'SupplyChain',
-        feature: feature,
-        description: description,
-        metadata: metadata || {}
-    });
-    
-    fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{  csrf_token  }}'
-        },
-        body: body,
-        keepalive: true
-    }).catch(err => console.error('Click logging failed', err));
-}
-
-$(document).on('click', '.track-click', function() {
-    const feature = $(this).attr('data-feature');
-    const description = $(this).attr('data-description');
-    const metadata = JSON.parse($(this).attr('data-metadata') || '{}');
-    if (feature) {
-        logClick(feature, description, metadata);
-    }
-});
-</script>
-{% endblock %}
+<script src="{% static 'custom/js/hiveforest-crud-master.js' %}"></script>
+{% endblock content %}

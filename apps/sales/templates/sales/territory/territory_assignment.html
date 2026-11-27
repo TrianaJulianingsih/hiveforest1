@@ -15,929 +15,1932 @@ Regencies become boxed tabs when more than one is in play (client-side —
 every row is already rendered). Columns can be hidden individually from the
 Columns dropdown, spreadsheet-style, remembered per browser.
 {% endcomment %}
-{% load static %}
+{% load static translation_tags %}
+
+{% comment %}
+Labels come from the DB translation module 'territory_assignment'. Seed it
+with `manage.py seed_territory_assignment_translations` — without those rows
+every {{ t.x }} renders its own key name, because SafeTranslationDict falls
+back to the key. Do NOT add `|default:"..."` as a safety net: `default` only
+fires on a falsy value, and a key name is a non-empty string, so it never
+runs. That dead pattern is what made Region Matrix show raw keys.
+{% endcomment %}
 
 {% block datatable_css %}
-  {{  block.super  }}
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
-  <style>
-    .territory-page-heading {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    .territory-page-heading h1 { margin-bottom: 2px; }
-    .territory-page-heading p { margin: 0; color: #6c757d; }
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.css' %}">
+<style>
+  .territory-page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
 
-    .territory-filter-card {
-      border: 1px solid #e1e5ea;
-      box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
-      margin-bottom: 18px;
-    }
-    .territory-filter-card .card-header {
-      background: #ffffff;
-      border-bottom: 1px solid #edf0f2;
-      padding: 12px 16px;
-    }
-    .territory-filter-card .card-body { padding: 14px 16px 16px; }
+  .territory-page-heading h1 {
+    margin-bottom: 2px;
+  }
+
+  .territory-page-heading p {
+    margin: 0;
+    color: #6c757d;
+  }
+
+  .territory-filter-card {
+    border: 1px solid #e1e5ea;
+    box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
+    margin-bottom: 18px;
+  }
+
+  .territory-filter-card .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid #edf0f2;
+    padding: 12px 16px;
+  }
+
+  .territory-filter-card .card-body {
+    padding: 14px 16px 16px;
+  }
+
+  .territory-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 10px;
+  }
+
+  .filter-submit-group {
+    min-width: max-content;
+  }
+
+  .territory-filter-card label {
+    display: block;
+    margin-bottom: 5px;
+    color: #343a40;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .territory-filter-card .form-group {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+
+  /* Prevent the browser's native multi-select from flashing before the
+     Bootstrap multiselect widget is initialized after a full report load. */
+  .territory-multiselect-source {
+    display: none !important;
+  }
+  .territory-filter-card .btn-group,
+  .territory-filter-card .multiselect {
+    width: 100% !important;
+  }
+
+  .territory-filter-card .multiselect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .territory-filter-card .multiselect-selected-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .territory-filter-card .multiselect-container {
+    min-width: 100%;
+  }
+
+  .filter-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: #e9f2fb;
+    color: #246ba5;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+
+  .filter-actions .btn {
+    min-height: 38px;
+  }
+
+  #resetFiltersBtn {
+    background-color: #e9ecef !important;
+    border: 1px solid #9aa4ae !important;
+    color: #343a40 !important;
+    font-weight: 600;
+  }
+
+  #resetFiltersBtn:hover,
+  #resetFiltersBtn:focus {
+    background-color: #d8dee4 !important;
+    border-color: #7f8b96 !important;
+    color: #212529 !important;
+  }
+
+  .territory-empty-state {
+    padding: 42px 20px;
+    border: 1px dashed #cfd6dc;
+    border-radius: 4px;
+    background: #fbfcfd;
+    color: #6c757d;
+    text-align: center;
+  }
+
+  .territory-empty-state i {
+    display: block;
+    margin-bottom: 10px;
+    color: #9aa5af;
+    font-size: 28px;
+  }
+
+  .territory-empty-state strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #343a40;
+    font-size: 15px;
+  }
+
+  .territory-result-card {
+    border: 1px solid #dfe3e7;
+    box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
+  }
+
+  .assignment-tabs {
+    margin-bottom: 16px;
+    border-bottom: 1px solid #dfe3e7;
+  }
+
+  .assignment-tabs .nav-link {
+    color: #5f6871;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .assignment-tabs .nav-link.active {
+    color: #1677bd;
+    border-top: 2px solid #1677bd;
+  }
+
+  .product-group-unavailable {
+    background: #f5f6f7 !important;
+    color: #c3c8cd;
+  }
+
+  .territory-result-card>.card-header {
+    min-height: 50px;
+    padding: 10px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #e6e9ec;
+  }
+
+  .result-title {
+    color: #2f363d;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .result-meta {
+    margin-top: 2px;
+    color: #6c757d;
+    font-size: 12px;
+  }
+
+  .territory-matrix-wrapper {
+    max-height: 70vh;
+    overflow-y: auto;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .territory-matrix-wrapper table {
+    border-collapse: separate !important;
+    border-spacing: 0;
+    table-layout: auto;
+  }
+
+  .territory-matrix-wrapper thead th {
+    background: #f3f5f7 !important;
+    position: sticky !important;
+    top: 0;
+    z-index: 30;
+    white-space: nowrap;
+    text-align: center;
+    vertical-align: middle;
+    padding: 8px 10px;
+    border-bottom: 2px solid #d5dbe0 !important;
+  }
+
+  .territory-matrix-wrapper td {
+    text-align: center;
+    vertical-align: middle;
+    padding: 7px 10px;
+  }
+
+  .territory-matrix-wrapper .hv-sticky-col {
+    position: sticky !important;
+    left: 0;
+    width: 280px;
+    min-width: 280px;
+    max-width: 280px;
+    background: #ffffff !important;
+    z-index: 20;
+    box-shadow: 2px 0 0 #dfe3e7;
+    text-align: left;
+  }
+
+  .territory-matrix-wrapper thead th.hv-sticky-col {
+    z-index: 40;
+    background: #f3f5f7 !important;
+  }
+
+  .territory-matrix-wrapper .customer-row:hover td {
+    background: #f8fbfd;
+  }
+
+  .territory-matrix-wrapper .customer-row:hover .hv-sticky-col {
+    background: #f8fbfd !important;
+  }
+
+  .customer-name {
+    display: block;
+    overflow: hidden;
+    color: #2f363d;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mr-name {
+    font-weight: 600;
+  }
+
+  .mr-seat {
+    display: block;
+    max-width: 155px;
+    margin: 2px auto 0;
+    overflow: hidden;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: #6c757d;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cust-sub {
+    display: block;
+    overflow: hidden;
+    font-size: 11.5px;
+    color: #6c757d;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .matrix-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 15px;
+    transition: background-color .12s ease, color .12s ease;
+  }
+
+  .matrix-toggle.on {
+    color: #28a745 !important;
+  }
+
+  .matrix-toggle.off {
+    color: #adb5bd !important;
+  }
+
+  .matrix-toggle.off:hover {
+    background: #eef2f5;
+    color: #6c757d !important;
+  }
+
+  .matrix-toggle.on:hover {
+    background: #e8f5ec;
+  }
+
+  .matrix-toggle.is-busy {
+    opacity: .35;
+    pointer-events: none;
+  }
+
+  #matrixTable td.pending-assign {
+    background: #e8f7ed !important;
+    box-shadow: inset 0 0 0 2px #4caf67;
+  }
+
+  #matrixTable td.pending-unassign {
+    background: #fff0f0 !important;
+    box-shadow: inset 0 0 0 2px #dc6b6b;
+  }
+
+  #matrixTable .matrix-toggle.pending-assign { color: #218838 !important; }
+  #matrixTable .matrix-toggle.pending-unassign { color: #c82333 !important; }
+
+  #matrixTable.batch-editing .matrix-toggle {
+    cursor: crosshair !important;
+    user-select: none;
+  }
+
+  #matrixTable.batch-editing tbody td {
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  .batch-action-bar {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-top: 1px solid #e4e8ec;
+    border-bottom: 1px solid #d8dee4;
+    background: #f8fafc;
+  }
+
+  .batch-action-bar.show { display: flex; }
+  .batch-change-count { min-width: 120px; font-weight: 600; }
+  .batch-legend { display: flex; gap: 10px; color: #6c757d; font-size: 12px; }
+  .batch-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; }
+  .batch-dot.assign { background: #4caf67; }
+  .batch-dot.unassign { background: #dc6b6b; }
+
+  #batchModeBtn {
+    min-width: 138px;
+    background-color: #1677bd !important;
+    border: 1px solid #1268a6 !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  #batchModeBtn:hover,
+  #batchModeBtn:focus {
+    background-color: #1268a6 !important;
+    border-color: #0f598e !important;
+    color: #ffffff !important;
+  }
+
+  #batchCancelBtn {
+    background-color: #6c757d !important;
+    border: 1px solid #5f676e !important;
+    color: #ffffff !important;
+    font-weight: 600;
+  }
+
+  #batchCancelBtn:hover,
+  #batchCancelBtn:focus {
+    background-color: #5a6268 !important;
+    border-color: #4e555b !important;
+    color: #ffffff !important;
+  }
+
+  #assignModal .btn-secondary,
+  #bulkAssignModal .btn-secondary,
+  #productGroupModal .btn-secondary {
+    background-color: #6c757d !important;
+    border-color: #5f676e !important;
+    color: #ffffff !important;
+  }
+
+  #matrixAssign,
+  #bulkAssignConfirm,
+  #productGroupAssign {
+    background-color: #28a745 !important;
+    border-color: #218838 !important;
+    color: #ffffff !important;
+  }
+
+  #matrixUnassign,
+  #productGroupUnassign {
+    background-color: #dc3545 !important;
+    border-color: #c82333 !important;
+    color: #ffffff !important;
+  }
+
+  .bulk-col {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+
+  .bulk-col:hover {
+    background: #e6f5f8;
+  }
+
+  .regency-head td {
+    padding: 6px 10px;
+    background: #e9ecef !important;
+    color: #4b545c;
+    font-size: 12px;
+    letter-spacing: .02em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .regency-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+
+  .regency-toggle .toggle-icon {
+    width: 12px;
+    color: #6c757d;
+    transition: transform .15s ease;
+  }
+
+  .regency-head.is-collapsed .toggle-icon {
+    transform: rotate(-90deg);
+  }
+
+  .regency-toggle .badge {
+    margin-left: auto;
+    font-weight: 500;
+  }
+
+  .customer-column-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .customer-column-heading>span {
+    flex: 0 0 auto;
+  }
+
+  .customer-column-search {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .customer-column-search i {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    z-index: 1;
+    color: #8a939c;
+    font-size: 11px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .customer-column-search input {
+    height: 28px;
+    padding: 3px 8px 3px 25px;
+    font-size: 12px;
+  }
+
+  .result-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #regencyStripToggle {
+    background: #ffffff !important;
+    border: 1px solid #adb5bd !important;
+    color: #495057 !important;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  #regencyStripToggle:hover,
+  #regencyStripToggle:focus {
+    background: #f1f3f5 !important;
+    border-color: #7d8790 !important;
+    color: #343a40 !important;
+  }
+
+  #regencyStripToggle i {
+    transition: transform .15s ease;
+  }
+
+  #regencyStripToggle[aria-expanded="false"] i {
+    transform: rotate(180deg);
+  }
+
+  .regency-tab-strip {
+    overflow-x: auto;
+    padding: 10px 14px;
+    background: #fafbfc;
+    border-bottom: 1px solid #e3e7ea;
+  }
+
+  #regencyTabs {
+    flex-wrap: nowrap;
+    min-width: max-content;
+    border-bottom: 0;
+  }
+
+  #regencyTabs .nav-link {
+    margin-right: 6px;
+    padding: 7px 11px;
+    border: 1px solid #d8dde2;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #5f6871;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  #regencyTabs .nav-link:hover {
+    border-color: #9fbdd5;
+    color: #245f91;
+  }
+
+  #regencyTabs .nav-link.active {
+    background: #eaf3fa;
+    border-color: #75a8ce;
+    color: #245f91;
+    font-weight: 400;
+  }
+
+  #regencyTabs .nav-link .badge {
+    margin-left: .35rem;
+    font-weight: 400;
+  }
+
+  #colMenu {
+    min-width: 310px;
+    padding: 0;
+  }
+
+  .column-picker-btn {
+    min-width: 0;
+    min-height: 38px;
+    background-color: #ffffff !important;
+    border: 1px solid #ced4da !important;
+    color: #495057 !important;
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .column-picker-btn:hover,
+  .column-picker-btn:focus,
+  .column-picker-btn[aria-expanded="true"] {
+    background-color: #ffffff !important;
+    border-color: #80bdff !important;
+    color: #495057 !important;
+    box-shadow: 0 0 0 .15rem rgba(0, 123, 255, .15) !important;
+  }
+
+  #colMenuList {
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 5px 0;
+  }
+
+  #colMenu .col-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 6px 14px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: 400;
+  }
+
+  #colMenu .col-item:hover {
+    background: #f1f3f5;
+  }
+
+  #colMenu .col-item input {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  #colMenu .col-item .seat {
+    display: block;
+    font-size: 11.5px;
+    color: #6c757d;
+  }
+
+  #colMenu .column-tools {
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid #e9ecef;
+  }
+
+  #colMenu .select-all-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border-top: 1px solid #e9ecef;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  #colMenu .select-all-item:hover {
+    background: #f1f3f5;
+  }
+
+  #matrixToast {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 1080;
+    min-width: 230px;
+    display: none;
+  }
+
+  @media (max-width: 991.98px) {
     .territory-filter-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(145px, 1fr)) auto;
-      align-items: end;
-      gap: 12px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .territory-filter-card label {
-      display: block;
-      margin-bottom: 5px;
-      color: #343a40;
-      font-size: 12px;
-      font-weight: 600;
+
+    .filter-submit-group {
+      grid-column: 1 / -1;
     }
-    .territory-filter-card .form-group { margin-bottom: 0; }
-    .territory-filter-card .btn-group,
-    .territory-filter-card .multiselect { width: 100% !important; }
-    .territory-filter-card .multiselect {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 38px;
-      overflow: hidden;
-      text-align: left;
+  }
+
+  @media (max-width: 991.98px) {
+    .territory-filter-card .form-group {
+      margin-bottom: 12px;
     }
-    .territory-filter-card .multiselect-selected-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .territory-filter-card .multiselect-container { min-width: 100%; }
-    .filter-step {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      margin-right: 5px;
-      border-radius: 50%;
-      background: #e9f2fb;
-      color: #246ba5;
-      font-size: 11px;
-      font-weight: 700;
-    }
+
     .filter-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 38px;
-      white-space: nowrap;
-    }
-    .filter-actions .btn { min-height: 38px; }
-
-    .territory-empty-state {
-      padding: 42px 20px;
-      border: 1px dashed #cfd6dc;
-      border-radius: 4px;
-      background: #fbfcfd;
-      color: #6c757d;
-      text-align: center;
-    }
-    .territory-empty-state i {
-      display: block;
-      margin-bottom: 10px;
-      color: #9aa5af;
-      font-size: 28px;
-    }
-    .territory-empty-state strong {
-      display: block;
-      margin-bottom: 3px;
-      color: #343a40;
-      font-size: 15px;
+      min-height: auto;
     }
 
-    .territory-result-card {
-      border: 1px solid #dfe3e7;
-      box-shadow: 0 2px 8px rgba(33, 37, 41, .04);
-    }
-    .territory-result-card > .card-header {
-      min-height: 50px;
-      padding: 10px 14px;
-      background: #ffffff;
-      border-bottom: 1px solid #e6e9ec;
-    }
-    .result-title { color: #2f363d; font-size: 14px; font-weight: 600; }
-    .result-meta { margin-top: 2px; color: #6c757d; font-size: 12px; }
-    .matrix-pager {
-      padding: 10px 14px;
-      background: #fafbfc;
-      border-top: 1px solid #e6e9ec;
-    }
-    .pager-info { color: #6c757d; font-size: 12px; }
-
-    .territory-matrix-wrapper {
-      max-height: 70vh;
-      overflow-y: auto;
-      overflow-x: auto;
-      position: relative;
-    }
-    .territory-matrix-wrapper table {
-      border-collapse: separate !important;
-      border-spacing: 0;
-      table-layout: auto;
-    }
-    .territory-matrix-wrapper thead th {
-      background: #f3f5f7 !important;
-      position: sticky !important;
-      top: 0;
-      z-index: 30;
-      white-space: nowrap;
-      text-align: center;
-      vertical-align: middle;
-      padding: 8px 10px;
-      border-bottom: 2px solid #d5dbe0 !important;
-    }
-    .territory-matrix-wrapper td {
-      text-align: center;
-      vertical-align: middle;
-      padding: 7px 10px;
-    }
     .territory-matrix-wrapper .hv-sticky-col {
-      position: sticky !important;
-      left: 0;
-      width: 280px;
-      min-width: 280px;
-      max-width: 280px;
-      background: #ffffff !important;
-      z-index: 20;
-      box-shadow: 2px 0 0 #dfe3e7;
-      text-align: left;
+      width: 220px;
+      min-width: 220px;
+      max-width: 220px;
     }
-    .territory-matrix-wrapper thead th.hv-sticky-col {
-      z-index: 40;
-      background: #f3f5f7 !important;
-    }
-    .territory-matrix-wrapper .customer-row:hover td { background: #f8fbfd; }
-    .territory-matrix-wrapper .customer-row:hover .hv-sticky-col { background: #f8fbfd !important; }
+  }
 
-    .customer-name {
-      display: block;
-      overflow: hidden;
-      color: #2f363d;
-      font-weight: 600;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+  @media (max-width: 575.98px) {
+    .territory-filter-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .mr-name { font-weight: 600; }
-    .mr-seat {
-      display: block;
-      max-width: 155px;
-      margin: 2px auto 0;
-      overflow: hidden;
-      font-size: 11.5px;
-      font-weight: 400;
-      color: #6c757d;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .cust-sub { font-size: 11.5px; color: #6c757d; }
-
-    .matrix-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      font-size: 15px;
-      transition: background-color .12s ease, color .12s ease;
-    }
-    .matrix-toggle.on  { color: #28a745 !important; }
-    .matrix-toggle.off { color: #adb5bd !important; }
-    .matrix-toggle.off:hover { background: #eef2f5; color: #6c757d !important; }
-    .matrix-toggle.on:hover { background: #e8f5ec; }
-    .matrix-toggle.is-busy { opacity: .35; pointer-events: none; }
-    .bulk-col {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 2px 5px;
-      border-radius: 3px;
-      font-size: 11px;
-    }
-    .bulk-col:hover { background: #e6f5f8; }
-
-    .regency-head td {
-      padding: 6px 10px;
-      background: #e9ecef !important;
-      color: #4b545c;
-      font-size: 12px;
-      letter-spacing: .02em;
-      text-align: left;
-      text-transform: uppercase;
+    .filter-submit-group {
+      grid-column: auto;
     }
 
-    .regency-tab-strip {
-      overflow-x: auto;
-      padding: 10px 14px;
-      background: #fafbfc;
-      border-bottom: 1px solid #e3e7ea;
-    }
-    #regencyTabs {
-      flex-wrap: nowrap;
-      min-width: max-content;
-      border-bottom: 0;
-    }
-    #regencyTabs .nav-link {
-      margin-right: 6px;
-      padding: 7px 11px;
-      border: 1px solid #d8dde2;
-      border-radius: 4px;
-      background: #ffffff;
-      color: #5f6871;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    #regencyTabs .nav-link:hover {
-      border-color: #9fbdd5;
-      color: #245f91;
-    }
-    #regencyTabs .nav-link.active {
-      background: #eaf3fa;
-      border-color: #75a8ce;
-      color: #245f91;
-      font-weight: 400;
-    }
-    #regencyTabs .nav-link .badge { margin-left: .35rem; font-weight: 400; }
-
-    #colMenu {
-      min-width: 310px;
-      padding: 0;
-    }
-    .column-picker-btn {
-      min-width: 0;
-      min-height: 38px;
-      background-color: #ffffff !important;
-      border: 1px solid #ced4da !important;
-      color: #495057 !important;
-      font-size: 14px;
-      font-weight: 400;
-      text-align: left;
-    }
-    .column-picker-btn:hover,
-    .column-picker-btn:focus,
-    .column-picker-btn[aria-expanded="true"] {
-      background-color: #ffffff !important;
-      border-color: #80bdff !important;
-      color: #495057 !important;
-      box-shadow: 0 0 0 .15rem rgba(0, 123, 255, .15) !important;
-    }
-    #colMenuList {
-      max-height: 270px;
-      overflow-y: auto;
-      padding: 5px 0;
-    }
-    #colMenu .col-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 6px 14px;
-      margin: 0;
-      cursor: pointer;
-      font-weight: 400;
-    }
-    #colMenu .col-item:hover { background: #f1f3f5; }
-    #colMenu .col-item input { margin-top: 3px; flex-shrink: 0; }
-    #colMenu .col-item .seat { display: block; font-size: 11.5px; color: #6c757d; }
-    #colMenu .column-tools { padding: 10px 12px 8px; border-bottom: 1px solid #e9ecef; }
-    #colMenu .select-all-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0;
-      padding: 8px 12px;
-      border-top: 1px solid #e9ecef;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    #colMenu .select-all-item:hover { background: #f1f3f5; }
-
-    #matrixToast {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 1080;
-      min-width: 230px;
-      display: none;
+    .batch-action-bar {
+      flex-wrap: wrap;
     }
 
-    @media (max-width: 991.98px) {
-      .territory-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .filter-submit-group { grid-column: 1 / -1; }
+    .batch-action-bar .form-inline {
+      width: 100%;
+      margin-left: 0 !important;
     }
-
-    @media (max-width: 991.98px) {
-      .territory-filter-card .form-group { margin-bottom: 12px; }
-      .filter-actions { min-height: auto; }
-      .territory-matrix-wrapper .hv-sticky-col {
-        width: 220px;
-        min-width: 220px;
-        max-width: 220px;
-      }
-    }
-
-    @media (max-width: 575.98px) {
-      .territory-filter-grid { grid-template-columns: minmax(0, 1fr); }
-      .filter-submit-group { grid-column: auto; }
-    }
-  </style>
+  }
+</style>
 {% endblock %}
 
 {% block content %}
+{% get_translations 'territory_assignment' as t %}
+
+<div class="card card-primary card-outline hiveforest territory-page-card">
+<div class="card-body">
+
   <div class="territory-page-heading">
     <div>
-      <h1>{{  page_title|default:"Territory Assignment"  }}</h1>
-      <p>Assign customers to the MedReps in your territory.</p>
+      <h1>{{ t.page_title }}</h1>
+      <p>{{ t.page_subtitle }}</p>
     </div>
-    <a href="{{  summary_url  }}" class="btn btn-primary">
-      <i class="fas fa-list-alt mr-1"></i> Assignment Summary
-    </a>
   </div>
 
-  <div class="card territory-filter-card">
-    <div class="card-header">
-      <strong><i class="fas fa-filter text-muted mr-2"></i>Matrix Filters</strong>
-    </div>
-    <div class="card-body">
-      <form method="get" id="filter-form">
-        <div class="territory-filter-grid">
-          <div class="form-group">
-            <label for="provinceFilter"><span class="filter-step">1</span>Province</label>
-            <select id="provinceFilter" name="province" class="form-control" multiple>
-              {% for province in province_options %}
-                <option value="{{  province.id  }}" {% if province.id|stringformat:"s" in selected_province_ids %}selected{% endif %}>{{  province.name  }}</option>
-              {% endfor %}
-            </select>
-          </div>
+  <ul class="nav nav-tabs assignment-tabs" id="assignmentTabs" role="tablist">
+    <li class="nav-item">
+      <a class="nav-link {% if active_assignment_tab != 'product-groups' %}active{% endif %}" data-toggle="tab" href="#customerAssignmentTab" role="tab">
+        <i class="fas fa-hospital mr-1"></i>{{ t.tab_customer_assignment }}
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_assignment_tab == 'product-groups' %}active{% endif %}" data-toggle="tab" href="#productGroupAssignmentTab" role="tab">
+        <i class="fas fa-boxes mr-1"></i>{{ t.tab_product_group_assignment }}
+      </a>
+    </li>
+  </ul>
 
-          <div class="form-group">
-            <label for="regencyFilter"><span class="filter-step">2</span>Regency</label>
-            <select id="regencyFilter" name="regency" class="form-control" multiple>
-              {% for regency in regency_options %}
-                <option value="{{  regency.id  }}" {% if regency.id|stringformat:"s" in selected_regency_ids %}selected{% endif %}>{{  regency.name  }}</option>
-              {% endfor %}
-            </select>
-          </div>
+<div class="tab-content">
+<div class="tab-pane fade {% if active_assignment_tab != 'product-groups' %}show active{% endif %}" id="customerAssignmentTab" role="tabpanel">
 
-          <div class="form-group">
-            <label for="custtypeFilter"><span class="filter-step">3</span>Customer Type</label>
-            <select id="custtypeFilter" name="custtype" class="form-control" multiple>
-              {% for custtype in custtype_options %}
-                <option value="{{  custtype.id  }}" {% if custtype.id|stringformat:"s" in selected_custtype_ids %}selected{% endif %}>{{  custtype.name  }}</option>
-              {% endfor %}
-            </select>
-          </div>
+<div class="card territory-filter-card">
+  <div class="card-header">
+    <strong><i class="fas fa-filter text-muted mr-2"></i>{{ t.lbl_filter_card }}</strong>
+  </div>
+  <div class="card-body">
+    <form method="post" id="filter-form">
+      {% csrf_token %}
+      <div class="territory-filter-grid">
+        <div class="form-group">
+          <label for="businessFilter"><span class="filter-step">1</span>Business</label>
+          <select id="businessFilter" name="business" class="form-control territory-multiselect-source">
+            <option value="">Select Business</option>
+            {% for business in business_options %}
+            <option value="{{ business.id }}" {% if business.id|stringformat:"s" == selected_business_id %}selected{% endif %}>{{ business.shortname|default:business.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="areaFilter"><span class="filter-step">2</span>Sales Area</label>
+          <select id="areaFilter" name="area" class="form-control territory-multiselect-source" multiple>
+            {% for area in area_options %}
+            <option value="{{ area.id }}" {% if area.id|stringformat:"s" in selected_area_ids %}selected{% endif %}>{{ area.shortname|default:area.initial|default:area.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
 
-          <div class="form-group">
-            <label for="colBtn"><span class="filter-step">4</span>MedReps</label>
-            {% if medrep_options %}
-              <div class="dropdown w-100">
-                <button class="custom-select column-picker-btn w-100" type="button" id="colBtn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  Select MedReps
-                </button>
-                <div class="dropdown-menu dropdown-menu-right" id="colMenu" aria-labelledby="colBtn">
-                  <div class="column-tools">
-                    <input type="search" class="form-control form-control-sm mb-2" id="colSearch" placeholder="Search MedRep..." autocomplete="off">
-                    <label class="select-all-item">
-                      <input type="checkbox" id="colSelectAll">
-                      <span>Select all MedReps</span>
-                    </label>
-                  </div>
-                  <div id="colMenuList">
-                    {% for option in medrep_options %}
-                      <label class="col-item" data-search="{{  option.employee.name|default:option.name  }} {{  option.position.name|default:''  }}">
-                        {% if selected_medrep_ids %}
-                          <input type="checkbox" class="col-check" name="medrep" value="{{  option.id  }}" {% if option.id|stringformat:"s" in selected_medrep_ids %}checked{% endif %}>
-                        {% else %}
-                          <input type="checkbox" class="col-check" name="medrep" value="{{  option.id  }}" checked>
-                        {% endif %}
-                        <span>
-                          {{  option.employee.name|default:option.name  }}
-                          <span class="seat">{{  option.position.name|default:"-"  }}</span>
-                        </span>
-                      </label>
-                    {% endfor %}
-                  </div>
-                </div>
+        <div class="form-group">
+          <label for="regencyFilter"><span class="filter-step">3</span>{{ t.lbl_regency }}</label>
+          <select id="regencyFilter" name="regency" class="form-control territory-multiselect-source" multiple>
+            {% for regency in regency_options %}
+            <option value="{{  regency.id  }}" {% if regency.id|stringformat:"s" in selected_regency_ids %}selected{% endif %}>{% if regency.type %}{{ regency.type.code }}{% if regency.type.code == "Kab" %}.{% endif %} {% endif %}{{ regency.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="custtypeFilter"><span class="filter-step">4</span>{{ t.lbl_custtype }}</label>
+          <select id="custtypeFilter" name="custtype" class="form-control territory-multiselect-source" multiple>
+            {% for custtype in custtype_options %}
+            <option value="{{  custtype.id  }}" {% if custtype.id|stringformat:"s" in selected_custtype_ids %}selected{% endif %}>{{ custtype.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="colBtn"><span class="filter-step">5</span>{{ t.lbl_medreps }}</label>
+          <div class="dropdown w-100">
+            <button class="custom-select column-picker-btn w-100" type="button" id="colBtn" data-toggle="dropdown"
+              aria-haspopup="true" aria-expanded="false" {% if not medrep_options %}disabled{% endif %}>
+              {{ t.ph_select_medrep }}
+            </button>
+            <div class="dropdown-menu dropdown-menu-right" id="colMenu" aria-labelledby="colBtn">
+              <div class="column-tools">
+                <input type="search" class="form-control form-control-sm mb-2" id="colSearch"
+                  placeholder="{{ t.ph_search_medrep }}" autocomplete="off">
+                <label class="select-all-item">
+                  <input type="checkbox" id="colSelectAll">
+                  <span>{{ t.lbl_select_all_medreps }}</span>
+                </label>
               </div>
-            {% else %}
-              <button type="button" class="custom-select column-picker-btn w-100" disabled>No MedReps available</button>
-            {% endif %}
-          </div>
-
-          <div class="form-group filter-submit-group">
-            <div class="filter-actions">
-              <button type="submit" class="btn btn-primary px-3" id="showMatrixBtn" {% if not matrix_ready %}disabled{% endif %}>
-                <i class="fas fa-table mr-1"></i> Show Matrix
-              </button>
-              {% if selected_regency_ids or selected_custtype_ids %}
-                <a href="{% url 'sales:territory_assignment' %}" class="btn btn-light">Reset</a>
-              {% endif %}
+              <div id="colMenuList">
+                {% for option in medrep_options %}
+                <label class="col-item"
+                  data-search="{{  option.employee.name|default:option.name  }} {{  option.position.name|default:''  }}">
+                  {% if selected_medrep_ids %}
+                  <input type="checkbox" class="col-check" name="medrep" value="{{  option.id  }}" {% if option.id|stringformat:"s" in selected_medrep_ids %}checked{% endif %}>
+                  {% else %}
+                  <input type="checkbox" class="col-check" name="medrep" value="{{  option.id  }}" checked>
+                  {% endif %}
+                  <span>
+                    {{ option.employee.name|default:option.name }}
+                    <span class="seat">{{ option.position.name|default:"-" }}</span>
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
             </div>
           </div>
         </div>
-      </form>
-    </div>
-  </div>
 
-  {% if not matrix_ready %}
-    <div class="territory-empty-state">
-      <i class="fas fa-filter"></i>
-      <strong>Complete the filters to begin</strong>
-      Select a Province, Regency, and Customer Type, then click Show Matrix.
-    </div>
-  {% else %}
-    {% if not assignment_options %}
-      <div class="alert alert-warning">No active MedRep was found in your position scope.</div>
-    {% endif %}
-
-    <div class="card territory-result-card">
-      <div class="card-header d-flex justify-content-between align-items-center py-2">
-        <div>
-          <div class="result-title">{{  card_title_text  }}</div>
-          <div class="result-meta">
-            {{  total_customer_count  }} customer{{  total_customer_count|pluralize  }}
-            &middot; {{  regency_groups|length  }} regency{{  regency_groups|length|pluralize  }}
-            &middot; {{  assignment_options|length  }} MedRep{{  assignment_options|length|pluralize  }}
-            {% if page_obj and page_obj.paginator.num_pages > 1 %}
-              &middot; page {{  page_obj.number  }} of {{  page_obj.paginator.num_pages  }}
+        <div class="form-group filter-submit-group">
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-primary px-2" id="showMatrixBtn" {% if not filters_ready %}disabled{% endif %}>
+              <i class="fas fa-table mr-1"></i> {{ t.btn_show_matrix }}
+            </button>
+            {% if selected_business_id or selected_area_ids or selected_regency_ids or selected_custtype_ids %}
+            <button type="submit" name="reset" value="1" id="resetFiltersBtn" class="btn px-2">{{ t.btn_reset }}</button>
             {% endif %}
           </div>
         </div>
       </div>
-      {% if regency_groups|length > 1 %}
-        <div class="regency-tab-strip">
-          <ul class="nav nav-tabs" id="regencyTabs">
-            <li class="nav-item">
-              <a class="nav-link active" data-regency="all">All <span class="badge badge-light">{{  total_customer_count  }}</span></a>
-            </li>
-            {% for group in regency_groups %}
-              <li class="nav-item">
-                <a class="nav-link" data-regency="{{  group.regency.id|default:'none'  }}">
-                  {{  group.regency.name|default:"(No Regency)"  }}
-                  <span class="badge badge-light">{{  group.rows|length  }}</span>
-                </a>
-              </li>
-            {% endfor %}
-          </ul>
-        </div>
+    </form>
+    <script>initTerritoryFilterWidgets();</script>
+  </div>
+</div>
+
+{% if not matrix_ready %}
+<div class="territory-empty-state">
+  <i class="fas fa-filter"></i>
+  <strong>{{ t.msg_empty_title }}</strong>
+  {{ t.msg_empty_hint }}
+</div>
+{% else %}
+{% if not assignment_options %}
+<div class="alert alert-warning">{{ t.msg_no_medrep_scope }}</div>
+{% endif %}
+
+<div class="card territory-result-card">
+  <div class="card-header d-flex justify-content-between align-items-center py-2">
+    <div>
+      <div class="result-title">{{ t.card_title }}</div>
+      {% comment %}
+      No |pluralize here: it is an English-only rule, and Indonesian does
+      not inflect nouns for number. The meta_* keys are already written
+      in a plural-neutral form. (It was also producing "regencys".)
+      {% endcomment %}
+      <div class="result-meta">
+        {{ total_customer_count }} {{ t.meta_customers }}
+        &middot; {{ regency_tabs|length }} {{ t.meta_regencies }}
+        &middot; {{ assignment_options|length }} {{ t.meta_medreps }}
+      </div>
+    </div>
+    <div class="result-header-actions">
+      {% if regency_tabs|length > 1 %}
+      <button type="button" class="btn btn-sm" id="regencyStripToggle" aria-expanded="true"
+        aria-controls="regencyTabPanel">
+        <i class="fas fa-chevron-up mr-1" aria-hidden="true"></i>
+        {{ regency_tabs|length }} {{ t.meta_regencies }}
+      </button>
       {% endif %}
-      <div class="card-body p-0">
-        <div class="table-responsive territory-matrix-wrapper">
-          <table class="table table-bordered mb-0" id="matrixTable">
-            <thead>
-              <tr>
-                <th class="hv-sticky-col">Customer</th>
-                {% for option in assignment_options %}
-                  <th class="mrcol mrcol-{{  option.id  }}" style="min-width:130px;">
-                    <span class="mr-name">{{  option.employee.name|default:option.name  }}</span>
-                    <span class="mr-seat">{{  option.position.name|default:"-"  }}</span>
-                    <i class="fas fa-check-square text-info bulk-col"
-                       title="Assign all currently visible customers to {{  option.employee.name|default:option.name  }}"
-                       aria-label="Assign visible customers to {{  option.employee.name|default:option.name  }}"
-                       style="cursor:pointer;"
-                       data-assignment-id="{{  option.id  }}"
-                       data-assignment-name="{{  option.employee.name|default:option.name  }}"></i>
-                  </th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              {% for group in regency_groups %}
-                <tr class="table-secondary font-weight-bold regency-head" data-regency="{{  group.regency.id|default:'none'  }}">
-                  <td colspan="{{  assignment_options|length|add:1  }}">
-                    {{  group.regency.name|default:"(No Regency)"  }}
-                  </td>
-                </tr>
-                {% for row in group.rows %}
-                  <tr class="customer-row" data-regency="{{  group.regency.id|default:'none'  }}">
-                    <td class="hv-sticky-col">
-                      <span class="customer-name" title="{{  row.customer.name  }}">{{  row.customer.name  }}</span>
-                      <span class="cust-sub">{{  row.customer.district.name|default:row.customer.regency.name|default:"-"  }}{% if row.customer.custtype %} &middot; {{  row.customer.custtype.name  }}{% endif %}</span>
-                    </td>
-                    {% for option in assignment_options %}
-                      <td class="mrcol mrcol-{{  option.id  }}">
-                        <i class="matrix-toggle {% if option.id in row.active_option_ids %}fas fa-check-circle on{% else %}far fa-circle off{% endif %}"
-                           data-customer-id="{{  row.customer.id  }}"
-                           data-customer-name="{{  row.customer.name  }}"
-                           data-assignment-id="{{  option.id  }}"
-                           data-assignment-name="{{  option.employee.name|default:option.name  }}"
-                           data-active="{% if option.id in row.active_option_ids %}1{% else %}0{% endif %}"
-                           style="cursor:pointer;"></i>
-                      </td>
-                    {% endfor %}
-                  </tr>
-                {% endfor %}
-              {% empty %}
-                <tr><td colspan="{{  assignment_options|length|add:1  }}" class="text-center text-muted py-4">{{  empty_message_text  }}</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        {% if page_obj and page_obj.paginator.num_pages > 1 %}
-          <div class="matrix-pager d-flex justify-content-between align-items-center">
-            <span class="pager-info">
-              Showing {{  page_obj.start_index  }}&ndash;{{  page_obj.end_index  }}
-              of {{  page_obj.paginator.count  }} customers
-            </span>
-            <nav aria-label="Matrix pages">
-              {# previous_page_number/next_page_number raise EmptyPage at the edges, and a |default filter cannot catch that — only read them inside has_previous/has_next. #}
-              <ul class="pagination pagination-sm mb-0">
-                {% if page_obj.has_previous %}
-                  <li class="page-item">
-                    <a class="page-link" href="?{{  base_query  }}&amp;page={{  page_obj.previous_page_number  }}">Previous</a>
-                  </li>
-                {% else %}
-                  <li class="page-item disabled"><span class="page-link">Previous</span></li>
-                {% endif %}
-
-                <li class="page-item disabled">
-                  <span class="page-link">Page {{  page_obj.number  }} of {{  page_obj.paginator.num_pages  }}</span>
-                </li>
-
-                {% if page_obj.has_next %}
-                  <li class="page-item">
-                    <a class="page-link" href="?{{  base_query  }}&amp;page={{  page_obj.next_page_number  }}">Next</a>
-                  </li>
-                {% else %}
-                  <li class="page-item disabled"><span class="page-link">Next</span></li>
-                {% endif %}
-              </ul>
-            </nav>
-          </div>
+      <div id="batchButtonHome">
+        {% if assignment_options and total_customer_count %}
+        <button type="button" class="btn btn-primary btn-sm" id="batchModeBtn">
+          <i class="fas fa-object-group mr-1"></i><span>{{ t.btn_start_assignment }}</span>
+        </button>
         {% endif %}
       </div>
     </div>
+  </div>
+  <div class="batch-action-bar" id="batchActionBar" role="status" aria-live="polite">
+    <div class="batch-change-count"><span id="batchChangeCount">0</span> {{ t.lbl_pending_changes }}</div>
+    <div class="batch-legend">
+      <span><i class="batch-dot assign"></i>{{ t.lbl_pending_assign }}</span>
+      <span><i class="batch-dot unassign"></i>{{ t.lbl_pending_unassign }}</span>
+    </div>
+    <div class="form-inline ml-auto">
+      <label class="mr-2 mb-0" for="batchEffective">{{ t.lbl_effective_date }}</label>
+      <input type="date" class="form-control form-control-sm mr-2" id="batchEffective" value="{{ today|date:'Y-m-d' }}">
+      <button type="button" class="btn btn-sm mr-2" id="batchCancelBtn">{{ t.btn_cancel }}</button>
+      <span id="batchConfirmSlot"></span>
+    </div>
+  </div>
+  {% if regency_tabs|length > 1 %}
+  <div class="regency-tab-strip" id="regencyTabPanel">
+    <ul class="nav nav-tabs" id="regencyTabs">
+      <li class="nav-item">
+        <a class="nav-link matrix-nav-link {% if active_regency == 'all' %}active{% endif %}" href="?" data-regency="all" data-count="{{ total_customer_count }}">{{ t.tab_all }} <span class="badge badge-light">{{ total_customer_count }}</span></a>
+      </li>
+      {% for tab in regency_tabs %}
+      <li class="nav-item">
+        <a class="nav-link matrix-nav-link {% if active_regency == tab.regency.id|stringformat:'s' %}active{% endif %}" href="?regency_tab={{ tab.regency.id }}" data-regency="{{ tab.regency.id }}" data-count="{{ tab.count }}">
+          {% include "sales/territory/_regency_label.html" with regency=tab.regency %}
+          <span class="badge badge-light">{{ tab.count }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
   {% endif %}
+  <div class="card-body p-0">
+    <div class="table-responsive territory-matrix-wrapper">
+      <table class="table table-bordered mb-0" id="matrixTable">
+        <thead>
+          <tr>
+            <th class="hv-sticky-col">
+              <div class="customer-column-heading">
+                <span>{{ t.col_customer }}</span>
+                <div class="customer-column-search">
+                  <i class="fas fa-search" aria-hidden="true"></i>
+                  <input type="search" id="customerColumnSearch" class="form-control form-control-sm"
+                    placeholder="{{ t.ph_search_customer }}" aria-label="{{ t.ph_search_customer }}" autocomplete="off">
+                </div>
+              </div>
+            </th>
+            {% for option in assignment_options %}
+            <th class="mrcol mrcol-{{  option.id  }}" style="min-width:130px;">
+              <span class="mr-name">{{ option.employee.name|default:option.name }}</span>
+              <span class="mr-seat">{{ option.position.name|default:"-" }}</span>
+              <i class="fas fa-check-square text-info bulk-col"
+                title="{{ t.lbl_bulk_col_action }} {{ option.employee.name|default:option.name }}"
+                aria-label="{{ t.lbl_bulk_col_action }} {{ option.employee.name|default:option.name }}"
+                style="cursor:pointer;" data-assignment-id="{{  option.id  }}"
+                data-assignment-name="{{  option.employee.name|default:option.name  }}"></i>
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+{% include "sales/territory/_territory_matrix_rows.html" %}
+      </table>
+    </div>
+{% include "sales/territory/_territory_matrix_pager.html" %}
 
-  <div id="matrixToast" class="alert alert-success shadow" role="status" aria-live="polite"></div>
+  </div>
+</div>
 
-  <!-- Modal: Assign / Unassign (single cell) -->
-  <div class="modal fade" id="assignModal" tabindex="-1" role="dialog" aria-labelledby="assignModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="assignModalLabel">Territory Assignment</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+{% endif %}
+
+<div id="matrixToast" class="alert alert-success shadow" role="status" aria-live="polite"></div>
+
+<!-- Modal: Assign / Unassign (single cell) -->
+<div class="modal fade" id="assignModal" tabindex="-1" role="dialog" aria-labelledby="assignModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="assignModalLabel">{{ t.modal_assign_title }}</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+            aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-1">{{ t.lbl_customer }}: <strong id="modalCustomerName"></strong></p>
+        <p class="mb-1">{{ t.lbl_medrep }}: <strong id="modalAssignmentName"></strong></p>
+        <input type="hidden" id="modalCustomerId" />
+        <input type="hidden" id="modalAssignmentId" />
+        <div id="modalActionSection" class="mb-2 text-info small"></div>
+        <div class="form-group mb-0">
+          <label for="modalEffective">{{ t.lbl_effective_date }}</label>
+          <input type="date" class="form-control form-control-sm" id="modalEffective" {% if not can_edit_effective_date %}readonly{% endif %} />
         </div>
-        <div class="modal-body">
-          <p class="mb-1">Customer: <strong id="modalCustomerName"></strong></p>
-          <p class="mb-1">MedRep: <strong id="modalAssignmentName"></strong></p>
-          <input type="hidden" id="modalCustomerId" />
-          <input type="hidden" id="modalAssignmentId" />
-          <div id="modalActionSection" class="mb-2 text-info small"></div>
-          <div class="form-group mb-0">
-            <label for="modalEffective">Effective Date</label>
-            <input type="date" class="form-control form-control-sm" id="modalEffective"
-              {% if not can_edit_effective_date %}readonly{% endif %} />
-          </div>
-        </div>
-        <input type="hidden" name="csrfmiddlewaretoken" value="{{  csrf_token  }}" />
-        <div class="modal-footer d-flex justify-content-between">
-          <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Cancel</button>
-          <div>
-            <button type="button" class="btn btn-sm btn-danger" id="matrixUnassign" style="display:none;">Unassign</button>
-            <button type="button" class="btn btn-sm btn-success" id="matrixAssign">Assign</button>
-          </div>
+      </div>
+      <input type="hidden" name="csrfmiddlewaretoken" value="{{  csrf_token  }}" />
+      <div class="modal-footer d-flex justify-content-between">
+        <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button>
+        <div>
+          <button type="button" class="btn btn-sm btn-danger" id="matrixUnassign" style="display:none;">{{ t.btn_unassign }}</button>
+          <button type="button" class="btn btn-sm btn-success" id="matrixAssign">{{ t.btn_assign }}</button>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- Modal: Bulk assign one whole column -->
-  <div class="modal fade" id="bulkAssignModal" tabindex="-1" role="dialog" aria-labelledby="bulkAssignModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="bulkAssignModalLabel">Assign Many at Once</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+<!-- Modal: Bulk assign one whole column -->
+<div class="modal fade" id="bulkAssignModal" tabindex="-1" role="dialog" aria-labelledby="bulkAssignModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="bulkAssignModalLabel">{{ t.modal_bulk_title }}</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+            aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-1">{{ t.lbl_medrep }}: <strong id="bulkAssignmentName"></strong></p>
+        <input type="hidden" id="bulkAssignmentId" />
+        <div class="alert alert-info p-2 mb-2 small">
+          {{ t.msg_bulk_hint_prefix }} <strong><span id="bulkCustomerCount">0</span></strong> {{ t.msg_bulk_hint_suffix }}
         </div>
-        <div class="modal-body">
-          <p class="mb-1">MedRep: <strong id="bulkAssignmentName"></strong></p>
-          <input type="hidden" id="bulkAssignmentId" />
-          <div class="alert alert-info p-2 mb-2 small">
-            Assigns <strong><span id="bulkCustomerCount">0</span></strong> customer(s) currently shown to this MedRep.
-            Customers already assigned to them stay as they are.
-          </div>
-          <div class="form-group mb-0">
-            <label for="bulkEffective">Effective Date</label>
-            <input type="date" class="form-control form-control-sm" id="bulkEffective"
-              {% if not can_edit_effective_date %}readonly{% endif %} />
-          </div>
+        <div class="form-group mb-0">
+          <label for="bulkEffective">{{ t.lbl_effective_date }}</label>
+          <input type="date" class="form-control form-control-sm" id="bulkEffective" {% if not can_edit_effective_date %}readonly{% endif %} />
         </div>
-        <div class="modal-footer d-flex justify-content-between">
-          <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-sm btn-success" id="bulkAssignConfirm">Assign All</button>
-        </div>
+      </div>
+      <div class="modal-footer d-flex justify-content-between">
+        <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button>
+        <button type="button" class="btn btn-sm btn-success" id="bulkAssignConfirm">{{ t.btn_assign_all }}</button>
       </div>
     </div>
   </div>
+</div>
+
+</div>
+
+<div class="tab-pane fade {% if active_assignment_tab == 'product-groups' %}show active{% endif %}" id="productGroupAssignmentTab" role="tabpanel">
+  <div id="productGroupTabContent" data-loaded="0">
+    <div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
+  </div>
+</div>
+</div>
+
+</div>
+</div>
+
+<div class="modal fade" id="productGroupModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">{{ t.product_group_modal_title }}</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+      <div class="modal-body">
+        <p class="mb-1">{{ t.lbl_product_group }}: <strong id="productGroupModalName"></strong></p>
+        <p class="mb-2">{{ t.lbl_medrep }}: <strong id="productGroupPositionName"></strong></p>
+        <input type="hidden" id="productGroupId"><input type="hidden" id="productGroupPositionId">
+        <div class="form-group mb-0"><label for="productGroupEffective">{{ t.lbl_effective_date }}</label><input type="date" class="form-control form-control-sm" id="productGroupEffective" value="{{ today|date:'Y-m-d' }}"></div>
+      </div>
+      <div class="modal-footer d-flex justify-content-between"><button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ t.btn_cancel }}</button><div><button type="button" class="btn btn-sm btn-danger" id="productGroupUnassign">{{ t.btn_unassign }}</button><button type="button" class="btn btn-sm btn-success" id="productGroupAssign">{{ t.btn_assign }}</button></div></div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-  {{  block.super  }}
-  <script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
-  <script>
-    $(document).ready(function () {
-      if (window.location.search) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+{{ block.super }}
+{% comment %}
+`{% get_translations ... as t %}` has to be repeated here: a {% block %}
+pushes its own context layer, so the `t` set inside {% block content %}
+is not visible from this block. The lookup is cached, so this is cheap.
+{% endcomment %}
+{% get_translations 'territory_assignment' as t %}
+<script src="{% static 'vendor/bootstrap-multiselect/bootstrap-multiselect.min.js' %}"></script>
+<script>
+  const T = {
+    allMedreps: '{{ t.lbl_all_medreps|escapejs }}',
+    medrepsSelected: '{{ t.lbl_medreps_selected|escapejs }}',
+    selectArea: 'Select Sales Area',
+    selectRegency: '{{ t.ph_select_regency|escapejs }}',
+    selectCusttype: '{{ t.ph_select_custtype|escapejs }}',
+    currentlyAssigned: '{{ t.msg_currently_assigned|escapejs }}',
+    willAssign: '{{ t.msg_will_assign|escapejs }}',
+    assign: '{{ t.btn_assign|escapejs }}',
+    unassign: '{{ t.btn_unassign|escapejs }}',
+    saving: '{{ t.btn_saving|escapejs }}',
+    assignAll: '{{ t.btn_assign_all|escapejs }}',
+    assigning: '{{ t.btn_assigning|escapejs }}',
+    assigned: '{{ t.msg_assigned|escapejs }}',
+    unassigned: '{{ t.msg_unassigned|escapejs }}',
+    noChange: '{{ t.msg_no_change|escapejs }}',
+    saveFailed: '{{ t.msg_save_failed|escapejs }}',
+    bulkAssigned: '{{ t.msg_bulk_assigned|escapejs }}',
+    bulkSkipped: '{{ t.msg_bulk_skipped|escapejs }}',
+    productGroupAssigned: '{{ t.msg_product_group_assigned|escapejs }}',
+    productGroupUnassigned: '{{ t.msg_product_group_unassigned|escapejs }}',
+    productGroupNoChange: '{{ t.msg_product_group_no_change|escapejs }}',
+    productGroupLoadFailed: '{{ t.msg_product_group_load_failed|escapejs }}',
+    startAssignment: '{{ t.btn_start_assignment|escapejs }}',
+    confirmChanges: '{{ t.btn_confirm_changes|escapejs }}',
+    batchSelectChanges: '{{ t.msg_batch_select_changes|escapejs }}',
+    batchSaved: '{{ t.msg_batch_saved|escapejs }}',
+    batchLeave: '{{ t.msg_batch_leave|escapejs }}',
+  };
 
-      setTimeout(function () {
-        $('#matrixLimitAlert').fadeOut(250, function () {
-          $(this).remove();
-        });
-      }, 5000);
-
-      // ── Filters: searchable multiselect (same plugin as Area Matrix) ──
-      const initMultiselect = (id, width, allText) => {
-        $(id).multiselect({
-          includeSelectAllOption: true,
-          enableFiltering: true,
-          enableCaseInsensitiveFiltering: true,
-          buttonWidth: width,
-          maxHeight: 300,
-          nonSelectedText: allText,
-          allSelectedText: allText,
-          numberDisplayed: 1,
-        });
-      };
-      initMultiselect('#provinceFilter', '100%', 'Select Province');
-      initMultiselect('#regencyFilter', '100%', 'Select Regency');
-      initMultiselect('#custtypeFilter', '100%', 'Select Customer Type');
-
-      function filtersReady() {
-        return ($('#provinceFilter').val() || []).length > 0
-          && ($('#regencyFilter').val() || []).length > 0
-          && ($('#custtypeFilter').val() || []).length > 0;
-      }
-
-      function syncFilterState() {
-        $('#showMatrixBtn').prop('disabled', !filtersReady());
-      }
-
-      function syncRegencyState() {
-        const hasProvince = ($('#provinceFilter').val() || []).length > 0;
-        $('#regencyFilter').multiselect(hasProvince ? 'enable' : 'disable');
-        syncFilterState();
-      }
-
-      syncRegencyState();
-
-      // Live Province -> Regency cascade. Must bind AFTER initMultiselect —
-      // calling .multiselect('rebuild') on an uninitialised select breaks it.
-      $('#provinceFilter').on('change', function () {
-        const provinceIds = $(this).val() || [];
-        const $regency = $('#regencyFilter');
-        $regency.empty();
-        syncFilterState();
-        if (provinceIds.length === 0) {
-          $regency.multiselect('rebuild');
-          syncRegencyState();
-          return;
-        }
-        $regency.multiselect('disable');
-        $.ajax({
-          url: "{{  regency_ajax_url  }}",
-          data: { 'province_ids[]': provinceIds },
-          traditional: true,
-          success: function (data) {
-            data.forEach(function (item) {
-              $regency.append(`<option value="${item.id}">${item.name}</option>`);
-            });
-            $regency.multiselect('rebuild');
-            syncRegencyState();
-          },
-          error: function () {
-            $regency.multiselect('rebuild');
-            syncRegencyState();
-          },
-        });
+  // Called right after the filter form (not on DOM ready), so the widgets are
+  // built before the large matrix below is parsed — same as MedReps, whose
+  // button is plain server HTML and shows immediately.
+  function initTerritoryFilterWidgets() {
+    const initMultiselect = (id, width, allText) => {
+      $(id).multiselect({
+        includeSelectAllOption: true,
+        enableFiltering: true,
+        enableCaseInsensitiveFiltering: true,
+        buttonWidth: width,
+        maxHeight: 300,
+        nonSelectedText: allText,
+        allSelectedText: allText,
+        numberDisplayed: 1,
       });
+    };
+    // Single-select, but the same plugin so it looks like the other filters.
+    $('#businessFilter').multiselect({
+      buttonWidth: '100%',
+      maxHeight: 300,
+      nonSelectedText: 'Select Business',
+    });
+    initMultiselect('#areaFilter', '100%', T.selectArea);
+    initMultiselect('#regencyFilter', '100%', T.selectRegency);
+    initMultiselect('#custtypeFilter', '100%', T.selectCusttype);
+  }
 
-      $('#regencyFilter, #custtypeFilter').on('change', syncFilterState);
+  $(document).ready(function () {
+    if (window.location.search) {
+      const page = new URLSearchParams(window.location.search).get('page');
+      const clean = window.location.pathname + (page ? '?page=' + encodeURIComponent(page) : '');
+      if (clean !== window.location.pathname + window.location.search) {
+        window.history.replaceState({}, document.title, clean);
+      }
+    }
+
+    setTimeout(function () {
+      $('#matrixLimitAlert').fadeOut(250, function () {
+        $(this).remove();
+      });
+    }, 5000);
+
+    // Business -> Sales Area / MedReps cascade in place, like the other filters.
+    $('#businessFilter').on('change', function () {
+      if (batchMode) {
+        toast(T.batchLeave, false);
+        return;
+      }
+      const business = this.value;
+      const $area = $('#areaFilter');
+      const $regency = $('#regencyFilter');
+      $area.empty().multiselect('rebuild');
+      $regency.empty().multiselect('rebuild');
+      rebuildMedrepOptions([]);
+      syncCascadeState();
+      if (!business) {
+        return;
+      }
+      $area.multiselect('disable');
+      $.getJSON("{{ area_ajax_url }}", { business: business })
+        .done(function (areas) {
+          areas.forEach(function (item) {
+            $area.append(new Option(item.name, item.id));
+          });
+        })
+        .always(function () {
+          $area.multiselect('rebuild');
+          $area.multiselect('enable');
+          syncCascadeState();
+        });
+      // No areas selected yet: this only refreshes the Business's MedReps.
+      $.getJSON("{{ regency_ajax_url }}", { business: business })
+        .done(function (data) {
+          rebuildMedrepOptions(data.medreps || []);
+        });
+    });
+
+    function filtersReady() {
+      return !!$('#businessFilter').val()
+        && ($('#areaFilter').val() || []).length > 0
+        && ($('#regencyFilter').val() || []).length > 0
+        && ($('#custtypeFilter').val() || []).length > 0;
+    }
+
+    function syncFilterState() {
+      $('#showMatrixBtn').prop('disabled', !filtersReady());
+    }
+
+    function syncCascadeState() {
+      const hasArea = ($('#areaFilter').val() || []).length > 0;
+      $('#regencyFilter').multiselect(hasArea ? 'enable' : 'disable');
       syncFilterState();
+    }
 
-      $('#filter-form').on('submit', function (event) {
-        if (!filtersReady()) {
-          event.preventDefault();
-          return;
-        }
-        $('#showMatrixBtn')
-          .prop('disabled', true)
-          .html('<i class="fas fa-spinner fa-spin mr-1"></i> Loading...');
-      });
+    syncCascadeState();
 
-      // ── Regency tabs (client-side; every row is already rendered) ──
-      $('#regencyTabs').on('click', '.nav-link', function () {
-        const target = String($(this).data('regency'));
-        $('#regencyTabs .nav-link').removeClass('active');
-        $(this).addClass('active');
-
-        if (target === 'all') {
-          $('.customer-row, .regency-head').show();
-        } else {
-          $('.regency-head').hide();
-          $('.customer-row').each(function () {
-            $(this).toggle(String($(this).data('regency')) === target);
-          });
-        }
-      });
-
-      // ── MedRep filter: staged until Show Matrix ──
-      function syncMedrepFilter() {
-        const total = $('.col-check').length;
-        const selected = $('.col-check:checked').length;
-        $('#colSelectAll')
-          .prop('checked', total > 0 && selected === total)
-          .prop('indeterminate', selected > 0 && selected < total);
-
-        let label = 'All MedReps';
-        if (selected > 0 && selected < total) {
-          label = selected + ' MedRep' + (selected > 1 ? 's' : '') + ' selected';
-        }
-        $('#colBtn').text(label);
-      }
-
-      $('#colMenu').on('click', function (e) { e.stopPropagation(); });
-
-      $('#colSearch').on('input', function () {
-        const query = String($(this).val() || '').trim().toLowerCase();
-        $('#colMenuList .col-item').each(function () {
-          const haystack = String($(this).data('search') || '').toLowerCase();
-          $(this).toggle(haystack.indexOf(query) !== -1);
-        });
-      });
-
-      $('.col-check').on('change', function () {
-        syncMedrepFilter();
-      });
-
-      $('#colSelectAll').on('change', function () {
-        $('.col-check').prop('checked', this.checked);
-        syncMedrepFilter();
-      });
-
-      syncMedrepFilter();
-
-      // ── Toast ──
-      let toastTimer = null;
-      function toast(message, ok) {
-        const $t = $('#matrixToast');
-        $t.removeClass('alert-success alert-danger')
-          .addClass(ok === false ? 'alert-danger' : 'alert-success')
-          .text(message)
-          .fadeIn(120);
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => $t.fadeOut(300), 3400);
-      }
-
-      // ── Repaint only the selected customer + MedRep cell ──
-      // Other active MedReps in the same customer row must stay active.
-      function paintCell($row, assignmentId, isActive) {
-        const $cell = $row.find(
-          `.matrix-toggle[data-assignment-id="${assignmentId}"]`
+    // Bind after initMultiselect so rebuild is available.
+    function rebuildMedrepOptions(items) {
+      const $list = $('#colMenuList');
+      $list.empty();
+      items.forEach(function (item) {
+        const search = `${item.name || ''} ${item.position || ''}`;
+        $list.append(
+          $('<label>', { class: 'col-item', 'data-search': search })
+            .append($('<input>', { type: 'checkbox', class: 'col-check', name: 'medrep', value: item.id, checked: true }))
+            .append($('<span>').text(item.name || '-').append($('<span>', { class: 'seat', text: item.position || '-' })))
         );
-        $cell
-          .removeClass('fas fa-check-circle on far fa-circle off')
-          .addClass(isActive ? 'fas fa-check-circle on' : 'far fa-circle off')
-          .data('active', isActive ? 1 : 0);
-      }
-
-      function rowFor(customerId) {
-        return $(`.customer-row:has(.matrix-toggle[data-customer-id="${customerId}"])`);
-      }
-
-      function postAssignment(action, customerIds, assignmentId, effectiveDate) {
-        const payload = {
-          csrfmiddlewaretoken: $('[name="csrfmiddlewaretoken"]').val(),
-          action: action,
-          effective: effectiveDate,
-          'customer_ids[]': customerIds,
-        };
-        payload.assignment_id = assignmentId;
-        return $.ajax({
-          url: "{{  save_url  }}",
-          type: 'POST',
-          data: payload,
-          traditional: true,
-        });
-      }
-
-      // ── Single cell: assign / unassign one customer ──
-      // Delegated: with hundreds of cells, one handler per icon made the page
-      // slow to load and slow to leave.
-      $('.territory-matrix-wrapper').on('click', '.matrix-toggle', function () {
-        const $el = $(this);
-        $('#modalCustomerName').text($el.data('customer-name'));
-        $('#modalAssignmentName').text($el.data('assignment-name'));
-        $('#modalCustomerId').val($el.data('customer-id'));
-        $('#modalAssignmentId').val($el.data('assignment-id'));
-        $('#modalEffective').val(new Date().toISOString().slice(0, 10));
-
-        if ($el.data('active') == 1) {
-          $('#modalActionSection').text('This customer is currently assigned to this MedRep.');
-          $('#matrixUnassign').show();
-          $('#matrixAssign').hide();
-        } else {
-          $('#modalActionSection').text('Assign this customer to this MedRep.');
-          $('#matrixUnassign').hide();
-          $('#matrixAssign').show();
-        }
-        $('#assignModal').modal('show');
       });
+      $('#colBtn').prop('disabled', items.length === 0);
+      syncMedrepFilter();
+    }
 
-      function runSingle(action, $btn, label) {
-        const customerId = $('#modalCustomerId').val();
-        const assignmentId = $('#modalAssignmentId').val();
-        const $row = rowFor(customerId);
-
-        $btn.prop('disabled', true).text('Saving...');
-        $row.find('.matrix-toggle').addClass('is-busy');
-
-        postAssignment(action, [customerId], assignmentId, $('#modalEffective').val())
-          .done(function (response) {
-            if (response.changed > 0) {
-              paintCell($row, assignmentId, action === 'assign');
-            }
-            $('#assignModal').modal('hide');
-            if (response.changed > 0) {
-              toast(action === 'assign' ? 'Customer assigned.' : 'Customer unassigned.');
-            } else {
-              toast('No change. This customer is already in that assignment state.');
-            }
-          })
-          .fail(function (xhr) {
-            toast(xhr.responseText || 'Failed to save.', false);
-          })
-          .always(function () {
-            $row.find('.matrix-toggle').removeClass('is-busy');
-            $btn.prop('disabled', false).text(label);
+    $('#areaFilter').on('change', function () {
+      const areaIds = $(this).val() || [];
+      const $regency = $('#regencyFilter');
+      $regency.empty();
+      syncFilterState();
+      if (areaIds.length === 0) {
+        $regency.multiselect('rebuild');
+        syncCascadeState();
+        return;
+      }
+      $regency.multiselect('disable');
+      $.ajax({
+        url: "{{ regency_ajax_url }}",
+        data: { 'area_ids[]': areaIds, business: $('#businessFilter').val() },
+        traditional: true,
+        success: function (data) {
+          (data.regencies || []).forEach(function (item) {
+            $regency.append(`<option value="${item.id}">${item.name}</option>`);
           });
-      }
-
-      $('#matrixAssign').on('click', function () { runSingle('assign', $(this), 'Assign'); });
-      $('#matrixUnassign').on('click', function () { runSingle('unassign', $(this), 'Unassign'); });
-
-      // ── Bulk: one icon per column head ──
-      // Acts on whichever customers are visible right now, so the filters
-      // above and the active regency tab both narrow what it touches.
-      function visibleRows() {
-        return $('.customer-row').filter(':visible');
-      }
-      function visibleCustomerIds() {
-        const ids = new Set();
-        visibleRows().find('.matrix-toggle').each(function () {
-          ids.add(String($(this).data('customer-id')));
-        });
-        return Array.from(ids);
-      }
-
-      $('.territory-matrix-wrapper').on('click', '.bulk-col', function (e) {
-        e.stopPropagation();
-        const $el = $(this);
-        $('#bulkAssignmentId').val($el.data('assignment-id'));
-        $('#bulkAssignmentName').text($el.data('assignment-name'));
-        $('#bulkCustomerCount').text(visibleCustomerIds().length);
-        $('#bulkEffective').val(new Date().toISOString().slice(0, 10));
-        $('#bulkAssignModal').modal('show');
-      });
-
-      $('#bulkAssignConfirm').on('click', function () {
-        const ids = visibleCustomerIds();
-        if (ids.length === 0) { return; }
-
-        const assignmentId = $('#bulkAssignmentId').val();
-        const $rows = visibleRows();
-        const $btn = $(this).prop('disabled', true).text('Assigning...');
-        $rows.find('.matrix-toggle').addClass('is-busy');
-
-        postAssignment('assign', ids, assignmentId, $('#bulkEffective').val())
-          .done(function (response) {
-            (response.changed_customer_ids || []).forEach(function (customerId) {
-              paintCell(rowFor(customerId), assignmentId, true);
-            });
-            $('#bulkAssignModal').modal('hide');
-            toast(`${response.changed} assigned, ${response.skipped} already assigned.`);
-          })
-          .fail(function (xhr) {
-            toast(xhr.responseText || 'Failed to save.', false);
-          })
-          .always(function () {
-            $rows.find('.matrix-toggle').removeClass('is-busy');
-            $btn.prop('disabled', false).text('Assign All');
-          });
+          rebuildMedrepOptions(data.medreps || []);
+          $regency.multiselect('rebuild');
+          syncCascadeState();
+        },
+        error: function () {
+          rebuildMedrepOptions([]);
+          $regency.multiselect('rebuild');
+          syncCascadeState();
+        },
       });
     });
-  </script>
+
+    $('#regencyFilter, #custtypeFilter').on('change', syncFilterState);
+    syncFilterState();
+
+    $('#filter-form').on('submit', function (event) {
+      if (typeof batchMode !== 'undefined' && batchMode) {
+        event.preventDefault();
+        toast(T.batchLeave, false);
+        return;
+      }
+      const submitter = event.originalEvent && event.originalEvent.submitter;
+      if (submitter && submitter.name === 'reset') {
+        return;
+      }
+      if (!filtersReady()) {
+        event.preventDefault();
+        return;
+      }
+      $('#showMatrixBtn')
+        .prop('disabled', true)
+        .html('<i class="fas fa-spinner fa-spin mr-1"></i> Loading...');
+    });
+
+    const collapsedRegencies = new Set();
+    // Regency tab shown by hiding rows locally, when its rows are all loaded.
+    let localRegency = 'all';
+
+    $('#regencyStripToggle').on('click', function () {
+      const $button = $(this);
+      const willExpand = $button.attr('aria-expanded') !== 'true';
+      $button.attr('aria-expanded', willExpand ? 'true' : 'false');
+      $('#regencyTabPanel').stop(true, true)[willExpand ? 'slideDown' : 'slideUp'](150);
+    });
+
+    function applyCustomerView() {
+      const query = String($('#customerColumnSearch').val() || '').trim().toLowerCase();
+
+      $('.customer-row').each(function () {
+        const $row = $(this);
+        const regency = String($row.data('regency'));
+        const matchesTab = localRegency === 'all' || regency === localRegency;
+        const matchesSearch = !query || String($row.data('search') || '').toLowerCase().includes(query);
+        const expanded = query || !collapsedRegencies.has(regency);
+        $row.toggle(Boolean(matchesTab && matchesSearch && expanded));
+      });
+
+      $('.regency-head').each(function () {
+        const $head = $(this);
+        const regency = String($head.data('regency'));
+        const matchesTab = localRegency === 'all' || regency === localRegency;
+        const hasSearchMatch = !query || $(`.customer-row[data-regency="${regency}"]`).filter(function () {
+          return String($(this).data('search') || '').toLowerCase().includes(query);
+        }).length > 0;
+        const collapsed = collapsedRegencies.has(regency) && !query;
+        $head
+          .toggle(Boolean(matchesTab && hasSearchMatch))
+          .toggleClass('is-collapsed', collapsed)
+          .find('.regency-toggle')
+          .attr('aria-expanded', collapsed ? 'false' : 'true');
+      });
+    }
+
+    $('#matrixTable').on('click', '.regency-toggle', function () {
+      const $head = $(this).closest('.regency-head');
+      const regency = String($head.data('regency'));
+      if (collapsedRegencies.has(regency)) {
+        collapsedRegencies.delete(regency);
+      } else {
+        collapsedRegencies.add(regency);
+      }
+      applyCustomerView();
+    });
+
+    // Regency tabs and the pager swap only the matrix body (?partial=rows), so
+    // filters, MedRep columns and scroll position stay put. Handlers are
+    // delegated from #matrixTable, so the new rows keep working.
+    // Responses are cached per link and neighbours are prefetched, so most
+    // clicks need no server round-trip.
+    const MATRIX_PREFETCH_LIMIT = 10;
+    const matrixCache = new Map();
+    // Link whose rows are in the table now (see localRegency above).
+    let loadedHref = $('#regencyTabs .nav-link.active').attr('href') || '?';
+
+    function loadedRowCount(regency) {
+      return regency === 'all'
+        ? $('#matrixTable .customer-row').length
+        : $(`#matrixTable .customer-row[data-regency="${regency}"]`).length;
+    }
+
+    // A tab can be shown without the server when its rows are already here:
+    // the loaded view itself, or a regency whose rows are all on this page.
+    function isLocalTab($link) {
+      if (!$link.closest('#regencyTabs').length) return false;
+      const regency = String($link.data('regency'));
+      return $link.attr('href') === loadedHref
+        || (regency !== 'all' && loadedRowCount(regency) === Number($link.data('count')));
+    }
+
+    function activateTab($link) {
+      $('#regencyTabs .nav-link').removeClass('active');
+      $link.addClass('active');
+    }
+
+    function loadMatrix(href) {
+      if (!matrixCache.has(href)) {
+        const url = new URL(href, window.location.href);
+        url.searchParams.set('partial', 'rows');
+        const request = fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (response) {
+            if (!response.ok) throw new Error(response.status);
+            return response.text();
+          });
+        request.catch(function () { matrixCache.delete(href); });
+        matrixCache.set(href, request);
+      }
+      return matrixCache.get(href);
+    }
+
+    // One at a time so a wide scope does not flood the server.
+    function prefetchMatrix() {
+      const hrefs = [];
+      $('#matrixPager .matrix-nav-link, #regencyTabs .matrix-nav-link').each(function () {
+        const href = $(this).attr('href');
+        if (!isLocalTab($(this)) && !hrefs.includes(href)) hrefs.push(href);
+      });
+      hrefs.slice(0, MATRIX_PREFETCH_LIMIT).reduce(function (chain, href) {
+        return chain.then(function () { return loadMatrix(href).catch(function () {}); });
+      }, Promise.resolve());
+    }
+
+    // Any save changes checkmarks, so cached pages are stale.
+    $(document).ajaxSuccess(function (event, xhr, settings) {
+      if ((settings.type || '').toUpperCase() === 'POST' && matrixCache.size) {
+        matrixCache.clear();
+        prefetchMatrix();
+      }
+    });
+
+    $(document).on('click', '.matrix-nav-link', function (event) {
+      event.preventDefault();
+      if (batchMode) {
+        toast(T.batchLeave, false);
+        return;
+      }
+      const $link = $(this);
+      const href = $link.attr('href');
+
+      if (isLocalTab($link)) {
+        localRegency = href === loadedHref ? 'all' : String($link.data('regency'));
+        activateTab($link);
+        // The pager belongs to the loaded view, not to a regency filtered from it.
+        $('#matrixPager').toggle(localRegency === 'all');
+        applyCustomerView();
+        $('#matrixTable').closest('.territory-matrix-wrapper').scrollTop(0);
+        return;
+      }
+
+      $('#matrixTable tbody').css('opacity', 0.5);
+      loadMatrix(href)
+        .then(function (html) {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const body = doc.querySelector('#matrixTable tbody');
+          if (!body) throw new Error('matrix missing');
+          $('#matrixTable tbody').replaceWith(body);
+          $('#matrixPager').replaceWith(doc.getElementById('matrixPager'));
+          if ($link.closest('#regencyTabs').length) {
+            activateTab($link);
+          }
+          loadedHref = href;
+          localRegency = 'all';
+          collapsedRegencies.clear();
+          applyCustomerView();
+          $('#matrixTable').closest('.territory-matrix-wrapper').scrollTop(0);
+          $('#matrixTable tbody').css('opacity', '');
+          prefetchMatrix();
+        })
+        .catch(function () {
+          window.location.href = href;
+        });
+    });
+
+    if ($('#matrixPager').length) {
+      prefetchMatrix();
+    }
+
+    let customerSearchTimer = null;
+    $('#customerColumnSearch').on('input', function () {
+      clearTimeout(customerSearchTimer);
+      customerSearchTimer = setTimeout(applyCustomerView, 80);
+    }).on('click mousedown', function (event) {
+      event.stopPropagation();
+    });
+
+    // ── MedRep filter: staged until Show Matrix ──
+    function syncMedrepFilter() {
+      const total = $('.col-check').length;
+      const selected = $('.col-check:checked').length;
+      $('#colSelectAll')
+        .prop('checked', total > 0 && selected === total)
+        .prop('indeterminate', selected > 0 && selected < total);
+
+      let label = T.allMedreps;
+      if (selected > 0 && selected < total) {
+        label = selected + ' ' + T.medrepsSelected;
+      }
+      $('#colBtn').text(label);
+    }
+
+    $('#colMenu').on('click', function (e) { e.stopPropagation(); });
+
+    $('#colSearch').on('input', function () {
+      const query = String($(this).val() || '').trim().toLowerCase();
+      $('#colMenuList .col-item').each(function () {
+        const haystack = String($(this).data('search') || '').toLowerCase();
+        $(this).toggle(haystack.indexOf(query) !== -1);
+      });
+    });
+
+    $('#colMenuList').on('change', '.col-check', function () {
+      syncMedrepFilter();
+    });
+
+    $('#colSelectAll').on('change', function () {
+      $('.col-check').prop('checked', this.checked);
+      syncMedrepFilter();
+    });
+
+    syncMedrepFilter();
+
+    // ── Toast ──
+    let toastTimer = null;
+    function toast(message, ok) {
+      const $t = $('#matrixToast');
+      $t.removeClass('alert-success alert-danger')
+        .addClass(ok === false ? 'alert-danger' : 'alert-success')
+        .text(message)
+        .fadeIn(120);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $t.fadeOut(300), 3400);
+    }
+
+    // Repaint only the changed cell.
+    function paintCell($row, assignmentId, isActive) {
+      const $cell = $row.find(
+        `.matrix-toggle[data-assignment-id="${assignmentId}"]`
+      );
+      $cell.closest('td').removeClass('pending-assign pending-unassign');
+      $cell
+        .removeClass('fas fa-check-circle on far fa-circle off fa-plus-circle fa-minus-circle pending-assign pending-unassign')
+        .addClass(isActive ? 'fas fa-check-circle on' : 'far fa-circle off')
+        .data('active', isActive ? 1 : 0);
+    }
+
+    function rowFor(customerId) {
+      return $(`.customer-row:has(.matrix-toggle[data-customer-id="${customerId}"])`);
+    }
+
+    let batchMode = false;
+    const pendingChanges = new Map();
+    let dragging = false;
+    let dragDesiredActive = null;
+    let scrollVelocityX = 0;
+    let scrollVelocityY = 0;
+    let autoScrollFrame = null;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    function cellKey($cell) {
+      return `${$cell.data('customer-id')}:${$cell.data('assignment-id')}`;
+    }
+
+    function effectiveCellState($cell) {
+      const pending = pendingChanges.get(cellKey($cell));
+      return pending ? pending.action === 'assign' : $cell.data('active') == 1;
+    }
+
+    function syncBatchUi() {
+      const count = pendingChanges.size;
+      $('#batchChangeCount').text(count);
+      const $batchButton = $('#batchModeBtn');
+      if (batchMode && !$batchButton.parent().is('#batchConfirmSlot')) {
+        $('#batchConfirmSlot').append($batchButton);
+      } else if (!batchMode && !$batchButton.parent().is('#batchButtonHome')) {
+        $('#batchButtonHome').append($batchButton);
+      }
+      $('#batchModeBtn span').text(batchMode ? T.confirmChanges : T.startAssignment);
+      $('#batchModeBtn i').attr('class', batchMode
+        ? 'fas fa-check mr-1'
+        : 'fas fa-object-group mr-1');
+      $('#batchActionBar').toggleClass('show', batchMode);
+      $('#matrixTable').toggleClass('batch-editing', batchMode);
+    }
+
+    function setPendingCell($cell, desiredActive) {
+      if (effectiveCellState($cell) === desiredActive) { return; }
+      const originalActive = $cell.data('active') == 1;
+      const key = cellKey($cell);
+      const $td = $cell.closest('td');
+      $td.removeClass('pending-assign pending-unassign');
+      $cell.removeClass('fas fa-check-circle on far fa-circle off fa-plus-circle fa-minus-circle pending-assign pending-unassign');
+
+      if (desiredActive === originalActive) {
+        pendingChanges.delete(key);
+        $cell.addClass(originalActive ? 'fas fa-check-circle on' : 'far fa-circle off');
+      } else {
+        const action = desiredActive ? 'assign' : 'unassign';
+        pendingChanges.set(key, {
+          customer_id: Number($cell.data('customer-id')),
+          assignment_id: Number($cell.data('assignment-id')),
+          action: action,
+        });
+        $td.addClass(`pending-${action}`);
+        $cell.addClass(desiredActive
+          ? 'fas fa-plus-circle pending-assign'
+          : 'fas fa-minus-circle pending-unassign');
+      }
+      syncBatchUi();
+    }
+
+    function finishBatch(restoreOriginal) {
+      if (restoreOriginal) {
+        pendingChanges.forEach(function (change) {
+          const $cell = $(`.matrix-toggle[data-customer-id="${change.customer_id}"][data-assignment-id="${change.assignment_id}"]`);
+          paintCell(rowFor(change.customer_id), change.assignment_id, $cell.data('active') == 1);
+        });
+      }
+      pendingChanges.clear();
+      batchMode = false;
+      dragging = false;
+      dragDesiredActive = null;
+      stopAutoScroll();
+      syncBatchUi();
+    }
+
+    function stopAutoScroll() {
+      scrollVelocityX = 0;
+      scrollVelocityY = 0;
+      if (autoScrollFrame) {
+        cancelAnimationFrame(autoScrollFrame);
+        autoScrollFrame = null;
+      }
+    }
+
+    function edgeVelocity(value, start, end, edge) {
+      if (value < start + edge) {
+        return -Math.min(22, Math.max(7, (start + edge - value) / 2));
+      }
+      if (value > end - edge) {
+        return Math.min(22, Math.max(7, (value - (end - edge)) / 2));
+      }
+      return 0;
+    }
+
+    function paintCellUnderPointer() {
+      const pointed = document.elementFromPoint(lastPointerX, lastPointerY);
+      if (!pointed) { return; }
+      const td = pointed.closest && pointed.closest('#matrixTable tbody td');
+      if (!td) { return; }
+      const $cell = $(td).find('.matrix-toggle').first();
+      if ($cell.length && dragDesiredActive !== null) {
+        setPendingCell($cell, dragDesiredActive);
+      }
+    }
+
+    function autoScrollStep() {
+      autoScrollFrame = null;
+      if (!dragging || (!scrollVelocityX && !scrollVelocityY)) { return; }
+      const wrapper = $('#matrixTable').closest('.territory-matrix-wrapper')[0];
+      if (!wrapper) { return; }
+      wrapper.scrollLeft += scrollVelocityX;
+      wrapper.scrollTop += scrollVelocityY;
+      paintCellUnderPointer();
+      autoScrollFrame = requestAnimationFrame(autoScrollStep);
+    }
+
+    function updateAutoScroll(event) {
+      if (!dragging) { return; }
+      const wrapper = $('#matrixTable').closest('.territory-matrix-wrapper')[0];
+      if (!wrapper) { return; }
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      const rect = wrapper.getBoundingClientRect();
+      const edge = 54;
+      scrollVelocityX = edgeVelocity(event.clientX, rect.left, rect.right, edge);
+      scrollVelocityY = edgeVelocity(event.clientY, rect.top, rect.bottom, edge);
+      if ((scrollVelocityX || scrollVelocityY) && !autoScrollFrame) {
+        autoScrollFrame = requestAnimationFrame(autoScrollStep);
+      } else if (!scrollVelocityX && !scrollVelocityY) {
+        stopAutoScroll();
+      }
+    }
+
+    $('#batchModeBtn').on('click', function () {
+      if (!batchMode) {
+        batchMode = true;
+        $('#batchEffective').val(new Date().toISOString().slice(0, 10));
+        syncBatchUi();
+        return;
+      }
+      if (!pendingChanges.size) {
+        toast(T.batchSelectChanges, false);
+        return;
+      }
+      const $button = $(this).prop('disabled', true);
+      $.ajax({
+        url: "{{ batch_save_url }}",
+        type: 'POST',
+        contentType: 'application/json',
+        headers: { 'X-CSRFToken': $('[name="csrfmiddlewaretoken"]').first().val() },
+        data: JSON.stringify({
+          effective: $('#batchEffective').val(),
+          changes: Array.from(pendingChanges.values()),
+        }),
+      }).done(function (response) {
+        (response.states || []).forEach(function (state) {
+          paintCell(rowFor(state.customer_id), state.assignment_id, state.active);
+        });
+        finishBatch(false);
+        toast(`${T.batchSaved} ${response.changed} ${T.bulkAssigned}, ${response.skipped} ${T.bulkSkipped}.`);
+      }).fail(function (xhr) {
+        toast(xhr.responseText || T.saveFailed, false);
+      }).always(function () {
+        $button.prop('disabled', false);
+      });
+    });
+
+    $('#batchCancelBtn').on('click', function () { finishBatch(true); });
+
+    $('#matrixTable').on('mousedown', 'tbody td', function (event) {
+      if (!batchMode || event.button !== 0) { return; }
+      const $cell = $(this).find('.matrix-toggle').first();
+      if (!$cell.length) { return; }
+      event.preventDefault();
+      dragging = true;
+      dragDesiredActive = !effectiveCellState($cell);
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      setPendingCell($cell, dragDesiredActive);
+    });
+
+    $('#matrixTable').on('mouseenter', 'tbody td', function () {
+      if (batchMode && dragging) {
+        const $cell = $(this).find('.matrix-toggle').first();
+        if ($cell.length && dragDesiredActive !== null) {
+          setPendingCell($cell, dragDesiredActive);
+        }
+      }
+    });
+
+    $(document)
+      .on('mousemove.batchAssignment', updateAutoScroll)
+      .on('mouseup.batchAssignment', function () {
+        dragging = false;
+        dragDesiredActive = null;
+        stopAutoScroll();
+      });
+
+    window.addEventListener('beforeunload', function (event) {
+      if (!pendingChanges.size) { return; }
+      event.preventDefault();
+      event.returnValue = '';
+    });
+
+    function postAssignment(action, customerIds, assignmentId, effectiveDate) {
+      const payload = {
+        csrfmiddlewaretoken: $('[name="csrfmiddlewaretoken"]').val(),
+        action: action,
+        effective: effectiveDate,
+        'customer_ids[]': customerIds,
+      };
+      payload.assignment_id = assignmentId;
+      return $.ajax({
+        url: "{{  save_url  }}",
+        type: 'POST',
+        data: payload,
+        traditional: true,
+      });
+    }
+
+    $('#matrixTable').on('click', '.matrix-toggle', function () {
+      if (batchMode) { return; }
+      const $el = $(this);
+      $('#modalCustomerName').text($el.data('customer-name'));
+      $('#modalAssignmentName').text($el.data('assignment-name'));
+      $('#modalCustomerId').val($el.data('customer-id'));
+      $('#modalAssignmentId').val($el.data('assignment-id'));
+      $('#modalEffective').val(new Date().toISOString().slice(0, 10));
+
+      if ($el.data('active') == 1) {
+        $('#modalActionSection').text(T.currentlyAssigned);
+        $('#matrixUnassign').show();
+        $('#matrixAssign').hide();
+      } else {
+        $('#modalActionSection').text(T.willAssign);
+        $('#matrixUnassign').hide();
+        $('#matrixAssign').show();
+      }
+      $('#assignModal').modal('show');
+    });
+
+    function runSingle(action, $btn, label) {
+      const customerId = $('#modalCustomerId').val();
+      const assignmentId = $('#modalAssignmentId').val();
+      const $row = rowFor(customerId);
+
+      $btn.prop('disabled', true).text(T.saving);
+      $row.find('.matrix-toggle').addClass('is-busy');
+
+      postAssignment(action, [customerId], assignmentId, $('#modalEffective').val())
+        .done(function (response) {
+          if (response.changed > 0) {
+            paintCell($row, assignmentId, (response.active_now_customer_ids || []).map(String).includes(String(customerId)));
+          }
+          $('#assignModal').modal('hide');
+          if (response.changed > 0) {
+            toast(action === 'assign' ? T.assigned : T.unassigned);
+          } else {
+            toast(T.noChange);
+          }
+        })
+        .fail(function (xhr) {
+          toast(xhr.responseText || T.saveFailed, false);
+        })
+        .always(function () {
+          $row.find('.matrix-toggle').removeClass('is-busy');
+          $btn.prop('disabled', false).text(label);
+        });
+    }
+
+    $('#matrixAssign').on('click', function () { runSingle('assign', $(this), T.assign); });
+    $('#matrixUnassign').on('click', function () { runSingle('unassign', $(this), T.unassign); });
+
+    function visibleRows() {
+      return $('.customer-row').filter(':visible');
+    }
+    function visibleCustomerIds() {
+      const ids = new Set();
+      visibleRows().find('.matrix-toggle').each(function () {
+        ids.add(String($(this).data('customer-id')));
+      });
+      return Array.from(ids);
+    }
+
+    $('#matrixTable').on('click', '.bulk-col', function (e) {
+      e.stopPropagation();
+      const $el = $(this);
+      if (batchMode) {
+        const assignmentId = String($el.data('assignment-id'));
+        visibleRows().find(`.matrix-toggle[data-assignment-id="${assignmentId}"]`).each(function () {
+          setPendingCell($(this), true);
+        });
+        return;
+      }
+      $('#bulkAssignmentId').val($el.data('assignment-id'));
+      $('#bulkAssignmentName').text($el.data('assignment-name'));
+      $('#bulkCustomerCount').text(visibleCustomerIds().length);
+      $('#bulkEffective').val(new Date().toISOString().slice(0, 10));
+      $('#bulkAssignModal').modal('show');
+    });
+
+    $('#bulkAssignConfirm').on('click', function () {
+      const ids = visibleCustomerIds();
+      if (ids.length === 0) { return; }
+
+      const assignmentId = $('#bulkAssignmentId').val();
+      const $rows = visibleRows();
+      const $btn = $(this).prop('disabled', true).text(T.assigning);
+      $rows.find('.matrix-toggle').addClass('is-busy');
+
+      postAssignment('assign', ids, assignmentId, $('#bulkEffective').val())
+        .done(function (response) {
+          const activeNow = new Set((response.active_now_customer_ids || []).map(String));
+          (response.changed_customer_ids || []).forEach(function (customerId) {
+            paintCell(rowFor(customerId), assignmentId, activeNow.has(String(customerId)));
+          });
+          $('#bulkAssignModal').modal('hide');
+          toast(`${response.changed} ${T.bulkAssigned}, ${response.skipped} ${T.bulkSkipped}.`);
+        })
+        .fail(function (xhr) {
+          toast(xhr.responseText || T.saveFailed, false);
+        })
+        .always(function () {
+          $rows.find('.matrix-toggle').removeClass('is-busy');
+          $btn.prop('disabled', false).text(T.assignAll);
+        });
+    });
+
+    function loadProductGroups() {
+      const $content = $('#productGroupTabContent');
+      if ($content.attr('data-loaded') !== '0') return;
+      $content.attr('data-loaded', 'loading');
+      const url = new URL(window.location.pathname, window.location.href);
+      url.searchParams.set('partial', 'product_groups');
+      fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error(response.status);
+          return response.text();
+        })
+        .then(function (html) {
+          $content.html(html).attr('data-loaded', '1');
+        })
+        .catch(function () {
+          $content.attr('data-loaded', '0').html($('<div>', { class: 'alert alert-warning m-3' }).text(T.productGroupLoadFailed));
+        });
+    }
+
+    $('#assignmentTabs a[href="#productGroupAssignmentTab"]').on('shown.bs.tab', loadProductGroups);
+    if ($('#productGroupAssignmentTab').hasClass('active')) {
+      loadProductGroups();
+    }
+
+    const storedAssignmentTab = window.sessionStorage.getItem('territoryAssignmentTab');
+    if (storedAssignmentTab && $(storedAssignmentTab).length) {
+      $('#assignmentTabs a[href="' + storedAssignmentTab + '"]').tab('show');
+    }
+    $('#assignmentTabs a').on('show.bs.tab', function (event) {
+      if (batchMode && pendingChanges.size) {
+        event.preventDefault();
+        toast(T.batchLeave, false);
+      } else if (batchMode) {
+        finishBatch(true);
+      }
+    });
+    $('#assignmentTabs a').on('shown.bs.tab', function (event) {
+      window.sessionStorage.setItem('territoryAssignmentTab', $(event.target).attr('href'));
+    });
+
+    function postProductGroups(action, groupIds, positionId, effectiveDate) {
+      return $.ajax({
+        url: "{{ product_group_save_url }}",
+        type: 'POST',
+        traditional: true,
+        data: {
+          csrfmiddlewaretoken: $('[name="csrfmiddlewaretoken"]').first().val(),
+          action: action,
+          effective: effectiveDate,
+          position_id: positionId,
+          'group_ids[]': groupIds,
+        },
+      });
+    }
+
+    function paintProductGroupCell(groupId, positionId, isActive) {
+      const $cell = $(`.product-group-toggle[data-group-id="${groupId}"][data-position-id="${positionId}"]`);
+      $cell
+        .removeClass('fas fa-check-circle on far fa-circle off')
+        .addClass(isActive ? 'fas fa-check-circle on' : 'far fa-circle off')
+        .data('active', isActive ? 1 : 0);
+    }
+
+    $('#productGroupTabContent').on('click', '#productGroupMatrix .product-group-toggle', function () {
+      const $cell = $(this);
+      $('#productGroupId').val($cell.data('group-id'));
+      $('#productGroupModalName').text($cell.data('group-name'));
+      $('#productGroupPositionId').val($cell.data('position-id'));
+      $('#productGroupPositionName').text($cell.data('position-name'));
+      $('#productGroupEffective').val(new Date().toISOString().slice(0, 10));
+      $('#productGroupAssign').toggle($cell.data('active') != 1);
+      $('#productGroupUnassign').toggle($cell.data('active') == 1);
+      $('#productGroupModal').modal('show');
+    });
+
+    function saveProductGroup(action, $button) {
+      const groupId = String($('#productGroupId').val());
+      const positionId = String($('#productGroupPositionId').val());
+      const original = $button.text();
+      $button.prop('disabled', true).text(T.saving);
+      postProductGroups(action, [groupId], positionId, $('#productGroupEffective').val())
+        .done(function (response) {
+          if (response.changed > 0) {
+            paintProductGroupCell(groupId, positionId, action === 'assign');
+          }
+          $('#productGroupModal').modal('hide');
+          toast(response.changed > 0
+            ? (action === 'assign' ? T.productGroupAssigned : T.productGroupUnassigned)
+            : T.productGroupNoChange);
+        })
+        .fail(function (xhr) { toast(xhr.responseText || T.saveFailed, false); })
+        .always(function () { $button.prop('disabled', false).text(original); });
+    }
+
+    $('#productGroupAssign').on('click', function () { saveProductGroup('assign', $(this)); });
+    $('#productGroupUnassign').on('click', function () { saveProductGroup('unassign', $(this)); });
+
+    $('#productGroupTabContent').on('click', '#productGroupMatrix .product-group-bulk', function (event) {
+      event.stopPropagation();
+      const positionId = String($(this).data('position-id'));
+      const groupIds = [];
+      $(`.product-group-toggle[data-position-id="${positionId}"]`).each(function () {
+        groupIds.push(String($(this).data('group-id')));
+      });
+      if (!groupIds.length) { return; }
+      const $icon = $(this).addClass('is-busy');
+      postProductGroups('assign', groupIds, positionId, new Date().toISOString().slice(0, 10))
+        .done(function (response) {
+          (response.changed_group_ids || []).forEach(function (groupId) {
+            paintProductGroupCell(groupId, positionId, true);
+          });
+          toast(`${response.changed} ${T.bulkAssigned}, ${response.skipped} ${T.bulkSkipped}.`);
+        })
+        .fail(function (xhr) { toast(xhr.responseText || T.saveFailed, false); })
+        .always(function () { $icon.removeClass('is-busy'); });
+    });
+  });
+</script>
 {% endblock %}

@@ -1,4 +1,5 @@
-from apps.base.models.locations import (
+from apps.base.models.location_models import (
+    Country,
     Island,
     Province,
     RegencyType,
@@ -6,11 +7,11 @@ from apps.base.models.locations import (
     District,
     Village,
 )
-from apps.base.models.sites import Sites
-from apps.base.models.entities import CompanyOwner, CompanyOwnership, Company
-from apps.base.models.reports import PeriodTemplate
-from apps.base.models.people import Gender, Salutation, Person
-from apps.base.models.contacts import (
+from apps.base.models.site_models import Sites
+from apps.base.models.entity_models import CompanyOwner, CompanyOwnership, Company
+from apps.base.models.report_models import PeriodTemplate
+from apps.base.models.people_models import Gender, Salutation, Person, Prefix, Suffix
+from apps.base.models.contact_models import (
     Contact,
     ContactContext,
     ContactMedia,
@@ -21,27 +22,27 @@ from apps.base.models.contacts import (
     RoleCategory,
 )
 
-from apps.base.models.password_policy import PasswordPolicy
-from apps.base.models.userprofiles import UserProfile
-from apps.base.models.items import UoM
-from apps.base.models.permissions import Role, CMSPermission, SCMPermission
-from apps.base.models.translation import TranslationModule, TranslationKey, Translation
-from apps.base.models.password_policy import PasswordPolicy
-from apps.base.models.password_history import PasswordHistory
+from apps.base.models.password_policy_models import PasswordPolicy
+from apps.base.models.userprofile_models import UserProfile
+from apps.base.models.item_models import UoM
+from apps.base.models.permission_models import Role, CMSPermission, SCMPermission, DataPermission, GroupProfile
+from apps.base.models.translation_models import TranslationModule, TranslationKey, Translation
+from apps.base.models.password_history_models import PasswordHistory
 from apps.base.models.authentication_models import (
     AuthenticationLog,
     AuthenticationSetting,
     UserAuthentication,
 )
-from apps.base.models.utils import (
+from apps.base.models.utils_models import (
     get_permitted_distributors,
     get_filtered_model,
     get_permitted_branches,
 )
-from apps.base.models.warehouse import (
+from apps.base.models.warehouse_models import (
     WarehousePalette,
     # CalculationFormula,
     # CalculationVariable,
 )
-from apps.base.models.system_log import SystemLog, LogAction, LogStatus
+from apps.base.models.system_log_models import SystemLog, LogAction, LogStatus
 
+from apps.base.models.currency_models import Currency

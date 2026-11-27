@@ -1,10 +1,10 @@
-{% load static custom_filters translation_tags %}
+{% load static custom_filters_tags translation_tags %}
 {% get_translations 'hospital_list' as t %}
 <!-- Table Container -->
-<div class="border border-[#eceef1] rounded-lg">
-  <table class="w-full text-left border-collapse table-fixed">
+<div data-table-scroll class="border border-[#c9ccd3] rounded-lg overflow-auto max-h-[70vh]">
+  <table class="w-full text-left border-separate border-spacing-0 table-fixed">
     <thead>
-      <tr class="bg-[#F2F2FD] border-b border-[#dcdcfa]">
+      <tr class="bg-[#F2F2FD]">
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-4 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal shadow-[0_1px_0_0_#dcdcfa] rounded-tl-lg w-[6%]">{{  t.col_no|default:'NO'  }}</th>
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-4 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal shadow-[0_1px_0_0_#dcdcfa] w-[30%]">{{  t.col_name|default:'NAME'  }}</th>
         <th class="sticky top-0 z-10 bg-[#F2F2FD] py-3.5 px-4 text-xs font-semibold text-[#4B51D6] uppercase tracking-wider text-center whitespace-normal shadow-[0_1px_0_0_#dcdcfa] w-[16%]">{{  t.col_type|default:'TYPE'  }}</th>

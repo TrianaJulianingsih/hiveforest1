@@ -3,6 +3,7 @@ from django.contrib.auth.views import LoginView
 
 # START - FaisalS | Fixed Redirect & Cache
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
 
 # END - FaisalS | Fixed Redirect & Cache
@@ -14,7 +15,7 @@ def pandas_import(request):
 
 
 # START - FaisalS | Fixed Redirect & Cache
-@method_decorator(never_cache, name="dispatch")
+@method_decorator([never_cache, ensure_csrf_cookie], name="dispatch")
 class CustomAdminLoginView(LoginView):
     template_name = "auth/login.html"
     redirect_authenticated_user = True

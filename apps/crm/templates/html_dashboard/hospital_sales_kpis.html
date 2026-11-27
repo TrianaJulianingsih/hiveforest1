@@ -1,0 +1,56 @@
+{% load static custom_filters_tags %}
+<!-- KPI cards - scoped by the global filter bar above. -->
+<section id="hospital-sales-kpis-region" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+  <div class="glass-panel p-5 rounded-lg flex flex-col justify-between min-h-[112px]">
+    <div class="flex justify-between items-start">
+      <span class="text-sm font-medium text-[#6f7787]">{{  t.kpi_ytd_sales|default:'Total YTD Sales'  }}</span>
+      <div class="w-9 h-9 bg-[#f2f2fd] rounded-lg flex items-center justify-center">
+        <img src="{% static 'custom/crm/hospital_sales_dashboard/assets/IMG_4.svg' %}" class="w-[18px] h-[18px]" alt="">
+      </div>
+    </div>
+    <div class="text-card-value text-2xl text-[#171a1f]" title="{{  overview.kpis.ytd_sales|floatformat:0|dotformat  }}">{{  overview.kpis.ytd_sales|compact_number:request.LANGUAGE_CODE  }}</div>
+  </div>
+
+  <div class="glass-panel p-5 rounded-lg flex flex-col justify-between min-h-[112px]">
+    <div class="flex justify-between items-start">
+      <div>
+        <span class="text-sm font-medium text-[#6f7787]">{{  t.kpi_top_product_share|default:'Top Product Share'  }}</span>
+        <div class="text-xs text-[#9095a1] truncate max-w-[160px]" title="{{  overview.kpis.top_product_name  }}">{{  overview.kpis.top_product_name  }}</div>
+      </div>
+      <div class="w-9 h-9 bg-[#f2f2fd] rounded-lg flex items-center justify-center shrink-0">
+        <img src="{% static 'custom/crm/hospital_sales_dashboard/assets/IMG_6.svg' %}" class="w-[18px] h-[18px]" alt="">
+      </div>
+    </div>
+    <div class="text-card-value text-2xl text-[#171a1f]" title="Rp {{  overview.kpis.top_product_net_value|floatformat:0|dotformat  }}">{{  overview.kpis.top_product_share_pct|floatformat:1  }}% | Rp {{  overview.kpis.top_product_net_value|compact_number:request.LANGUAGE_CODE  }}</div>
+  </div>
+
+  <div class="glass-panel p-5 rounded-lg flex flex-col justify-between min-h-[112px]">
+    <div class="flex justify-between items-start">
+      <span class="text-sm font-medium text-[#6f7787]">{{  t.kpi_blended_discount|default:'Average Discount %'  }}</span>
+      <div class="w-9 h-9 bg-[#f2f2fd] rounded-lg flex items-center justify-center">
+        <img src="{% static 'custom/crm/hospital_sales_dashboard/assets/IMG_5.svg' %}" class="w-[18px] h-[18px]" alt="">
+      </div>
+    </div>
+    <div class="text-card-value text-2xl text-[#171a1f]">{{  overview.kpis.blended_discount_pct|floatformat:1  }}%</div>
+  </div>
+
+  <div class="glass-panel p-5 rounded-lg flex flex-col justify-between min-h-[112px]">
+    <div class="flex justify-between items-start">
+      <span class="text-sm font-medium text-[#6f7787]">{{  t.kpi_yoy_growth|default:'YoY Growth (period-to-date)'  }}</span>
+      <div class="w-9 h-9 {% if overview.kpis.yoy_growth_pct < 0 %}bg-[#FFF1F2]{% else %}bg-[#f2f2fd]{% endif %} rounded-lg flex items-center justify-center">
+        {% if overview.kpis.yoy_growth_pct < 0 %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 7L9 13L13 9L21 17" stroke="#e02d3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15 17H21V11" stroke="#e02d3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        {% else %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 17L9 11L13 15L21 7" stroke="#636AE8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15 7H21V13" stroke="#636AE8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        {% endif %}
+      </div>
+    </div>
+    <div class="text-card-value text-2xl {% if overview.kpis.yoy_growth_pct < 0 %}text-[#e02d3c]{% else %}text-[#171a1f]{% endif %}">{% if overview.kpis.yoy_growth_pct > 0 %}+{% endif %}{{  overview.kpis.yoy_growth_pct|floatformat:1  }}%</div>
+  </div>
+</section>

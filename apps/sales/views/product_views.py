@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 from apps.sales.forms.products_forms import ProductsForm
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
 
 
 class ProductListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):

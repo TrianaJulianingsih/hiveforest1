@@ -1,0 +1,435 @@
+{% extends "main.html" %}
+{% load i18n static translation_tags %}
+
+{% block datatable_css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'custom/css/console_access.css' %}">
+  <link rel="stylesheet" href="{% static 'bom/css/best_estimate.css' %}?v=20261016-8">
+  <style>
+    /* Top Scrollbar Wrapper */
+    .rm-scroll-top-wrapper {
+      overflow-x: auto;
+      overflow-y: hidden;
+      height: 16px;
+      margin-bottom: 4px;
+      background: #e9ecef;
+      border-radius: 4px;
+    }
+
+    /* Table Container & Sticky Layout */
+    .rm-table-wrapper {
+      max-height: 620px;
+      overflow-y: auto;
+      overflow-x: auto;
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #dee2e6;
+    }
+
+    .rm-table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      table-layout: fixed;
+      width: max-content;
+      min-width: 100%;
+      margin-bottom: 0 !important;
+    }
+
+    .rm-table th, 
+    .rm-table td {
+      box-sizing: border-box !important;
+      vertical-align: middle !important;
+      font-size: 0.82rem;
+      padding: 6px 8px !important;
+      height: 38px;
+    }
+
+    .rm-table th {
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .rm-table td {
+      white-space: nowrap;
+    }
+
+    /* ----------------------------------------------------
+       STICKY HEADERS (Top Vertical Scroll)
+       Row 1 height: 38px (top: 0px)
+       Row 2 height: 38px (top: 38px)
+    ---------------------------------------------------- */
+    .rm-table thead tr:nth-child(1) th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 38px;
+    }
+
+    .rm-table thead tr:nth-child(2) th {
+      position: sticky;
+      top: 38px;
+      z-index: 10;
+      height: 38px;
+    }
+
+    /* ----------------------------------------------------
+       STICKY SIDE COLUMNS (Left Horizontal Scroll)
+       Col 1: Product       (left: 0px,   width: 220px)
+       Col 2: Month 1 Total (left: 220px, width: 80px)
+       Col 3: Month 2 Total (left: 300px, width: 80px)
+       Col 4: Month 3 Total (left: 380px, width: 80px)
+       Col 5: Value Total   (left: 460px, width: 120px)
+    ---------------------------------------------------- */
+    .rm-col-product {
+      position: sticky;
+      left: 0px !important;
+      z-index: 15;
+      width: 220px !important;
+      min-width: 220px !important;
+      max-width: 220px !important;
+      background-color: #ffffff;
+      white-space: normal !important;
+      word-wrap: break-word;
+    }
+
+    .rm-col-tot-m1 {
+      position: sticky;
+      left: 220px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-m2 {
+      position: sticky;
+      left: 300px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-m3 {
+      position: sticky;
+      left: 380px !important;
+      z-index: 15;
+      width: 80px !important;
+      min-width: 80px !important;
+      max-width: 80px !important;
+      background-color: #fff9e6;
+    }
+
+    .rm-col-tot-val {
+      position: sticky;
+      left: 460px !important;
+      z-index: 15;
+      width: 120px !important;
+      min-width: 120px !important;
+      max-width: 120px !important;
+      background-color: #fff3cd;
+      border-right: 3px solid #0056b3 !important;
+    }
+
+    .rm-col-unit-total {
+      position: sticky;
+      left: 220px !important;
+      z-index: 15;
+      width: 240px !important;
+      min-width: 240px !important;
+      max-width: 240px !important;
+    }
+
+    /* ----------------------------------------------------
+       INTERSECTION: Sticky Headers + Sticky Columns (z-index: 30)
+    ---------------------------------------------------- */
+    .rm-table thead tr:nth-child(1) th.rm-col-product {
+      top: 0px;
+      left: 0px !important;
+      z-index: 30;
+      background-color: #e9ecef !important;
+    }
+
+    .rm-table thead tr:nth-child(1) th.rm-col-unit-total {
+      top: 0px;
+      left: 220px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(1) th.rm-col-tot-val {
+      top: 0px;
+      left: 460px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m1 {
+      top: 38px;
+      left: 220px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m2 {
+      top: 38px;
+      left: 300px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    .rm-table thead tr:nth-child(2) th.rm-col-tot-m3 {
+      top: 38px;
+      left: 380px !important;
+      z-index: 30;
+      background-color: #ffe8a1 !important;
+    }
+
+    /* Row Background Overrides for Sticky Left Columns */
+    tr.subgroup-row td.rm-col-product,
+    tr.subgroup-row td.rm-col-tot-m1,
+    tr.subgroup-row td.rm-col-tot-m2,
+    tr.subgroup-row td.rm-col-tot-m3,
+    tr.subgroup-row td.rm-col-tot-val {
+      background-color: #c8e6c9 !important;
+      font-weight: bold;
+    }
+
+    tr.grand-total-row td.rm-col-product,
+    tr.grand-total-row td.rm-col-tot-m1,
+    tr.grand-total-row td.rm-col-tot-m2,
+    tr.grand-total-row td.rm-col-tot-m3,
+    tr.grand-total-row td.rm-col-tot-val {
+      background-color: #ffccbc !important;
+      font-weight: bold;
+    }
+
+    /* Area Data Cells */
+    .area-header-block {
+      border-left: 2px solid #0056b3;
+      border-right: 2px solid #0056b3;
+      width: 480px;
+    }
+    .area-data-cell {
+      background-color: #fdfefe;
+      width: 80px;
+      min-width: 80px;
+    }
+    .subgroup-row {
+      background-color: #e2efda !important;
+      font-weight: bold;
+    }
+    .grand-total-row {
+      background-color: #fce4d6 !important;
+      font-weight: bold;
+    }
+    .input-cell {
+      padding: 2px !important;
+    }
+    .be-rm-input {
+      width: 70px;
+      text-align: right;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+    .be-rm-input:focus {
+      border-color: #80bdff;
+      outline: 0;
+      box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+    .area-actions {
+      margin-top: 4px;
+    }
+    .area-status-badge {
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+{# Native breadcrumbs suppressed in favor of unified in-console navigation #}
+{% endblock %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'best_estimate' as t %}
+
+<div class="hf-page-container">
+  <div class="hf-console best-estimate-page rm-dashboard-page"
+       data-url-data="{% url 'bom:best_estimate:best_estimate_rm_dashboard_data_ajax' %}"
+       data-url-export="{% url 'bom:best_estimate:best_estimate_rm_export_excel' %}"
+       data-url-save-draft="{% url 'bom:best_estimate:best_estimate_save_draft_ajax' 0 %}"
+       data-url-approve="{% url 'bom:best_estimate:best_estimate_approve_ajax' 0 %}"
+       data-url-reject="{% url 'bom:best_estimate:best_estimate_reject_ajax' 0 %}">
+
+    <!-- 1. Breadcrumbs Navigation -->
+    <nav class="hf-breadcrumb">
+      <a href="/">Home</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">BOM & Operations</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <a href="{% url 'bom:best_estimate:best_estimate_list' %}">{{ t.page_title|default:'Best Estimate' }}</a>
+      <span class="separator"><i class="fas fa-chevron-right"></i></span>
+      <span class="current">{{ t.rm_review|default:'RM Review' }}</span>
+    </nav>
+
+    <!-- 2. Page Head with View Switcher -->
+    <div class="hf-page-head">
+      <div class="hf-page-title-box">
+        <div class="hf-header-icon-box">
+          <i class="fas fa-clipboard-check"></i>
+        </div>
+        <div>
+          <h2>{{ t.page_title|default:'Best Estimate' }} - {{ t.rm_review|default:'RM Review' }}</h2>
+          <p>{{ t.rm_dashboard_subtitle|default:'Regional consolidation, Area Manager forecast review, and submission approvals' }}</p>
+        </div>
+      </div>
+      <div class="hf-head-actions">
+        <!-- Segmented View Switcher -->
+        <div class="hf-view-switcher">
+          <a href="{% url 'bom:best_estimate:best_estimate_list' %}" class="hf-switch-btn" title="{{ t.worksheet|default:'Worksheet' }}">
+            <i class="fas fa-calculator mr-1"></i> {{ t.worksheet|default:'Worksheet' }}
+          </a>
+          <a href="{% url 'bom:best_estimate:best_estimate_rm_list' %}" class="hf-switch-btn active" title="{{ t.rm_review|default:'RM Review' }}">
+            <i class="fas fa-clipboard-check mr-1"></i> {{ t.rm_review|default:'RM Review' }}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Metadata Header Info Card (Harmonized with Console Standard) -->
+    <div class="be-info-card">
+      <div class="be-page-headline">
+        <div>
+          <p class="be-company-name" id="rm-company-name">PT Otsuka Indonesia</p>
+          <h3 class="be-page-title" id="rm-page-title">REGIONAL MANAGER REVIEW (<span id="rm-period-title">{{ default_period }}</span>)</h3>
+        </div>
+        <div class="be-status-badge-wrap">
+          <span id="rm-status-label" class="badge badge-info be-status-pill">
+            RM Overview
+          </span>
+        </div>
+      </div>
+      <div class="be-info-grid">
+        <div class="be-info-item">
+          <span class="be-info-label">Regional Manager</span>
+          <span class="be-info-value" id="rm-name">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">Region</span>
+          <span class="be-info-value" id="rm-region-name">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">Region Code</span>
+          <span class="be-info-value font-mono-numbers" id="rm-region-code">-</span>
+        </div>
+        <div class="be-info-item">
+          <span class="be-info-label">{{ t.col_period|default:'Period' }}</span>
+          <span class="be-info-value font-mono-numbers" id="rm-period-meta">{{ default_period }}</span>
+        </div>
+        <div class="be-info-item" style="grid-column: 1 / -1;">
+          <span class="be-info-label">Covered AM Areas</span>
+          <div id="rm-areas-list" class="mt-1 d-flex flex-wrap" style="gap: 6px;">
+            <span class="text-muted">Loading areas...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Period Filter & Actions Toolbar -->
+    <div class="be-toolbar">
+      <div class="be-toolbar-filters">
+        <div class="be-filter-group be-period-filter-wrapper position-relative">
+          <label class="be-filter-label" for="rm-period-filter">
+            <i class="fas fa-calendar-alt text-primary mr-1"></i> {{ t.col_period|default:'Period' }}
+          </label>
+          <div class="input-group be-period-group" id="rm-period-picker-trigger" style="cursor: pointer; width: 170px;">
+            <input type="text" id="rm-period-filter" readonly class="form-control be-filter-input font-mono-numbers text-center font-weight-bold" value="{{ default_period }}" title="{{ t.select_period|default:'Select Period' }}" style="cursor: pointer; background-color: #ffffff !important;">
+            <div class="input-group-append">
+              <button class="btn be-picker-btn" type="button" id="rm-period-btn" title="{{ t.select_period|default:'Select Period' }}">
+                <i class="fas fa-calendar-alt"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Built-in HiveForest Month Picker Popover -->
+          <div class="hf-month-popover" id="rm-month-popover" style="display: none;">
+            <div class="hf-month-popover-header">
+              <button type="button" class="hf-month-nav-btn" id="rm-year-prev"><i class="fas fa-chevron-left"></i></button>
+              <span class="hf-month-year-label" id="rm-year-label">2026</span>
+              <button type="button" class="hf-month-nav-btn" id="rm-year-next"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="hf-month-grid" id="rm-month-grid"></div>
+          </div>
+        </div>
+      </div>
+      <div class="be-toolbar-actions">
+        <!-- Export Excel -->
+        <button id="rm-btn-export" class="hf-btn-excel" disabled title="{{ t.btn_export_excel|default:'Export Excel' }}">
+          <i class="fas fa-file-excel mr-1"></i> {{ t.btn_export_excel|default:'Export Excel' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Consolidation Table Card -->
+    <div class="card be-table-card">
+      <div class="be-table-header-bar">
+        <div class="d-flex align-items-center">
+          <i class="fas fa-table text-primary mr-2"></i>
+          <span class="font-weight-bold" style="font-size: 0.92rem; color: #0f172a;">Regional Consolidation & Review Worksheet</span>
+        </div>
+        <div class="small text-muted">
+          <i class="fas fa-info-circle mr-1 text-info"></i> Review Area Managers estimates and approve submission
+        </div>
+      </div>
+      <div class="card-body p-2">
+      
+      <!-- Top Scrollbar -->
+      <div class="rm-scroll-top-wrapper" id="rm-scroll-top-wrapper">
+        <div id="rm-scroll-top-dummy" style="height: 1px;"></div>
+      </div>
+
+      <!-- Main Table Scroll Container -->
+      <div class="rm-table-wrapper" id="rm-table-wrapper">
+        <table class="table table-bordered rm-table mb-0">
+          <thead class="thead-light" id="rm-table-thead">
+            <tr>
+              <th rowspan="2" class="align-middle rm-col-product">PRODUCT</th>
+              <th colspan="3" class="bg-warning rm-col-unit-total">UNIT TOTAL</th>
+              <th rowspan="2" class="align-middle bg-warning rm-col-tot-val">VALUE</th>
+            </tr>
+            <tr>
+              <th class="rm-col-tot-m1">Month 1</th>
+              <th class="rm-col-tot-m2">Month 2</th>
+              <th class="rm-col-tot-m3">Month 3</th>
+            </tr>
+          </thead>
+          <tbody id="rm-table-tbody">
+            <tr>
+              <td colspan="5" class="text-center py-5">
+                <i class="fa fa-spinner fa-spin fa-2x text-primary mb-2"></i>
+                <div>Loading dashboard data...</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="{% static 'bom/js/best_estimate_rm.js' %}?v=20261016-5"></script>
+{% endblock %}

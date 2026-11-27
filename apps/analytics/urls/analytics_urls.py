@@ -1,25 +1,25 @@
 from django.urls import path
 
-from apps.analytics.views.iqvia_growthviews import (
+from apps.analytics.views.iqvia_growth_views import (
     iqvia_growth,
     iqvia_growth_data,
     iqvia_growth_export,
 )
 
-from apps.analytics.views.iqvia_marketshareviews import (
+from apps.analytics.views.iqvia_marketshare_views import (
     iqvia_marketshare,
     iqvia_share_data,
     iqvia_share_export,
 )
 
-from apps.analytics.views.iqvia_trendlineviews import (
+from apps.analytics.views.iqvia_trendline_views import (
     iqvia_options,
     iqvia_trend_data,
     iqvia_trend_export,
     iqvia_trendline,
 )
 
-from apps.analytics.views.iqvia_importviews import (
+from apps.analytics.views.iqvia_import_views import (
     iqvia_import_cancel,
     iqvia_import_commit,
     iqvia_import_data,

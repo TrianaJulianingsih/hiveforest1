@@ -1,0 +1,222 @@
+{% extends 'main.html' %}
+{% load static %}
+{% block content %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Individual Development Plan</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f8fb;
+            color: #074762;
+            font-family: Arial, sans-serif;
+        }
+
+        .idp-page {
+            min-height: 100vh;
+            padding: 22px 35px 70px;
+        }
+
+        .idp-container {
+            max-width: 1140px;
+            margin: 0 auto;
+        }
+
+        .idp-breadcrumb {
+            font-size: 13px;
+            color: #658095;
+        }
+
+        .idp-breadcrumb a {
+            color: #658095;
+            text-decoration: none;
+        }
+
+        .idp-breadcrumb a:hover {
+            color: #075b7b;
+            text-decoration: underline;
+        }
+
+        .idp-breadcrumb strong {
+            color: #075b7b;
+        }
+
+        .idp-heading {
+            text-align: center;
+            margin: 44px auto 35px;
+        }
+
+        .idp-heading h1 {
+            font-size: 30px;
+            font-weight: 700;
+            margin: 0 0 14px;
+            color: #064b68;
+        }
+
+        .idp-heading p {
+            font-size: 15px;
+            color: #678399;
+            margin: 0;
+        }
+
+        .idp-options {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .idp-option {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-height: 106px;
+            padding: 20px 28px;
+            border-radius: 18px;
+            color: white;
+            background: linear-gradient(
+                110deg,
+                #14617e,
+                #1b83a9
+            );
+            box-shadow: 0 10px 25px rgba(0, 65, 95, .1);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .idp-option:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px rgba(0, 65, 95, .16);
+        }
+
+        .idp-option.green {
+            background: linear-gradient(
+                110deg,
+                #198054,
+                #29a365
+            );
+        }
+
+        .idp-option-icon {
+            width: 54px;
+            height: 54px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .16);
+            font-size: 29px;
+        }
+
+        .idp-option-content {
+            flex: 1;
+        }
+
+        .idp-option-content h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0 0 8px;
+        }
+
+        .idp-option-content p {
+            font-size: 13px;
+            color: #e0eff6;
+            margin: 0;
+        }
+
+        .idp-arrow {
+            font-size: 25px;
+            color: #e0eff6;
+        }
+
+        @media (max-width: 768px) {
+            .idp-page {
+                padding: 20px 16px 50px;
+            }
+
+            .idp-heading h1 {
+                font-size: 25px;
+            }
+
+            .idp-option {
+                padding: 18px;
+            }
+
+            .idp-option-content h2 {
+                font-size: 17px;
+            }
+        }
+        .idp-option {
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .idp-option:hover,
+        .idp-option:focus {
+            color: white;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="idp-page">
+        <div class="idp-container">
+
+            <div class="idp-breadcrumb">
+                <a href="{% url 'learning_user_dashboard' %}">
+                    Dashboard
+                </a>
+                &nbsp;›&nbsp;
+                <strong>IDP</strong>
+            </div>
+
+            <div class="idp-heading">
+                <h1>Individual Development Plan</h1>
+                <p>Pilih menu sesuai peran Anda</p>
+            </div>
+
+            <div class="idp-options">
+
+                <!-- Track My IDP -->
+                <a href="{% url 'learning_track_my_idp' %}" class="idp-option">
+                    <div class="idp-option-icon">👤</div>
+
+                    <div class="idp-option-content">
+                        <h2>Track My IDP</h2>
+                        <p>
+                            Lihat training yang Anda daftarkan
+                            &amp; status undangan
+                        </p>
+                    </div>
+
+                    <span class="idp-arrow">›</span>
+                </a>
+                <a href="{% url 'learning_my_team_idp' %}" class="idp-option">
+                    <div class="idp-option-icon">👥</div>
+
+                    <div class="idp-option-content">
+                        <h2>My Team IDP</h2>
+                        <p>
+                            Monitoring IDP tim &amp;
+                            seluruh bawahan Anda
+                        </p>
+                    </div>
+
+                    <span class="idp-arrow">›</span>
+                </a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
+{% endblock %}

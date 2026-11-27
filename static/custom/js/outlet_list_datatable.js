@@ -35,9 +35,22 @@ $(document).ready(function () {
             { data: 'code1' },
             { data: 'code2' },
             { data: 'address' },
-            { data: null,             // "actions" column is handled manually
+            { data: null, orderable: false, searchable: false, className: 'hv-centered text-nowrap',
                 render: function (data, type, row) {
-                  return `<a href="/sales/outlet/${row.id}/edit/">Edit</a> | Delete`;
+                    const trans = window.outletTranslations || {};
+                    const tEdit = trans.btn_edit || 'Edit';
+                    const tDelete = trans.btn_delete || 'Delete';
+                    const safeName = (row.name || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                    return `
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Outlet Actions">
+                            <a href="/sales/outlet/${row.id}/edit/" class="btn btn-sm btn-warning text-dark track-click mr-1 shadow-sm" title="${tEdit}" data-feature="Edit Outlet Action" data-description="User clicked Edit on Outlet row" data-metadata='{"outlet_id": "${row.id}", "outlet_code": "${row.code}"}'>
+                                <i class="fas fa-edit mr-1"></i> ${tEdit}
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger btn-delete-outlet track-click shadow-sm" title="${tDelete}" data-id="${row.id}" data-name="${safeName}" data-feature="Delete Outlet Action" data-description="User clicked Delete on Outlet row" data-metadata='{"outlet_id": "${row.id}", "outlet_code": "${row.code}"}'>
+                                <i class="fas fa-trash-alt mr-1"></i> ${tDelete}
+                            </button>
+                        </div>
+                    `;
                 }
             }
         ],
@@ -193,5 +206,61 @@ $(document).ready(function () {
 
     // Update the counter on initial load
     updateCounter();
+
+    // SweetAlert2 Delete Confirmation for Outlets
+    $(document).on('click', '.btn-delete-outlet', function (e) {
+        e.preventDefault();
+        const id = $(this).data('id');
+        const name = $(this).data('name') || '';
+        const trans = window.outletTranslations || {};
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: trans.confirm_delete_title || 'Delete Outlet?',
+                text: (trans.confirm_delete_text || 'Are you sure you want to delete outlet') + (name ? ` "${name}"?` : '?'),
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: trans.confirm_btn_delete || 'Yes, Delete',
+                cancelButtonText: trans.btn_cancel || 'Cancel',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    executeDelete(id, name, trans);
+                }
+            });
+        } else {
+            if (confirm((trans.confirm_delete_text || 'Are you sure you want to delete outlet') + (name ? ` "${name}"?` : '?'))) {
+                executeDelete(id, name, trans);
+            }
+        }
+    });
+
+    function executeDelete(id, name, trans) {
+        $.ajax({
+            url: `/sales/outlet/${id}/delete/`,
+            type: 'POST',
+            headers: {
+                'X-CSRFToken': window.csrfToken || $('input[name="csrfmiddlewaretoken"]').val()
+            },
+            success: function (res) {
+                if (typeof toastr !== 'undefined') {
+                    toastr.success(trans.delete_success || 'Outlet successfully deleted.');
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: trans.delete_success || 'Deleted', timer: 1500, showConfirmButton: false });
+                }
+                table.ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                const errMsg = xhr.responseJSON?.message || 'Failed to delete outlet.';
+                if (typeof toastr !== 'undefined') {
+                    toastr.error(errMsg);
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Error', text: errMsg });
+                }
+            }
+        });
+    }
 
 });      

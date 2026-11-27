@@ -1,9 +1,9 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from apps.base.models.abstracts import GenericAbstract
+from apps.base.models.abstract_models import GenericAbstract
 from apps.base.mixins import SystemLogModelMixin
 from apps.humancapital.models.business_models import Business
-from apps.base.models.items import UoM
+from apps.base.models.item_models import UoM
 from apps.sales.models.territory_models import SalesTeam
 
 
@@ -19,10 +19,10 @@ from apps.sales.models.territory_models import SalesTeam
 class Product(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=20, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=30, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     subgroup = models.ForeignKey(
         "ProductSubgroup",
@@ -123,10 +123,10 @@ class Product(SystemLogModelMixin, GenericAbstract):
 class ProductPackage(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
 
     class Meta:
@@ -150,10 +150,10 @@ class ProductPackage(SystemLogModelMixin, GenericAbstract):
 class ProductCategory(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
 
     class Meta:
@@ -177,10 +177,10 @@ class ProductCategory(SystemLogModelMixin, GenericAbstract):
 class ProductSubgroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     group = models.ForeignKey("ProductGroup", on_delete=models.CASCADE)
     business = models.ForeignKey(
@@ -212,13 +212,13 @@ class ProductSubgroup(SystemLogModelMixin, GenericAbstract):
 class ProductGroup(SystemLogModelMixin, GenericAbstract):
     code = models.CharField(max_length=10, null=False, default="", verbose_name="Code")
     initial = models.CharField(
-        max_length=7, null=True, blank=True, default="", verbose_name="Initial"
+        max_length=50, null=True, blank=True, default="", verbose_name="Initial"
     )
     shortname = models.CharField(
-        max_length=12, null=True, blank=True, default="", verbose_name="Shortname"
+        max_length=50, null=True, blank=True, default="", verbose_name="Shortname"
     )
     team = models.ForeignKey(
-        SalesTeam, on_delete=models.SET_NULL, verbose_name="Team", null=True, blank=True
+        "sales.SalesTeam", on_delete=models.SET_NULL, verbose_name="Team", null=True, blank=True
     )
     business = models.ForeignKey(
         Business,

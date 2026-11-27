@@ -13,17 +13,18 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 import json
 import datetime
-from apps.base.models.people import Gender, Person
-from apps.base.datatable.views import AjaxDatatable
-from apps.base.models.utils import get_nested_attr, toggle_status, soft_delete
+from apps.base.models.people_models import Gender, Person
+from apps.base.datatable.views_datatable import AjaxDatatable
+from apps.base.models.utils_models import get_nested_attr, toggle_status, soft_delete
 from apps.base.views.generic_views import GenericListView, SoftDelete
 from apps.base.mixins import ModelMetadataMixin, BatchFieldMixin
-from apps.humancapital.models.employee_models import Employee
+from apps.humancapital.models.employee_models import Employee, EmployeeLevel
 from apps.humancapital.models.structure_models import Assignment, Position
 from apps.humancapital.forms.employee_forms import EmployeePersonForm
-from apps.humancapital.views.mixins import HumanCapitalViewLogMixin
+from apps.humancapital.views.mixins_views import HumanCapitalViewLogMixin
 from apps.base.services.system_log_service import SystemLogService
-from apps.base.models.system_log import LogAction
+from apps.base.models.system_log_models import LogAction
+from apps.humancapital.view_utils import name_filter_options, name_choice_list
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: This                                                ║
@@ -39,9 +40,11 @@ class This:
     module = 'human_resource'
     model = Employee
     related1 = Gender
+    related2 = EmployeeLevel
     model_lower = model.__name__.lower()
     related1_lower = related1.__name__.lower()
-    form_template =f"{module}/{model_lower}_form.html"
+    related2_lower = related2.__name__.lower()
+    form_template = f"{module}/{model_lower}_form.html"
     form_class = EmployeePersonForm
     url_edit = f"{namespace}:{model_lower}-edit"
     url_list = f"{namespace}:{model_lower}-list"
@@ -60,35 +63,61 @@ class This:
         }
     ]
     ph_1 = 'Use | splitter'
-    columns = [
+
+    @classmethod
+    def get_batch_fields(cls):
+        return [
+            {
+                'name': cls.related1_lower,
+                'label': cls.related1.__name__,
+                'options': ['Male', 'Female', '__blank__'],
+            },
+            {
+                'name': cls.related2_lower,
+                'label': 'Employee Level',
+                'options': name_choice_list(cls.related2, order_by=('sort_rank', 'name')) + ['__blank__'],
+            },
+            {
+                'name': 'employment_status',
+                'label': 'Employment',
+                'options': ['Regular', 'Probation'],
+            },
+        ]
+
+    @classmethod
+    def get_columns(cls):
+        ph_1 = cls.ph_1
+        employee_level_opt = name_filter_options(cls.related2, order_by=('sort_rank', 'name'))
+        return [
         {'index': 1, 'name': 'id', 'label': 'ID', 'field': 'id', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
         {'index': 2, 'name': 'code', 'label': 'Code', 'field': 'code', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 3, 'name': 'name', 'label': 'Name', 'field': 'name', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 4, 'name': 'description', 'label': 'Description', 'field': 'description', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 5, 'name': f'{related1_lower}', 'label': related1.__name__, 'field': f'{cascade}__{related1_lower}__name', 'type': 'dropdown', 'searchable': True, 'lookup': 'iexact', 'options': [
+        {'index': 3, 'name': 'employee_level', 'label': 'Employee Level', 'field': 'employee_level__name', 'type': 'dropdown', 'searchable': True, 'lookup': 'iexact', 'options': employee_level_opt},
+        {'index': 4, 'name': 'name', 'label': 'Name', 'field': 'name', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 5, 'name': 'description', 'label': 'Description', 'field': 'description', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 6, 'name': f'{cls.related1_lower}', 'label': cls.related1.__name__, 'field': f'{cls.cascade}__{cls.related1_lower}__name', 'type': 'dropdown', 'searchable': True, 'lookup': 'iexact', 'options': [
             {'value': '', 'label': 'All'},
             {'value': 'Male', 'label': 'Male'},
             {'value': 'Female', 'label': 'Female'},
             {'value': '__blank__', 'label': 'Not Set'}
         ]},
-        {'index': 6, 'name': 'dob', 'label': 'Birth Date', 'field': f'{cascade}__dob', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 7, 'name': 'national_id', 'label': 'National ID', 'field': f'{cascade}__national_id', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 8, 'name': 'tax_id', 'label': 'Tax ID', 'field': f'{cascade}__tax_id', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 9, 'name': 'hired', 'label': 'Hired', 'field': 'hired', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 10, 'name': 'terminated', 'label': 'Terminated', 'field': 'terminated', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 11, 'name': 'remark', 'label': 'Remark', 'field': 'remark', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
-        {'index': 12, 'name': 'employment_status', 'label': 'Employment', 'field': 'employment_status_label', 'type': 'dropdown', 'searchable': True, 'lookup': 'iexact', 'options': [
+        {'index': 7, 'name': 'dob', 'label': 'Birth Date', 'field': f'{cls.cascade}__dob', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 8, 'name': 'national_id', 'label': 'National ID', 'field': f'{cls.cascade}__national_id', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 9, 'name': 'tax_id', 'label': 'Tax ID', 'field': f'{cls.cascade}__tax_id', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 10, 'name': 'hired', 'label': 'Hired', 'field': 'hired', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 11, 'name': 'terminated', 'label': 'Terminated', 'field': 'terminated', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 12, 'name': 'remark', 'label': 'Remark', 'field': 'remark', 'type': 'text', 'placeholder': ph_1, 'searchable': True, 'lookup': 'icontains'},
+        {'index': 13, 'name': 'employment_status', 'label': 'Employment', 'field': 'employment_status_label', 'type': 'dropdown', 'searchable': True, 'lookup': 'iexact', 'options': [
             {'value': '', 'label': 'All'},
             {'value': 'Regular', 'label': 'Regular'},
             {'value': 'Probation', 'label': 'Probation'},
         ]},
-        {'index': 13, 'name': 'status', 'label': 'Status', 'field': 'status_label', 'type': 'dropdown', 'lookup': 'iexact', 'options': [
+        {'index': 14, 'name': 'status', 'label': 'Status', 'field': 'status_label', 'type': 'dropdown', 'lookup': 'iexact', 'options': [
             {'value': '', 'label': 'All'},
             {'value': 'Active', 'label': 'Active'},
             {'value': 'Inactive', 'label': 'Inactive'},
             {'value': '__blank__', 'label': 'Not Set'}
         ]},
-    ]
+        ]
 
 # ╔════════════════════════════════════════════════════════════╗
 # ║  Name: List                                                ║
@@ -102,8 +131,14 @@ class This:
 class List(HumanCapitalViewLogMixin, BatchFieldMixin, ModelMetadataMixin, GenericListView):
     namespace = This.namespace
     model = This.model
-    batch_fields = BatchFieldMixin.batch_fields + This.batch_fields
-    columns = This.columns
+
+    @property
+    def batch_fields(self):
+        return BatchFieldMixin.batch_fields + This.get_batch_fields()
+
+    @property
+    def columns(self):
+        return This.get_columns()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -121,8 +156,8 @@ class List(HumanCapitalViewLogMixin, BatchFieldMixin, ModelMetadataMixin, Generi
 # ╚════════════════════════════════════════════════════════════╝
 class Ajax(AjaxDatatable):
     model = This.model
-    default_order_column = 2  # index of 'name'
-    select = [This.cascade]
+    default_order_column = 4  # index of 'name' (after id, code, employee_level)
+    select = [This.cascade, 'employee_level']
     annotate = {
         'status_label': Case(
             When(status=1, then=Value('Active')),
@@ -139,7 +174,7 @@ class Ajax(AjaxDatatable):
 
     def dispatch(self, request, *args, **kwargs):
         # Import columns from ListView to avoid duplication
-        self.columns = List.columns
+        self.columns = This.get_columns()
         return super().dispatch(request, *args, **kwargs)
 
     # May/23-2025 | STS
@@ -151,7 +186,10 @@ class Ajax(AjaxDatatable):
             #value = get_nested_attr(obj, field, '')
             # May/23-2025 | STS
             try:
-                value = get_nested_attr(obj, field, '')
+                if col.get('name') == 'employee_level':
+                    value = obj.employee_level.name if obj.employee_level_id else ''
+                else:
+                    value = get_nested_attr(obj, field, '')
             except Exception:
                 value = ''
             # Format dates
@@ -203,6 +241,25 @@ def batch_update(request):
                         related_obj.uby = request.user
                         related_obj.save()
                         updated_count += 1
+                except This.model.DoesNotExist:
+                    continue
+
+        elif field == This.related2_lower:
+            if value == '__blank__':
+                level_obj = None
+            else:
+                level_obj = This.related2.objects.filter(name__iexact=value, deleted=False).first()
+                if not level_obj:
+                    return JsonResponse({'error': 'Invalid employee level'}, status=400)
+
+            for obj_id in ids:
+                try:
+                    obj = This.model.objects.get(id=obj_id)
+                    obj.employee_level = level_obj
+                    obj.uat = timezone.now()
+                    obj.uby = request.user
+                    obj.save()
+                    updated_count += 1
                 except This.model.DoesNotExist:
                     continue
 
@@ -466,6 +523,7 @@ class Create(HumanCapitalViewLogMixin, CreateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs[f'{This.related1_lower}_qs'] = Gender.objects.all()
+        kwargs['employee_level_qs'] = EmployeeLevel.objects.filter(status=1, deleted=False).order_by('sort_rank', 'name')
         return kwargs
     
     def get_context_data(self, **kwargs):
@@ -493,6 +551,7 @@ class Update(HumanCapitalViewLogMixin, UpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs[f'{This.related1_lower}_qs'] = Gender.objects.all()
+        kwargs['employee_level_qs'] = EmployeeLevel.objects.filter(status=1, deleted=False).order_by('sort_rank', 'name')
         kwargs['mode'] = 'edit'  # Pass mode to the form
         return kwargs
 
@@ -501,6 +560,13 @@ class Update(HumanCapitalViewLogMixin, UpdateView):
         context['mode'] = 'edit'
         context[This.model.__name__.lower()] = self.object
         return context
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            _("Could not save employee. Please check all tabs for errors."),
+        )
+        return super().form_invalid(form)
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -528,6 +594,7 @@ class Update(HumanCapitalViewLogMixin, UpdateView):
             # Clone the employee
             cloned_obj = This.model.objects.create(
                 person=cloned_related,
+                employee_level=original_obj.employee_level,
                 hired=original_obj.hired,
                 terminated=original_obj.terminated,
                 employment_status=original_obj.employment_status,
@@ -560,6 +627,7 @@ class Detail(HumanCapitalViewLogMixin, DetailView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs[f'{This.related1_lower}_qs'] = Gender.objects.all()
+        kwargs['employee_level_qs'] = EmployeeLevel.objects.filter(status=1, deleted=False).order_by('sort_rank', 'name')
         kwargs['mode'] = 'view'
         return kwargs
 
@@ -568,12 +636,18 @@ class Detail(HumanCapitalViewLogMixin, DetailView):
         context['mode'] = 'view'
         context[f'{This.model_lower}'] = self.object
 
-        form = This.form_class(instance=self.object, gender_qs=Gender.objects.all())
+        form = This.form_class(
+            instance=self.object,
+            gender_qs=Gender.objects.all(),
+            employee_level_qs=EmployeeLevel.objects.filter(status=1, deleted=False).order_by('sort_rank', 'name'),
+            mode='view',
+        )
         for name, field in form.fields.items():
             field.widget.attrs['readonly'] = 'readonly'
             field.widget.attrs['class'] = field.widget.attrs.get('class', '') + ' form-control-plaintext'
         form.fields['status'].disabled = True
         form.fields[f'{This.related1_lower}'].disabled = True
+        form.fields['employee_level'].disabled = True
 
         context['form'] = form
         return context

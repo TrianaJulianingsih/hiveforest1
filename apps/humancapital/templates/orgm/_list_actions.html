@@ -1,0 +1,16 @@
+{% load i18n static console_i18n_tags %}
+{# Export (CSV / Excel / PDF via console_transfer.js) + Add, for console lists. Needs: export_url, table, add_url, add_label. #}
+<div class="hf-head-actions">
+    <div class="hf-export" data-transfer-export data-table="{{ table }}" data-url="{{ export_url }}">
+        <button type="button" class="hf-btn-secondary hf-head-btn hf-export-btn" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-download"></i> {% trans "Export" %}
+        </button>
+        <div class="hf-export-menu" role="menu" hidden>
+            <span class="hf-export-label">{% trans "Format" %}</span>
+            <button type="button" role="menuitem" data-fmt="csv"><span><img src="{% static 'custom/crm/shared/assets/export-csv.svg' %}" alt=""> CSV</span><i class="fas fa-check"></i></button>
+            <button type="button" role="menuitem" data-fmt="xlsx"><span><img src="{% static 'custom/crm/shared/assets/export-excel.svg' %}" alt=""> Excel</span><i class="fas fa-check"></i></button>
+            <button type="button" role="menuitem" data-fmt="pdf"><span><i class="far fa-file-pdf hf-pdf-icon"></i> PDF</span><i class="fas fa-check"></i></button>
+        </div>
+    </div>
+    <a href="{{ add_url }}" class="hf-btn-primary"><i class="fas fa-plus"></i> {{ add_label }}</a>
+</div>

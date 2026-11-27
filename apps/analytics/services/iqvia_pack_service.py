@@ -10,7 +10,7 @@ from apps.analytics.models.iqvia_import import (
     STATE_FAILED,
     STATE_SUCCESS,
 )
-from apps.analytics.services.iqvia_i18n import (
+from apps.analytics.services.iqvia_i18n_services import (
     dim_labels,
     part,
     render_parts,

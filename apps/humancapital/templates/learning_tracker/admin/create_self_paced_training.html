@@ -1,0 +1,360 @@
+
+{% extends 'main.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+.spt-page {
+    padding: 24px 30px 45px;
+    background: #f4f7fb;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: #111;
+}
+.spt-page * { box-sizing: border-box; }
+
+.spt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 42px;
+}
+.spt-back {
+    display: inline-block;
+    margin-bottom: 5px;
+    font-size: 11px;
+    color: #1446d8;
+    text-decoration: none;
+}
+.spt-header h1 {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 700;
+}
+.spt-panel {
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    margin-bottom: 13px;
+}
+.spt-panel-header {
+    padding: 20px 26px 17px;
+    border-bottom: 1px solid #edf0f4;
+}
+.spt-panel-header h2 {
+    margin: 0 0 7px;
+    font-size: 16px;
+    font-weight: 500;
+}
+.spt-panel-header p {
+    margin: 0;
+    color: #8190a9;
+    font-size: 11px;
+}
+.spt-form-body {
+    padding: 24px 26px 42px;
+}
+.spt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 55px;
+    row-gap: 15px;
+}
+.spt-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+.spt-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #70819e;
+}
+.spt-field input,
+.spt-field select,
+.spt-field textarea {
+    width: 100%;
+    min-height: 45px;
+    padding: 12px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    outline: none;
+}
+.spt-field input:focus,
+.spt-field select:focus,
+.spt-field textarea:focus {
+    border-color: #104b63;
+}
+.spt-field textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+.spt-full { grid-column: 1 / -1; }
+
+.spt-footer {
+    padding: 20px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    box-shadow: 0 3px 5px #0001;
+}
+.spt-footer-note {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    color: #8190a9;
+}
+.spt-footer-note i {
+    font-size: 17px;
+    color: #17b978;
+}
+.spt-footer-actions {
+    display: flex;
+    gap: 9px;
+}
+.spt-cancel,
+.spt-save {
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.spt-cancel {
+    background: #fff;
+    border: 1px solid #9aaac2;
+    color: #7183a0;
+    text-decoration: none;
+}
+.spt-save {
+    background: #ed3863;
+    border: 1px solid #ed3863;
+    color: #fff;
+}
+@media (max-width: 768px) {
+    .spt-page { padding: 16px 12px; }
+    .spt-header h1 { font-size: 22px; }
+    .spt-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    .spt-full { grid-column: auto; }
+    .spt-form-body { padding: 20px 16px 30px; }
+    .spt-footer { flex-wrap: wrap; }
+}
+</style>
+
+<div class="spt-page">
+
+    <div class="spt-header">
+        <div>
+            <a href="{% url 'learning_training_management' %}"
+               class="spt-back">
+                BACK
+            </a>
+            <h1>Create Self-Paced Training</h1>
+        </div>
+    </div>
+
+    <form id="selfPacedForm">
+
+        <!-- TRAINING INFORMATION -->
+        <div class="spt-panel">
+            <div class="spt-panel-header">
+                <h2>Training Information</h2>
+                <p>
+                    Key information regarding the program and
+                    the implementation of the training.
+                </p>
+            </div>
+
+            <div class="spt-form-body">
+                <div class="spt-grid">
+
+                    <div class="spt-field">
+                        <label for="sptType">Type</label>
+                        <select id="sptType" name="training_type">
+                            <option value="internal">Internal Training</option>
+                            <option value="external">External Training</option>
+                        </select>
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptProgram">Training Program</label>
+                        <input type="text"
+                               id="sptProgram"
+                               name="training_program"
+                               value="Individual Development Plan">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptTitle">Training Title</label>
+                        <input type="text"
+                               id="sptTitle"
+                               name="training_title"
+                               value="Technology Fundamental & Artificial Intelligence"
+                               required>
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptStatus">Status</label>
+                        <select id="sptStatus" name="status">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptTrainer">Name of Trainer</label>
+                        <input type="text"
+                               id="sptTrainer"
+                               name="trainer_name"
+                               value="Dr. Bima Arya, M.M">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptDate">Training Date</label>
+                        <input type="date"
+                               id="sptDate"
+                               name="training_date"
+                               value="2026-10-18">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptDuration">Duration (Hours)</label>
+                        <input type="number"
+                               id="sptDuration"
+                               name="duration_hours"
+                               min="0"
+                               step="0.5"
+                               value="6">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptParticipants">Participants</label>
+                        <input type="number"
+                               id="sptParticipants"
+                               name="participants"
+                               min="0"
+                               value="30">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptLevel">Target Level</label>
+                        <select id="sptLevel" name="target_level">
+                            <option value="public">Public</option>
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                        </select>
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptLink">Link Program</label>
+                        <input type="url"
+                               id="sptLink"
+                               name="link_program"
+                               placeholder="https://example.com">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptStart">Start Time</label>
+                        <input type="time"
+                               id="sptStart"
+                               name="start_time"
+                               value="07:00">
+                    </div>
+
+                    <div class="spt-field">
+                        <label for="sptEnd">End Time</label>
+                        <input type="time"
+                               id="sptEnd"
+                               name="end_time"
+                               value="10:00">
+                    </div>
+
+                    <div class="spt-field spt-full">
+                        <label for="sptDescription">Description</label>
+                        <textarea
+                            id="sptDescription"
+                            name="description">Technology Fundamental & Artificial Intelligence</textarea>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- E-LEARNING -->
+        <div class="spt-panel">
+            <div class="spt-panel-header">
+                <h2>E-Learning</h2>
+                <p>
+                    For self-study via Otsukapedia,
+                    with no fixed class schedule.
+                </p>
+            </div>
+
+            <div class="spt-form-body" style="padding-top:12px;padding-bottom:26px;">
+                <div class="spt-field">
+                    <label for="sptCourseUrl">Course URL</label>
+                    <input type="url"
+                           id="sptCourseUrl"
+                           name="course_url"
+                           placeholder="https://otsukapedia.example.com/course"
+                           required>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="spt-footer">
+            <div class="spt-footer-note">
+                <i class="far fa-check-circle"></i>
+                <span>
+                    The changes will be applied directly
+                    to the training data.
+                </span>
+            </div>
+
+            <div class="spt-footer-actions">
+                <a href="{% url 'learning_training_management' %}"
+                   class="spt-cancel">
+                    Cancel
+                </a>
+
+                <button type="submit" class="spt-save">
+                    Add Training
+                </button>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script>
+document.getElementById("selfPacedForm")
+    .addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const start = document.getElementById("sptStart").value;
+        const end = document.getElementById("sptEnd").value;
+
+        if (start && end && end <= start) {
+            alert("End Time must be later than Start Time.");
+            return;
+        }
+
+        alert(
+            "Self-Paced Training form preview berhasil. " +
+            "Penyimpanan database belum diaktifkan."
+        );
+    });
+</script>
+{% endblock %}

@@ -1,5 +1,6 @@
 {% load static %}
-{% load custom_filters %}
+{% load custom_filters_tags %}
+{% load qad_sd_tags %}
 
 {% if user.is_authenticated %}
   <aside class="main-sidebar sidebar-dark-primary elevation-4">
@@ -118,20 +119,23 @@
               </li>
             </ul>
             <ul class="nav nav-treeview">
-              <li class="nav-item {% menu_open_admin 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
+              <li class="nav-item {% menu_open_admin 'base/country' 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
                 <a href="#" class="nav-link {% active_admin 'base/island' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Contacts<i class="right fas fa-angle-left"></i>
                   </p>
                 </a>
                 <ul class="nav nav-treeview">
-                  <li class="nav-item {% menu_open_admin 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
+                  <li class="nav-item {% menu_open_admin 'base/country' 'base/island' 'base/province' 'base/regencytype' 'base/regency' 'base/district' 'base/village' %}">
                     <a href="#" class="nav-link {% active_admin 'base/island' %}">
                       <i class="nav-icon fas fa-map-marker-alt"></i><p>
                         Locations<i class="right fas fa-angle-left"></i>
                       </p>
                     </a>
                     <ul class="nav nav-treeview">
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_country_changelist' %}" class="nav-link {% active_admin 'base/country' %}"><i class="nav-icon fas fa-caret-right"></i><p>Countries</p></a>
+                      </li>
                       <li class="nav-item">
                         <a href="{% url 'admin:base_island_changelist' %}" class="nav-link {% active_admin 'base/island' %}"><i class="nav-icon fas fa-caret-right"></i><p>Islands</p></a>
                       </li>
@@ -153,7 +157,7 @@
                     </ul>
                   </li>
 
-                  <li class="nav-item {% menu_open_admin 'base/person' 'base/gender' 'base/salutation' %}">
+                  <li class="nav-item {% menu_open_admin 'base/person' 'base/gender' 'base/salutation' 'base/prefix' 'base/suffix' %}">
                     <a href="#" class="nav-link {% active_admin 'base/person' %}">
                       <i class="nav-icon fas fa-map-marker-alt"></i><p>
                         People<i class="right fas fa-angle-left"></i>
@@ -168,6 +172,12 @@
                       </li>
                       <li class="nav-item">
                         <a href="{% url 'admin:base_salutation_changelist' %}" class="nav-link {% active_admin 'base/salutation' %}"><i class="nav-icon fas fa-caret-right"></i><p>Salutations</p></a>
+                      </li>
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_prefix_changelist' %}" class="nav-link {% active_admin 'base/prefix' %}"><i class="nav-icon fas fa-caret-right"></i><p>Prefixes</p></a>
+                      </li>
+                      <li class="nav-item">
+                        <a href="{% url 'admin:base_suffix_changelist' %}" class="nav-link {% active_admin 'base/suffix' %}"><i class="nav-icon fas fa-caret-right"></i><p>Suffixes</p></a>
                       </li>
                     </ul>
                   </li>
@@ -486,8 +496,8 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'sales/salesterritory' 'sales/salesarea' 'sales/arearegency' 'sales/salesteam' 'sales/salesregion' 'sales/regionprovince' 'sales/kamarea' 'sales/territoryassignment' 'sales/territoryassignmenthistory' 'sales/regionprovincehistory' 'sales/arearegencyhistory' %}">
-                <a href="#" class="nav-link {% active_admin 'sales/salesterritory' 'sales/territoryassignment' 'sales/territoryassignmenthistory' 'sales/regionprovincehistory' 'sales/arearegencyhistory' %}">
+              <li class="nav-item {% menu_open_admin 'sales/salesterritory' 'sales/salesarea' 'sales/arearegency' 'sales/salesteam' 'sales/salesregion' 'sales/regionprovince' 'sales/kamarea' 'sales/territoryassignment' 'sales/territoryassignmenthistory' %}">
+                <a href="#" class="nav-link {% active_admin 'sales/salesterritory' 'sales/territoryassignment' 'sales/territoryassignmenthistory' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Territories<i class="right fas fa-angle-left"></i>
                   </p>
@@ -624,8 +634,10 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' %}">
-                <a href="#" class="nav-link {% active_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' %}">
+              {% qad_sd_access user as qad_sd %}
+              {% qad_sd_labels as qad_sd_label %}
+              <li class="nav-item {% menu_open_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' 'qad_sync' 'admin_qad_sync' 'supplychain/manufacturing/qad-sync' 'supplychain/salesorder' 'supplychain/deliveryorder' 'supplychain/invoice' 'supplychain/workorder' %}">
+                <a href="#" class="nav-link {% active_admin 'supplychain/manufacturingitemgroup' 'supplychain/manufacturingitemsubgroup' 'supplychain/manufacturingitem' 'supplychain/stockstatus' 'qad_sync' 'admin_qad_sync' 'supplychain/manufacturing/qad-sync' 'supplychain/salesorder' 'supplychain/deliveryorder' 'supplychain/invoice' 'supplychain/workorder' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Manufacturing<i class="right fas fa-angle-left"></i>
                   </p>
@@ -643,6 +655,40 @@
                   <li class="nav-item">
                     <a href="{% url 'admin:supplychain_stockstatus_changelist' %}" class="nav-link {% active_admin 'supplychain/stockstatus' %}"><i class="nav-icon fas fa-caret-right"></i><p>Stock Statuses</p></a>
                   </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin_qad_sync' %}" class="nav-link {% active_admin 'admin_qad_sync' 'supplychain/manufacturing/qad-sync' %}"><i class="nav-icon fas fa-caret-right"></i><p>SCM Sync Monitor</p></a>
+                  </li>
+                  {% if qad_sd.salesorder or qad_sd.deliveryorder or qad_sd.invoice or qad_sd.workorder %}
+                  <li class="nav-item {% menu_open_admin 'supplychain/salesorder' 'supplychain/deliveryorder' 'supplychain/invoice' 'supplychain/workorder' %}">
+                    <a href="#" class="nav-link {% active_admin 'supplychain/salesorder' 'supplychain/deliveryorder' 'supplychain/invoice' 'supplychain/workorder' %}">
+                      <i class="nav-icon fas fa-truck-loading"></i><p>
+                        {{ qad_sd_label.parent }}<i class="right fas fa-angle-left"></i>
+                      </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                      {% if qad_sd.salesorder %}
+                      <li class="nav-item">
+                        <a href="{% url 'admin:supplychain_salesorder_changelist' %}" class="nav-link {% active_admin 'supplychain/salesorder' %}"><i class="nav-icon fas fa-caret-right"></i><p>{{ qad_sd_label.salesorder }}</p></a>
+                      </li>
+                      {% endif %}
+                      {% if qad_sd.deliveryorder %}
+                      <li class="nav-item">
+                        <a href="{% url 'admin:supplychain_deliveryorder_changelist' %}" class="nav-link {% active_admin 'supplychain/deliveryorder' %}"><i class="nav-icon fas fa-caret-right"></i><p>{{ qad_sd_label.deliveryorder }}</p></a>
+                      </li>
+                      {% endif %}
+                      {% if qad_sd.invoice %}
+                      <li class="nav-item">
+                        <a href="{% url 'admin:supplychain_invoice_changelist' %}" class="nav-link {% active_admin 'supplychain/invoice' %}"><i class="nav-icon fas fa-caret-right"></i><p>{{ qad_sd_label.invoice }}</p></a>
+                      </li>
+                      {% endif %}
+                      {% if qad_sd.workorder %}
+                      <li class="nav-item">
+                        <a href="{% url 'admin:supplychain_workorder_changelist' %}" class="nav-link {% active_admin 'supplychain/workorder' %}"><i class="nav-icon fas fa-caret-right"></i><p>{{ qad_sd_label.workorder }}</p></a>
+                      </li>
+                      {% endif %}
+                    </ul>
+                  </li>
+                  {% endif %}
                 </ul>
               </li>
               <li class="nav-item {% menu_open_admin 'supplychain/orderheader' 'supplychain/orderdetail' %}">
@@ -762,7 +808,7 @@
                   </li>
                 </ul>
               </li>
-              <li class="nav-item {% menu_open_admin 'humancapital/employeetitle' 'humancapital/employee' %}">
+              <li class="nav-item {% menu_open_admin 'humancapital/employeetitle' 'humancapital/employeelevel' 'humancapital/employee' %}">
                 <a href="#" class="nav-link {% active_admin 'humancapital/employee' %}">
                   <i class="fas fa-address-card nav-icon"></i><p>
                     Employees<i class="right fas fa-angle-left"></i>
@@ -771,6 +817,9 @@
                 <ul class="nav nav-treeview">
                   <li class="nav-item">
                     <a href="{% url 'admin:humancapital_employeetitle_changelist' %}" class="nav-link {% active_admin 'humancapital/employeetitle' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employee Titles</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:humancapital_employeelevel_changelist' %}" class="nav-link {% active_admin 'humancapital/employeelevel' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employee Levels</p></a>
                   </li>
                   <li class="nav-item">
                     <a href="{% url 'admin:humancapital_employee_changelist' %}" class="nav-link {% active_admin 'humancapital/employee' %}"><i class="nav-icon fas fa-caret-right"></i><p>Employees</p></a>
@@ -954,6 +1003,99 @@
                         <a href="{% url 'admin:analytics_iqv_molecule_changelist' %}" class="nav-link {% active_admin 'analytics/iqv/molecule' %}"><i class="nav-icon fas fa-caret-right"></i><p>Molecules</p></a>
                       </li>
                     </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item {% menu_open_admin 'regulatory' %}">
+            <a href="#" class="nav-link {% active_admin 'regulatory' %}">
+              <i class="nav-icon fas fa-file-medical"></i><p>
+                REGULATORY AFFAIRS<i class="right fas fa-angle-left"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item {% menu_open_admin 'regulatory/productmaster' 'regulatory/product' 'regulatory/productbrand' 'regulatory/registration' 'regulatory/drugsubstance' 'regulatory/supplier' %}">
+                <a href="#" class="nav-link {% active_admin 'regulatory/productmaster' %}">
+                  <i class="nav-icon fas fa-clipboard-list"></i><p>
+                    Master List<i class="right fas fa-angle-left"></i>
+                  </p>
+                </a>
+                <ul class="nav nav-treeview">
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_productmaster_changelist' %}" class="nav-link {% active_admin 'regulatory/productmaster' %}"><i class="nav-icon fas fa-caret-right"></i><p>Product Master</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_product_changelist' %}" class="nav-link {% active_admin 'regulatory/product' %}"><i class="nav-icon fas fa-caret-right"></i><p>Products</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_productbrand_changelist' %}" class="nav-link {% active_admin 'regulatory/productbrand' %}"><i class="nav-icon fas fa-caret-right"></i><p>Product Brands</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_registration_changelist' %}" class="nav-link {% active_admin 'regulatory/registration' %}"><i class="nav-icon fas fa-caret-right"></i><p>Registrations</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_drugsubstance_changelist' %}" class="nav-link {% active_admin 'regulatory/drugsubstance' %}"><i class="nav-icon fas fa-caret-right"></i><p>Drug Substances</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_supplier_changelist' %}" class="nav-link {% active_admin 'regulatory/supplier' %}"><i class="nav-icon fas fa-caret-right"></i><p>Suppliers</p></a>
+                  </li>
+                </ul>
+              </li>
+              <li class="nav-item {% menu_open_admin 'regulatory/productmanufacturer' 'regulatory/manufacturingsite' 'regulatory/maholder' %}">
+                <a href="#" class="nav-link {% active_admin 'regulatory/productmanufacturer' %}">
+                  <i class="nav-icon fas fa-industry"></i><p>
+                    Manufacturers & Sites<i class="right fas fa-angle-left"></i>
+                  </p>
+                </a>
+                <ul class="nav nav-treeview">
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_productmanufacturer_changelist' %}" class="nav-link {% active_admin 'regulatory/productmanufacturer' %}"><i class="nav-icon fas fa-caret-right"></i><p>Manufacturers</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_manufacturingsite_changelist' %}" class="nav-link {% active_admin 'regulatory/manufacturingsite' %}"><i class="nav-icon fas fa-caret-right"></i><p>Manufacturing Sites</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_maholder_changelist' %}" class="nav-link {% active_admin 'regulatory/maholder' %}"><i class="nav-icon fas fa-caret-right"></i><p>MA Holders</p></a>
+                  </li>
+                </ul>
+              </li>
+              <li class="nav-item {% menu_open_admin 'regulatory/dosageform' 'regulatory/producttype' 'regulatory/routeofadministration' 'regulatory/strength' 'regulatory/packsize' 'regulatory/shelflife' 'regulatory/storagecondition' 'regulatory/substance' 'regulatory/regulatorystatus' 'regulatory/commercialstatus' %}">
+                <a href="#" class="nav-link {% active_admin 'regulatory/dosageform' %}">
+                  <i class="nav-icon fas fa-sliders-h"></i><p>
+                    Lookups & Master Data<i class="right fas fa-angle-left"></i>
+                  </p>
+                </a>
+                <ul class="nav nav-treeview">
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_dosageform_changelist' %}" class="nav-link {% active_admin 'regulatory/dosageform' %}"><i class="nav-icon fas fa-caret-right"></i><p>Dosage Forms</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_producttype_changelist' %}" class="nav-link {% active_admin 'regulatory/producttype' %}"><i class="nav-icon fas fa-caret-right"></i><p>Product Types</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_routeofadministration_changelist' %}" class="nav-link {% active_admin 'regulatory/routeofadministration' %}"><i class="nav-icon fas fa-caret-right"></i><p>Routes of Administration</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_strength_changelist' %}" class="nav-link {% active_admin 'regulatory/strength' %}"><i class="nav-icon fas fa-caret-right"></i><p>Strengths</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_packsize_changelist' %}" class="nav-link {% active_admin 'regulatory/packsize' %}"><i class="nav-icon fas fa-caret-right"></i><p>Pack Sizes</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_shelflife_changelist' %}" class="nav-link {% active_admin 'regulatory/shelflife' %}"><i class="nav-icon fas fa-caret-right"></i><p>Shelf Lives</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_storagecondition_changelist' %}" class="nav-link {% active_admin 'regulatory/storagecondition' %}"><i class="nav-icon fas fa-caret-right"></i><p>Storage Conditions</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_substance_changelist' %}" class="nav-link {% active_admin 'regulatory/substance' %}"><i class="nav-icon fas fa-caret-right"></i><p>Substances</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_regulatorystatus_changelist' %}" class="nav-link {% active_admin 'regulatory/regulatorystatus' %}"><i class="nav-icon fas fa-caret-right"></i><p>Regulatory Statuses</p></a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{% url 'admin:regulatory_commercialstatus_changelist' %}" class="nav-link {% active_admin 'regulatory/commercialstatus' %}"><i class="nav-icon fas fa-caret-right"></i><p>Commercial Statuses</p></a>
                   </li>
                 </ul>
               </li>

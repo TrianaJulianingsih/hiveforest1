@@ -4,8 +4,9 @@ from django.contrib.auth.views import LogoutView
 
 from apps.base import apps
 from apps.base.views.version_views import admin_version_history
+from apps.supplychain.views.qad_sync_views import admin_qad_sync
 from . import views
-from apps.base.views.profileview import profile_view
+from apps.base.views.profile_views import profile_view
 from apps.base.views.user_views import CustomPasswordChangeView
 from django.conf import settings
 from django.conf.urls.static import static
@@ -18,9 +19,12 @@ from django.contrib.auth import views as auth_views
 from apps.humancapital.views.assignment_views import Ajax as AssignmentAjax
 from apps.humancapital.views.organization_views import Ajax as OrganizationAjax
 from apps.humancapital.views.position_views import Ajax as PositionAjax
+from apps.humancapital.views.employee_views import Ajax as EmployeeAjax
 from apps.humancapital.views.humancapital_views import organogram as OrganogramView
 from apps.base.views.authentication_views import AuthenticationAdminLoginView
-from apps.base.views.click_log import log_click
+from django.views.generic.base import RedirectView
+from django.http import JsonResponse
+from apps.base.views.click_log_views import log_click
 
 
 def admin_redirect(request):
@@ -34,6 +38,10 @@ def admin_redirect(request):
 handler404 = custom_404
 
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url="/static/favicon.ico", permanent=True)),
+    path(".well-known/appspecific/com.chrome.devtools.json", lambda request: JsonResponse({})),
+    path("api/log-click/", log_click, name="api_log_click"),
+    path("base/log-click/", log_click, name="base_log_click_root"),
     path("i18n/", include("django.conf.urls.i18n")),
     path(
         "summernote/", include("django_summernote.urls")
@@ -41,6 +49,7 @@ urlpatterns = [
     path("humancapital/assignment/ajax/", AssignmentAjax.as_view(), name="assignment-ajax-fallback"),
     path("humancapital/organization/ajax/", OrganizationAjax.as_view(), name="organization-ajax-fallback"),
     path("humancapital/position/ajax/", PositionAjax.as_view(), name="position-ajax-fallback"),
+    path("humancapital/employee/ajax/", EmployeeAjax.as_view(), name="employee-ajax-fallback"),
     path("humancapital/organogram/", OrganogramView, name="organogram-fallback"),
     # path("humancapital/learning/", include("apps.humancapital.urls.learning_urls")),
 ]
@@ -51,6 +60,11 @@ urlpatterns += i18n_patterns(
         admin_version_history,
         name="admin_version_history",
     ),  # FaisalS | Version History App
+    path(
+        "admin/supplychain/manufacturing/qad-sync/",
+        admin_qad_sync,
+        name="admin_qad_sync",
+    ),
     path("admin/", admin.site.urls),
     path("admin_redirect/", admin_redirect),
     path("", include("apps.base.urls.authentication_urls")),
@@ -82,7 +96,7 @@ urlpatterns += i18n_patterns(
     path("sales/", include(("apps.sales.urls.sales_urls", "sales"), namespace="sales")),
     path("humancapital/", include("apps.humancapital.urls.humancapital_urls")),
     path("humancapital/learning/", include("apps.humancapital.urls.learning_urls")),
-    path("performance/", include("apps.performance.urls")),
+    # path("performance/", include("apps.performance.urls")),
     # <!-- Akram | IQVIA Report Module URLs -->
     path("analytics/", include("apps.analytics.urls.analytics_urls")),
     # <!-- // Akram | IQVIA Report Module URLs -->
@@ -93,6 +107,8 @@ urlpatterns += i18n_patterns(
     path(
         "cms/", include("apps.cms.urls.dashboard_urls")
     ),  # FaisalS | HF-77 - Master Dashboard Iframe
+    # <!-- Regulatory Affairs Frontend URLs -->
+    path("regulatory/", include("apps.regulatory.urls")),
 )
 
 if settings.DEBUG:

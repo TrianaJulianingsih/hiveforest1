@@ -1,0 +1,148 @@
+<!-- {% extends 'main.html' %}
+{% load static %}
+{% block content %}
+<style>
+.my-training-page {
+    padding: 20px 40px 48px;
+    background: #f4f8fb;
+    min-height: 75vh;
+    font-family: Arial, sans-serif;
+}
+
+.training-breadcrumb {
+    font-weight: 600;
+    color: #075578;
+    margin-bottom: 48px;
+}
+
+.training-header {
+    text-align: center;
+    margin-bottom: 50px;
+}
+
+.training-header h1 {
+    color: #004d6c;
+    font-size: 38px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.training-header p {
+    color: #52758c;
+    font-size: 18px;
+}
+
+.training-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.training-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    height: 220px;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 20px;
+    border-radius: 22px;
+
+    background: linear-gradient(135deg, #14617e, #197fa5);
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    overflow: hidden;
+
+    box-shadow: 0 10px 25px rgba(0, 60, 90, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.training-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 32px rgba(0, 60, 90, .18);
+    color: white;
+    text-decoration: none;
+}
+
+.training-card-icon {
+    font-size: 40px;
+    margin-bottom: 16px;
+}
+
+.training-card h2 {
+    font-size: 23px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.training-card p {
+    font-size: 14px;
+    margin: 0;
+}
+
+.training-ribbon {
+    position: absolute;
+    right: -35px;
+    top: 18px;
+    width: 140px;
+    padding: 7px 0;
+    background: #16854b;
+    color: white;
+    font-weight: bold;
+    transform: rotate(45deg);
+}
+
+@media (max-width: 768px) {
+    .training-cards {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+    }
+
+    .training-card {
+        height: 220px;
+    }
+
+    .training-header h1 {
+        font-size: 28px;
+    }
+
+    .training-card h2 {
+        font-size: 23px;
+    }
+}
+</style>
+
+<div class="my-training-page">
+    <div class="training-breadcrumb">
+        <a href="{% url 'learning_user_dashboard' %}">
+            Dashboard
+        </a>
+    </div>
+
+    <div class="training-header">
+        <h1>Halo, {{ employee_name|default:request.user.username|upper }}</h1>
+        <p>Pusat informasi &amp; monitoring pengembangan kompetensi karyawan.</p>
+    </div>
+
+    <div class="training-cards">
+        <a href="{% url 'learning_spica_training' %}" class="training-card">
+            <span class="training-ribbon">NEW</span>
+            <div class="training-card-icon">🎓</div>
+            <h2>SPICA TRAINING</h2>
+            <p>Lacak program &amp; progres SPICA Anda</p>
+        </a>
+
+        <a href="{% url 'learning_idp_training' %}" class="training-card">
+            <div class="training-card-icon">📈</div>
+            <h2>INDIVIDUAL DEVELOPMENT PLAN</h2>
+            <p>Lacak rencana &amp; progres pengembangan diri Anda</p>
+        </a>
+    </div>
+</div>
+{% endblock %} -->

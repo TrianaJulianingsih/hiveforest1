@@ -1,0 +1,93 @@
+{% extends "main.html" %}
+{% load i18n %}
+
+{% block title %}HiveForest | {% trans "KPI Template" %}{% endblock %}
+
+{% block content %}
+{% include "performance/partials/kpi_page_styles.html" %}
+{% include "performance/partials/sheet_styles.html" %}
+{% include "performance/partials/settings_styles.html" %}
+
+<div class="card card-primary card-outline hiveforest my-kpi-sheet">
+    <div class="card-header">
+        <h1 class="card-title"><b>{% if template.pk %}{{ template.name }}{% else %}{% trans "New KPI template" %}{% endif %}</b></h1>
+        <div class="card-tools">
+            <a href="{% url 'performance:template_list' %}" class="kpi-hv-btn is-sm is-muted"><i class="fas fa-arrow-left"></i> {% trans "All templates" %}</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post" id="kpi-form" data-plan-editor>
+            {% csrf_token %}
+            <div class="set-panel mb-3">
+                <div class="set-panel-head"><h2>{% trans "Template" %}</h2></div>
+                <div class="row p-3">
+                    <div class="col-md-6 mb-2">
+                        <label class="small font-weight-bold" for="tpl-name">{% trans "Name" %}</label>
+                        <input id="tpl-name" name="name" value="{{ template.name }}" class="form-control form-control-sm" maxlength="100" required>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="small font-weight-bold" for="tpl-desc">{% trans "Description" %}</label>
+                        <input id="tpl-desc" name="description" value="{{ template.description|default:'' }}" class="form-control form-control-sm" maxlength="255">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="small font-weight-bold" for="tpl-positions">{% trans "Suggest for positions" %}</label>
+                        <select id="tpl-positions" name="positions" multiple class="form-control form-control-sm">
+                            {% for p in selected_positions %}<option value="{{ p.pk }}" selected>{{ p.code }} — {{ p.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="small font-weight-bold" for="tpl-levels">{% trans "Suggest for employee levels" %}</label>
+                        <select id="tpl-levels" name="employee_levels" multiple class="form-control form-control-sm">
+                            {% for lv in levels %}<option value="{{ lv.pk }}"{% if lv.pk in selected_levels %} selected{% endif %}>{{ lv.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-2 d-flex align-items-end">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="tpl-active" name="active"{% if template.status %} checked{% endif %}>
+                            <label class="custom-control-label" for="tpl-active">{% trans "Active" %}</label>
+                        </div>
+                    </div>
+                    <div class="col-12 small text-muted">{% trans "Leave positions and levels empty to suggest the template to everyone. Any template can still be picked." %}</div>
+                </div>
+            </div>
+
+            {% include "performance/partials/sheet_plan.html" with template_mode=True %}
+
+            <div class="kpi-actions mt-3">
+                <button type="submit" name="action" value="save" class="btn btn-success"><i class="fas fa-save"></i> {% trans "Save template" %}</button>
+                {% if template.pk %}
+                <button type="submit" name="action" value="delete" class="kpi-hv-btn is-sm kpi-btn-danger ml-auto" formnovalidate
+                        data-confirm="{% trans 'Delete this template? Sheets created from it are not affected.' %}">
+                    <i class="fas fa-trash-alt"></i> {% trans "Delete" %}
+                </button>
+                {% endif %}
+                <span class="text-muted small js-dirty-hint" hidden><i class="fas fa-circle text-warning mr-1"></i>{% trans "Unsaved changes" %}</span>
+            </div>
+        </form>
+    </div>
+</div>
+{% include "performance/partials/confirm_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% include "performance/partials/sheet_js.html" %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!(window.jQuery && jQuery.fn.select2)) return;
+  jQuery("#tpl-positions").select2({
+    theme: "bootstrap4",
+    width: "100%",
+    placeholder: "{% trans 'Search position...'|escapejs %}",
+    minimumInputLength: 1,
+    ajax: {
+      url: "{% url 'performance:position_autocomplete' %}",
+      dataType: "json",
+      delay: 250,
+      data: function (params) { return { q: params.term || "" }; },
+      processResults: function (data) { return data; }
+    }
+  });
+  jQuery("#tpl-levels").select2({ theme: "bootstrap4", width: "100%" });
+});
+</script>
+{% endblock %}

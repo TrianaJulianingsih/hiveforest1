@@ -1,0 +1,286 @@
+{% extends 'main.html' %}
+{% load i18n static translation_tags custom_filters_tags %}
+
+{% block content %}
+{{ block.super }}
+{% get_translations 'customer' as t %}
+
+<style>
+  .form-card {
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+  .form-section-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-section-title i {
+    color: #2563eb;
+  }
+  .form-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.3rem;
+  }
+  .form-control, .form-select {
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.86rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  .required-asterisk {
+    color: #ef4444;
+    font-weight: bold;
+  }
+</style>
+
+<div class="content-header p-0 mb-3">
+  <div class="container-fluid p-0">
+    <div class="d-flex align-items-center mb-2" style="font-size: 0.82rem; color: #64748b;">
+      <a href="/" class="text-secondary"><i class="fas fa-home mr-1"></i> HiveForest</a>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.app_name|default:'Supply Chain' }}</span>
+      <span class="mx-2">/</span>
+      <span class="text-secondary">{{ t.module_name|default:'Export' }}</span>
+      <span class="mx-2">/</span>
+      <a href="{% url 'supplychain:customer_list' %}" class="text-secondary">{{ t.page_title|default:'Customer' }}</a>
+      <span class="mx-2">/</span>
+      <span class="font-weight-bold text-dark">
+        {% if object %}{{ t.page_edit|default:'Edit Customer' }}{% else %}{{ t.page_add|default:'Add Customer' }}{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid p-0">
+  <div class="form-card">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <div class="mr-3" style="width: 40px; height: 40px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; border: 1px solid #bfdbfe;">
+          <i class="fas {% if object %}fa-edit{% else %}fa-plus{% endif %}"></i>
+        </div>
+        <div>
+          <h5 class="mb-0 font-weight-bold text-dark">
+            {% if object %}{{ t.page_edit|default:'Edit Customer' }}: {{ object.name }}{% else %}{{ t.page_add|default:'Add Customer' }}{% endif %}
+          </h5>
+          <small class="text-muted">{{ t.form_subtitle|default:'Manage global export customer directory, addresses, and contacts' }}</small>
+        </div>
+      </div>
+      <div>
+        <a href="{% url 'supplychain:customer_list' %}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;">
+          <i class="fas fa-arrow-left mr-1"></i> {{ t.btn_back|default:'Back to List' }}
+        </a>
+      </div>
+    </div>
+
+    <form method="post" novalidate class="px-4 py-4">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          <i class="fas fa-exclamation-triangle mr-1"></i>
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endif %}
+
+      <!-- Section 1: Basic Information -->
+      <div class="form-section-title">
+        <i class="fas fa-info-circle"></i> {{ t.sec_basic_info|default:'Primary Customer Information' }}
+      </div>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.code.id_for_label }}">
+            {{ t.field_code|default:'Customer Code' }}
+          </label>
+          {{ form.code }}
+          {% if form.code.errors %}<div class="text-danger small mt-1">{{ form.code.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-5 mb-3">
+          <label class="form-label" for="{{ form.name.id_for_label }}">
+            {{ t.field_name|default:'Customer Name' }} <span class="required-asterisk">*</span>
+          </label>
+          {{ form.name }}
+          {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.status.id_for_label }}">
+            {{ t.field_status|default:'Status' }}
+          </label>
+          {{ form.status }}
+          {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.company.id_for_label }}">
+            {{ t.field_company|default:'Related Company Entity (base_company)' }}
+          </label>
+          {{ form.company }}
+          {% if form.company.errors %}<div class="text-danger small mt-1">{{ form.company.errors.0 }}</div>{% endif %}
+          <small class="form-text text-muted">{{ t.help_company|default:'Link to internal entity master if applicable' }}</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.country.id_for_label }}">
+            {{ t.field_country|default:'Country' }}
+          </label>
+          {{ form.country }}
+          {% if form.country.errors %}<div class="text-danger small mt-1">{{ form.country.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <!-- Section 2: Financial & Trading Terms -->
+      <div class="form-section-title mt-3">
+        <i class="fas fa-file-invoice-dollar"></i> {{ t.sec_finance_info|default:'Financial & Trading Terms' }}
+      </div>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.currency.id_for_label }}">
+            {{ t.field_currency|default:'Default Currency' }}
+          </label>
+          {{ form.currency }}
+          {% if form.currency.errors %}<div class="text-danger small mt-1">{{ form.currency.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.payment_terms.id_for_label }}">
+            {{ t.field_payment_terms|default:'Payment Terms' }}
+          </label>
+          {{ form.payment_terms }}
+          {% if form.payment_terms.errors %}<div class="text-danger small mt-1">{{ form.payment_terms.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.tax_number.id_for_label }}">
+            {{ t.field_tax_number|default:'Tax ID / NPWP / VAT' }}
+          </label>
+          {{ form.tax_number }}
+          {% if form.tax_number.errors %}<div class="text-danger small mt-1">{{ form.tax_number.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <!-- Section 3: Contact Details & PIC -->
+      <div class="form-section-title mt-3">
+        <i class="fas fa-user-tie"></i> {{ t.sec_contact_info|default:'Contact & Person In Charge' }}
+      </div>
+      <div class="row">
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.pic_name.id_for_label }}">
+            {{ t.field_pic_name|default:'Contact Person (PIC)' }}
+          </label>
+          {{ form.pic_name }}
+          {% if form.pic_name.errors %}<div class="text-danger small mt-1">{{ form.pic_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.pic_phone.id_for_label }}">
+            {{ t.field_pic_phone|default:'PIC Phone / Mobile' }}
+          </label>
+          {{ form.pic_phone }}
+          {% if form.pic_phone.errors %}<div class="text-danger small mt-1">{{ form.pic_phone.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.phone.id_for_label }}">
+            {{ t.field_phone|default:'Office Telephone' }}
+          </label>
+          {{ form.phone }}
+          {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="{{ form.email.id_for_label }}">
+            {{ t.field_email|default:'Corporate Email' }}
+          </label>
+          {{ form.email }}
+          {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <!-- Section 4: Address & Geolocation -->
+      <div class="form-section-title mt-3">
+        <i class="fas fa-map-marked-alt"></i> {{ t.sec_address_info|default:'Address & Geolocation' }}
+      </div>
+      <div class="row">
+        <div class="col-md-12 mb-3">
+          <label class="form-label" for="{{ form.address.id_for_label }}">
+            {{ t.field_address|default:'Complete Address (Alamat Lengkap)' }}
+          </label>
+          {{ form.address }}
+          {% if form.address.errors %}<div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.building.id_for_label }}">
+            {{ t.field_building|default:'Building / Complex' }}
+          </label>
+          {{ form.building }}
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="{{ form.street.id_for_label }}">
+            {{ t.field_street|default:'Street / Road' }}
+          </label>
+          {{ form.street }}
+        </div>
+        <div class="col-md-2 mb-3">
+          <label class="form-label" for="{{ form.city.id_for_label }}">
+            {{ t.field_city|default:'City' }}
+          </label>
+          {{ form.city }}
+        </div>
+        <div class="col-md-2 mb-3">
+          <label class="form-label" for="{{ form.postal_code.id_for_label }}">
+            {{ t.field_postal_code|default:'Postal Code' }}
+          </label>
+          {{ form.postal_code }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.latitude.id_for_label }}">
+            <i class="fas fa-map-pin text-danger mr-1"></i> {{ t.field_latitude|default:'Latitude' }}
+          </label>
+          {{ form.latitude }}
+          <small class="text-muted">{{ t.help_lat|default:'GPS Latitude (e.g. -6.2088)' }}</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.longitude.id_for_label }}">
+            <i class="fas fa-map-pin text-primary mr-1"></i> {{ t.field_longitude|default:'Longitude (Longtitude)' }}
+          </label>
+          {{ form.longitude }}
+          <small class="text-muted">{{ t.help_long|default:'GPS Longitude (e.g. 106.8456)' }}</small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-4">
+        <a href="{% url 'supplychain:customer_list' %}" class="btn btn-secondary px-4 mr-2" style="border-radius: 8px;">
+          {{ t.btn_cancel|default:'Cancel' }}
+        </a>
+        <button type="submit" class="btn btn-primary px-4 track-click shadow-sm" style="border-radius: 8px; font-weight: 600;" data-feature="Save Customer" data-description="User saved Customer data">
+          <i class="fas fa-save mr-1"></i> {{ t.btn_save|default:'Save Customer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if ($.fn.select2) {
+      $('.select2').select2({
+        width: '100%',
+        theme: 'bootstrap4'
+      });
+    }
+  });
+</script>
+{% endblock %}

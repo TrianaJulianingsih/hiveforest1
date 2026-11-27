@@ -1,4 +1,4 @@
-{% comment %} {% load custom_filters %}
+{% comment %} {% load custom_filters_tags %}
 {% for menu in menus %}
     {% menu_open_children menu as child_open %}
     {% menu_active_or_child menu as child_active %}
@@ -21,14 +21,15 @@
     </li>
 {% endfor %} {% endcomment %}
 
-{% load custom_filters %}
+{% load custom_filters_tags %}
 {% for menu in menus %}
+    {% if menu.status == 1 %}
     {% menu_open_children menu as child_open %}
     {% menu_active_or_child menu as child_active %}
     
     {% with depth=menus.depth|default:0 %}
     <li id="menu-{{  menu.id  }}" class="nav-item {% if menu.children_list %}has-treeview{% endif %} {{  child_open  }}" role="none">
-        <a href="{{  menu.url|default:'#'  }}" class="nav-link {{  child_active  }}" role="menuitem" 
+        <a href="{{  menu.url|safe_url|default:'#'  }}" class="nav-link {{  child_active  }}" role="menuitem" 
            {% if menu.children_list %}aria-haspopup="true" aria-expanded="{{  child_open|yesno:'true,false'  }}"{% endif %}>
             <i class="nav-icon {{  menu.icon|default:'fas fa-circle'  }}" aria-hidden="true"></i>
             <p>
@@ -47,4 +48,5 @@
         {% endif %}
     </li>
     {% endwith %}
+    {% endif %}
 {% endfor %}

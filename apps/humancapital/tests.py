@@ -3,8 +3,8 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 import datetime
-from apps.base.models.system_log import SystemLog, LogAction, LogStatus
-from apps.base.models.people import Person, Gender
+from apps.base.models.system_log_models import SystemLog, LogAction, LogStatus
+from apps.base.models.people_models import Person, Gender
 from apps.humancapital.models import (
     Business, Employee, EmployeeTitle, Organization, OrganizationType, Position, Assignment
 )
@@ -36,7 +36,7 @@ class HumanCapitalSystemLogTests(TestCase):
         self.org = Organization.objects.create(name="IT Division", code="IT", type=self.org_type)
         self.position = Position.objects.create(name="Developer", code="DEV", title=self.title, organization=self.org)
         self.person = Person.objects.create(first_name="John", last_name="Doe", name="John Doe", gender=self.gender)
-        self.employee = Employee.objects.create(person=self.person, code="EMP001", name="John Doe")
+        self.employee = Employee.objects.create(person=self.person, code="EMP001", name="John Doe", email="john.doe@test.com")
 
     def test_model_crud_logging(self):
         # Clear logs from setup objects creation
@@ -134,3 +134,71 @@ class HumanCapitalSystemLogTests(TestCase):
             module="Human Capital",
             feature="Organization Quick Add"
         ).exists())
+
+
+class PerformanceConsolidationTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(
+            username="perfuser",
+            email="perf@test.com",
+            password="testpassword",
+            is_staff=True,
+            is_superuser=True,
+        )
+        status = self.user.forcepasswordstatus
+        status.must_change_password = False
+        status.last_reset_at = timezone.now()
+        status.save()
+
+    def test_performance_imports_and_models(self):
+        from apps.humancapital.models import (
+            EmployeeKPILine,
+            EmployeeKPIPeriod,
+            EmployeeLevelKpiMapping,
+            EmployeeLevelPaWeight,
+            EmployeePerformanceGoalEntry,
+            KpiLevel,
+            KpiLevelGroupWeight,
+            LevelObjectiveRule,
+            PaWeightModelWeight,
+            PerformanceDataSource,
+            PerformanceGoal,
+            PerformanceGroup,
+            PerformanceModel,
+            PerformanceObjective,
+        )
+        from apps.humancapital.services import (
+            build_kpi_sections,
+            compute_final_score,
+            get_applicable_goals,
+            load_entries,
+            save_kpi_entries,
+            summarize_kpi,
+        )
+
+        model = PerformanceModel.objects.create(
+            code="TEST_IP",
+            name="Individual Performance Test",
+            status=1,
+        )
+        self.assertEqual(model.code, "TEST_IP")
+        self.assertEqual(model._meta.db_table, "humancapital_performance_performancemodel")
+
+    def test_performance_urls_reverse(self):
+        self.assertTrue(reverse("performance:dashboard").endswith("/performance/kpi/"))
+        self.assertTrue(reverse("performance:my_kpi").endswith("/performance/kpi/my/"))
+        self.assertTrue(reverse("performance:model_list").endswith("/performance/kpi/models/"))
+        self.assertTrue(reverse("performance:group_list").endswith("/performance/kpi/groups/"))
+        self.assertTrue(reverse("performance:goal_list").endswith("/performance/kpi/goals/"))
+        self.assertTrue(reverse("performance:kpi_level_list").endswith("/performance/kpi/kpi-levels/"))
+        self.assertTrue(reverse("performance:level_mapping_list").endswith("/performance/kpi/level-mapping/"))
+        self.assertTrue(reverse("performance:pa_weight_list").endswith("/performance/kpi/pa-weights/"))
+
+    def test_performance_views_access(self):
+        self.client.login(username="perfuser", password="testpassword")
+        response_models = self.client.get(reverse("performance:model_list"))
+        self.assertEqual(response_models.status_code, 200)
+
+        response_my_kpi = self.client.get(reverse("performance:my_kpi"))
+        self.assertEqual(response_my_kpi.status_code, 200)

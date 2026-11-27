@@ -43,6 +43,21 @@ class BaseModelAdmin(admin.ModelAdmin):
         "dby",
         "deleted",
     )
+    list_display = (
+        "id",
+        "name",
+        "description",
+        "remark",
+        "status",
+        "slug",
+        "cat",
+        "cby",
+        "uat",
+        "uby",
+        "dat",
+        "dby",
+        "deleted",
+    )
     list_display_links = ("name",)
     fields_name = ("name",)
     fields_info = (
@@ -58,8 +73,9 @@ class BaseModelAdmin(admin.ModelAdmin):
     )
     fields = fields_name + fields_info + fields_last
     search_fields = ("name", "description", "remark")
-    readonly_fields = ("cat", "cby", "uat", "uby", "dat", "dby", "deleted")
-    prepopulated_fields = {"slug": ("name",)}
+    readonly_fields = ("slug", "cat", "cby", "uat", "uby", "dat", "dby", "deleted")
+    prepopulated_fields = {}
+    ordering = ("-id",)
     list_filter = (
         DeletedListFilter,
         StatusListFilter,
@@ -71,6 +87,34 @@ class BaseModelAdmin(admin.ModelAdmin):
     save_on_top = True
 
     delete_view = delete_item(admin.ModelAdmin)
+
+    def get_readonly_fields(self, request, obj=None):
+        ro = list(super().get_readonly_fields(request, obj))
+        model_fields = {f.name for f in self.model._meta.get_fields()}
+        for field in ("slug", "cat", "cby", "uat", "uby", "dat", "dby", "deleted"):
+            if field in model_fields and field not in ro:
+                ro.append(field)
+        if hasattr(self.model, "_generate_code") or hasattr(self.model, "generate_code"):
+            if "code" in model_fields and "code" not in ro:
+                ro.append("code")
+        return tuple(ro)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        model_fk_fields = {f.name for f in self.model._meta.fields if f.is_relation and f.many_to_one}
+        to_select = set()
+        for f in ("cby", "uby", "dby", "created_by", "updated_by"):
+            if f in model_fk_fields:
+                to_select.add(f)
+        for item in self.get_list_display(request):
+            if isinstance(item, str) and item in model_fk_fields:
+                to_select.add(item)
+        if to_select:
+            try:
+                qs = qs.select_related(*to_select)
+            except Exception:
+                pass
+        return qs
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
@@ -96,7 +140,7 @@ class BaseModelAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         try:
             from apps.base.services.system_log_service import SystemLogService
-            from apps.base.models.system_log import LogAction
+            from apps.base.models.system_log_models import LogAction
             
             SystemLogService.log(
                 request=request,
@@ -304,7 +348,7 @@ class PandasImportMixin:
                     # Log the successful import
                     try:
                         from apps.base.services.system_log_service import SystemLogService
-                        from apps.base.models.system_log import LogAction
+                        from apps.base.models.system_log_models import LogAction
                         SystemLogService.log_bulk(
                             action=LogAction.BULK_CREATE,
                             model=self.model,
