@@ -16,11 +16,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check Learning Tracker Files
+      - name: Prepare frontend analysis
         run: |
-          find apps/humancapital/templates/learning_tracker -type f
+          mkdir -p sonar-frontend
+
+          cp -r apps/humancapital/templates/learning_tracker/. sonar-frontend/
+
+          cp sonar-project.properties sonar-frontend/
+
+          echo "Frontend files:"
+          find sonar-frontend -type f
+
+          echo "Total frontend files:"
+          find sonar-frontend -type f \( -name "*.html" -o -name "*.css" -o -name "*.js" \) | wc -l
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v6
+        with:
+          projectBaseDir: sonar-frontend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
